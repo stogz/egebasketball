@@ -1,0 +1,78 @@
+/* ==========================================================================
+   EGE in the NBA: Home, the dashboard
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  var EGE = window.EGE;
+  var ui = EGE.ui;
+  var data = EGE.data;
+
+  function standingsTable(rows) {
+    return '<table class="table-95 table-95--hover table-95--compact"><thead><tr>' +
+      '<th scope="col">#</th><th scope="col">TEAM</th><th scope="col" class="num">W</th><th scope="col" class="num">L</th><th scope="col" class="num">GB</th>' +
+      '</tr></thead><tbody>' + rows.slice(0, 8).map(function (r) {
+        return '<tr><td>' + r.rank + '</td><th scope="row">' + ui.esc(r.team) + '</th><td class="num">' + r.w + '</td><td class="num">' + r.l + '</td><td class="num">' + r.gb + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  EGE.shell.ready.then(function (ctx) {
+    document.getElementById('live-chip').textContent = ctx.season.phase + ' · WK ' + ctx.season.week;
+    document.getElementById('season-list').innerHTML =
+      '<li><a class="panel__link" href="#" aria-current="true">' + ui.esc(ctx.season.label) + ' <span class="chip-live">LIVE</span></a></li>' +
+      '<li><a class="panel__link" href="teams.html">Standings</a></li>' +
+      '<li><a class="panel__link" href="players.html">Season stats</a></li>';
+
+    var portal = document.getElementById('portal');
+    if (ctx.me) {
+      portal.href = 'player.html?id=' + ctx.me;
+      portal.querySelector('.lbl').textContent = '[ ▶ My player ]';
+    }
+
+    data.listPlayers().then(function (players) {
+      document.getElementById('six').innerHTML = players.map(function (p) {
+        return '<a class="cell pcard" href="player.html?id=' + p.id + '"><span class="pcard__headshot" aria-hidden="true"></span>' +
+          '<span class="pcard__text"><span class="pcard__name">' + ui.esc(p.name.toUpperCase()) + '</span>' +
+          '<span class="pcard__meta' + (p.injury ? ' pcard__meta--out' : '') + '">' +
+            (p.injury ? ui.esc(p.injury) : 'TEAM ' + p.team + ' · POS ' + p.pos) + '</span></span>' + ui.tier(p.ovr) + '</a>';
+      }).join('');
+
+      /* leaders among the six */
+      var cats = [['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['stl', 'STL'], ['blk', 'BLK']];
+      document.getElementById('leaders').innerHTML = '<div class="party" style="padding:10px"><div class="stack" style="gap:8px">' +
+        cats.map(function (c) {
+          var best = players.slice().sort(function (a, b) { return b.stats[c[0]] - a.stats[c[0]]; })[0];
+          return '<div class="kv"><span class="lbl" style="font-size:20px">' + c[1] + '</span>' +
+            '<a href="player.html?id=' + best.id + '" style="color:inherit">' + ui.esc(best.last.toUpperCase()) + '</a>' +
+            '<span class="stat__value" style="font-size:18px">' + best.stats[c[0]].toFixed(1) + '</span></div>';
+        }).join('') + '</div></div>';
+
+      var legend = [['basic', 74], ['bronze', 75], ['silver', 80], ['gold', 85], ['diamond', 90], ['pink', 95], ['galaxy', 99]];
+      document.getElementById('tier-legend').innerHTML = legend.map(function (t) {
+        return '<div class="tier-legend__item">' + ui.tier(t[1], 'sm', false) + t[0].toUpperCase() + '</div>';
+      }).join('');
+    });
+
+    data.listScores().then(function (scores) {
+      document.getElementById('score-list').innerHTML = scores.map(function (s) {
+        var cls = s.result === 'W' ? ' score-row__result--w' : (s.result === 'L' ? ' score-row__result--l' : '');
+        return '<li class="score-row"><span class="score-row__who"><a class="score-row__name" href="player.html?id=' + s.player.id + '">' +
+          ui.esc(s.player.last.toUpperCase()) + '</a><span class="score-row__line">' + ui.esc(s.line) + '</span></span>' +
+          '<span class="score-row__result' + cls + '">' + s.result + ' ' + ui.esc(s.score) + '</span></li>';
+      }).join('');
+    });
+
+    data.listStandings().then(function (st) {
+      document.getElementById('east').innerHTML = standingsTable(st.east);
+      document.getElementById('west').innerHTML = standingsTable(st.west);
+    });
+
+    data.listNotifications(null).then(function (list) {
+      document.getElementById('news-list').innerHTML = list.map(function (n) {
+        return '<li class="score-row">' + EGE.icon(n.icon) + '<span class="score-row__who"><span class="score-row__name" style="font-size:15px">' +
+          ui.esc(n.text) + '</span><span class="score-row__line">' + n.time + ' AGO</span></span></li>';
+      }).join('');
+    });
+  });
+}());
