@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EGE in the NBA: a player's card. player.html?id=stogsdill
+   EGE in the NBA: a player's card. #stogsdill
    On your own card, the dashed + on an upcoming game opens the booster
    drawer. Stickers on unplayed games can be peeled off; played ones stay.
    Headshots: drop a picture at img/headshots/<id>.png (3:4, e.g. 600x800).
@@ -14,8 +14,8 @@
   var A = EGE.attributes;
   var $ = function (id) { return document.getElementById(id); };
 
-  EGE.shell.ready.then(function (ctx) {
-    var id = ui.param('id') || ctx.me || 'stogsdill';
+  EGE.view('player', { title: 'Player', tab: 'players', mount: function (ctx, arg, signal) {
+    var id = arg;
     var mine = id === ctx.me;
     var player = null;
     var drawerWeek = null;
@@ -36,6 +36,7 @@
     function drawCard() {
       var p = player;
       document.title = p.name + ' · EGE in the NBA';
+      EGE.shell.markTab(mine ? '' : 'players', p.last);
       $('path').textContent = 'C:\\EGE\\PLAYERS\\' + p.last.toUpperCase() + '.EXE';
       $('first').textContent = p.first.toUpperCase();
       $('last').textContent = p.last;
@@ -129,7 +130,7 @@
             data.boosters[k].name + '<span class="count-chip">× ' + n + '</span></button>';
         }).join('');
         $('drawer-note').innerHTML = EGE.icon('booster') + '<span>' + player.boostersPlaced + ' of ' + EGE.config.boosterLimit +
-          ' placed this season. Out of stickers? <a href="shop.html#boosters">Buy more in the shop</a>.</span>';
+          ' placed this season. Out of stickers? <a href="#shop/boosters">Buy more in the shop</a>.</span>';
         $('drawer').hidden = false;
         var first = $('drawer-picks').querySelector('button:not(:disabled)') || $('drawer-close');
         first.focus();
@@ -140,7 +141,7 @@
       if (lastSlot && document.body.contains(lastSlot)) { lastSlot.focus(); }
     }
     $('drawer-close').addEventListener('click', closeDrawer);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('drawer').hidden) { closeDrawer(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('drawer').hidden) { closeDrawer(); } }, { signal: signal });
     $('drawer-picks').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-pick]');
       if (!btn) { return; }
@@ -168,9 +169,9 @@
         drawSchedule();
       }, function () {
         $('player').innerHTML = '<section class="window"><div class="titlebar">ERROR.EXE</div><div class="dialog__body"><p style="margin:0">' +
-          'There is no player called "' + ui.esc(id) + '". <a href="players.html">See all players</a>.</p></div></section>';
+          'There is no page or player called "' + ui.esc(id) + '". <a href="#players">See all players</a>.</p></div></section>';
       });
     }
     reload();
-  });
+  } });
 }());

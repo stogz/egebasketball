@@ -17,22 +17,22 @@
       }).join('') + '</tbody></table>';
   }
 
-  EGE.shell.ready.then(function (ctx) {
+  EGE.view('home', { title: '', tab: 'home', mount: function (ctx, arg, signal) {
     document.getElementById('live-chip').textContent = ctx.season.phase + ' · WK ' + ctx.season.week;
     document.getElementById('season-list').innerHTML =
-      '<li><a class="panel__link" href="#" aria-current="true">' + ui.esc(ctx.season.label) + ' <span class="chip-live">LIVE</span></a></li>' +
-      '<li><a class="panel__link" href="teams.html">Standings</a></li>' +
-      '<li><a class="panel__link" href="players.html">Season stats</a></li>';
+      '<li><a class="panel__link" href="#home" aria-current="true">' + ui.esc(ctx.season.label) + ' <span class="chip-live">LIVE</span></a></li>' +
+      '<li><a class="panel__link" href="#teams/standings">Standings</a></li>' +
+      '<li><a class="panel__link" href="#players">Season stats</a></li>';
 
     var portal = document.getElementById('portal');
     if (ctx.me) {
-      portal.href = 'player.html?id=' + ctx.me;
+      portal.href = '#' + ctx.me;
       portal.querySelector('.lbl').textContent = '[ ▶ My player ]';
     }
 
     data.listPlayers().then(function (players) {
       document.getElementById('six').innerHTML = players.map(function (p) {
-        return '<a class="cell pcard" href="player.html?id=' + p.id + '"><span class="pcard__headshot" aria-hidden="true"></span>' +
+        return '<a class="cell pcard" href="#' + p.id + '"><span class="pcard__headshot" aria-hidden="true"></span>' +
           '<span class="pcard__text"><span class="pcard__name">' + ui.esc(p.name.toUpperCase()) + '</span>' +
           '<span class="pcard__meta' + (p.injury ? ' pcard__meta--out' : '') + '">' +
             (p.injury ? ui.esc(p.injury) : 'TEAM ' + p.team + ' · POS ' + p.pos) + '</span></span>' + ui.tier(p.ovr) + '</a>';
@@ -44,7 +44,7 @@
         cats.map(function (c) {
           var best = players.slice().sort(function (a, b) { return b.stats[c[0]] - a.stats[c[0]]; })[0];
           return '<div class="kv"><span class="lbl" style="font-size:20px">' + c[1] + '</span>' +
-            '<a href="player.html?id=' + best.id + '" style="color:inherit">' + ui.esc(best.last.toUpperCase()) + '</a>' +
+            '<a href="#' + best.id + '" style="color:inherit">' + ui.esc(best.last.toUpperCase()) + '</a>' +
             '<span class="stat__value" style="font-size:18px">' + best.stats[c[0]].toFixed(1) + '</span></div>';
         }).join('') + '</div></div>';
 
@@ -57,7 +57,7 @@
     data.listScores().then(function (scores) {
       document.getElementById('score-list').innerHTML = scores.map(function (s) {
         var cls = s.result === 'W' ? ' score-row__result--w' : (s.result === 'L' ? ' score-row__result--l' : '');
-        return '<li class="score-row"><span class="score-row__who"><a class="score-row__name" href="player.html?id=' + s.player.id + '">' +
+        return '<li class="score-row"><span class="score-row__who"><a class="score-row__name" href="#' + s.player.id + '">' +
           ui.esc(s.player.last.toUpperCase()) + '</a><span class="score-row__line">' + ui.esc(s.line) + '</span></span>' +
           '<span class="score-row__result' + cls + '">' + s.result + ' ' + ui.esc(s.score) + '</span></li>';
       }).join('');
@@ -74,5 +74,5 @@
           ui.esc(n.text) + '</span><span class="score-row__line">' + n.time + ' AGO</span></span></li>';
       }).join('');
     });
-  });
+  } });
 }());

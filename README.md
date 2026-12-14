@@ -7,15 +7,22 @@ dashboard. Open `index.html` through any static server (or GitHub Pages).
 
 ## Pages
 
-| Page | What it does |
+It's one page, like EGE Football: everything lives in `index.html`, and the
+part after `#` picks what you see. Changing tabs swaps the view without
+reloading the site, and back/forward work.
+
+| Address | What it shows |
 | --- | --- |
-| `index.html` | Home dashboard: this week's results, the main menu, the six, standings, leaders, news |
-| `players.html` | All six with season stats; search and sort (`players.html?q=stew`) |
-| `teams.html` | Full East/West standings and where the six play |
-| `player.html?id=stogsdill` | Player card: ratings, game log, and the booster schedule (on your own card) |
-| `shop.html` | Rating points, boosters, offseason training (log in first) |
-| `cards.html` | Open packs with diamonds, browse your collection (log in first) |
-| `login.html` | Pick yourself from the six, then your password |
+| `#home` (or nothing) | Home dashboard: this week's results, the main menu, the six, standings, leaders, news |
+| `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
+| `#teams` | Full East/West standings and where the six play |
+| `#stogsdill` | A player's card (any player's id): ratings, game log, booster schedule on your own |
+| `#shop`, `#shop/boosters`, `#shop/training` | Rating points, boosters, offseason training (log in first) |
+| `#cards` | Open packs with diamonds, browse your collection (log in first) |
+| `#login`, `#login/shop` | Pick yourself, then your password; goes back to the shop after |
+
+Each view is a `<template id="view-NAME">` in `index.html` and a script in
+`js/pages/` that registers it with `EGE.view()`. `js/router.js` draws it.
 
 ## Files
 
@@ -30,8 +37,9 @@ js/attributes.js     the 42 ratings in 7 groups, overall, tiers, point prices
 js/sample-data.js    SAMPLE players, scores and standings (made-up numbers)
 js/data.js           the data layer every page goes through
 js/auth.js           who is logged in
-js/shell.js          header, bell, ticker and footer shared by every page
-js/pages/*.js        one script per page
+js/shell.js          header, bell, ticker and footer shared by every view
+js/router.js         reads the # address and draws that view
+js/pages/*.js        one script per view
 ```
 
 ## The data is a stub for now
