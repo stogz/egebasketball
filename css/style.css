@@ -753,3 +753,6 @@ img.icon { image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) {
   .tcard--new, .d12__face--rolling { animation: none; }
 }
+
+/* the view outlet takes focus when the page changes; no ring for that */
+#view:focus { outline: none; }

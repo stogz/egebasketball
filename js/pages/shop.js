@@ -14,7 +14,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var TIER_FLOORS = [[75, 'bronze'], [80, 'silver'], [85, 'gold'], [90, 'diamond'], [95, 'pink'], [99, 'galaxy']];
 
-  EGE.shell.ready.then(function (ctx) {
+  EGE.view('shop', { title: 'Shop', tab: 'shop', mount: function (ctx, arg, signal) {
     if (!ctx.me) { ui.loginWall($('shop'), 'the shop'); return; }
     var me = ctx.me;
     var player = null;
@@ -28,9 +28,15 @@
         $(t.getAttribute('aria-controls')).hidden = !on;
       });
     }
-    tabs.forEach(function (t) { t.addEventListener('click', function () { openTab(t); }); });
-    if (location.hash === '#boosters') { openTab($('t-boosters')); }
-    if (location.hash === '#training') { openTab($('t-training')); }
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () {
+        openTab(t);
+        var part = t.id === 't-ratings' ? '' : '/' + t.id.slice(2);
+        history.replaceState(null, '', '#shop' + part);
+      });
+    });
+    if (arg === 'boosters') { openTab($('t-boosters')); }
+    if (arg === 'training') { openTab($('t-training')); }
 
     /* --- group and sort menus ------------------------------------------ */
     $('group').innerHTML = '<option value="all">All groups</option>' + A.groups.map(function (g) {
@@ -42,7 +48,7 @@
     function drawSide() {
       $('me-tier').innerHTML = ui.tier(player.ovr, 'lg');
       $('me-name').textContent = player.name.toUpperCase();
-      $('me-name').href = 'player.html?id=' + me;
+      $('me-name').href = '#' + me;
       var next = TIER_FLOORS.filter(function (t) { return t[0] > player.ovr; })[0];
       if (next) {
         var prev = TIER_FLOORS.filter(function (t) { return t[0] <= player.ovr; }).pop();
@@ -125,7 +131,7 @@
       if (!btn) { return; }
       data.buyBooster(me, btn.getAttribute('data-booster')).then(function (res) {
         reload();
-        ui.toast('SHOP.EXE', 'Booster added. You have ' + res.count + ' of those now. Stick it on a game from your <a href="player.html?id=' + me + '">player page</a>.', 'booster');
+        ui.toast('SHOP.EXE', 'Booster added. You have ' + res.count + ' of those now. Stick it on a game from your <a href="#' + me + '">player page</a>.', 'booster');
       }, function (err) { ui.toast('SHOP.EXE', ui.esc(err.message), 'credits'); });
     });
 
@@ -190,5 +196,5 @@
 
     drawBoosterCards();
     reload();
-  });
+  } });
 }());

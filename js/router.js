@@ -1,0 +1,76 @@
+/* ==========================================================================
+   EGE in the NBA: the router
+   One page, like EGE Football. The part after # says what to show, and
+   changing it swaps the view without reloading the site:
+
+     #home  (or nothing)        the dashboard      #home/news scrolls to News
+     #players  #players/stew    the list, filtered
+     #teams    #teams/standings
+     #shop  #shop/boosters  #shop/training
+     #cards
+     #login  #login/shop        log in, then go back to the shop
+     #stogsdill                 a player's card (any player's id)
+
+   Each view is a <template id="view-NAME"> in index.html plus a script in
+   js/pages/ that registers it with EGE.view(). Leaving a view aborts its
+   `signal`, which removes any listeners it put on document or window.
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  var EGE = window.EGE;
+  var outlet = document.getElementById('view');
+  var running = null;
+  var now = { name: 'home', arg: '' };
+  var first = true;
+
+  function parse() {
+    var raw = location.hash.replace(/^#\/?/, '');
+    var parts = raw.split('/');
+    var name = decodeURIComponent(parts[0] || 'home').toLowerCase();
+    var arg = decodeURIComponent(parts.slice(1).join('/'));
+    /* anything that isn't a view is a player id: #stogsdill */
+    if (!EGE.views[name] || name === 'player') { return { name: 'player', arg: name }; }
+    return { name: name, arg: arg };
+  }
+
+  function draw() {
+    now = parse();
+    var def = EGE.views[now.name];
+    var tpl = document.getElementById('view-' + now.name);
+
+    if (running) { running.abort(); }
+    running = new AbortController();
+
+    var old = document.querySelector('.toast');
+    if (old) { old.remove(); }
+
+    outlet.replaceChildren(tpl.content.cloneNode(true));
+    outlet.setAttribute('data-view', now.name);
+    document.title = (def.title ? def.title + ' · ' : '') + 'EGE in the NBA';
+    EGE.shell.markTab(def.tab || now.name, def.title || now.name);
+
+    def.mount(EGE.shell.ctx, now.arg, running.signal);
+
+    /* #home/news, #teams/standings: scroll to that part; anything else: to the top */
+    var target = now.arg && /^[a-z-]+$/.test(now.arg) ? outlet.querySelector('#' + now.arg) : null;
+    if (target) {
+      target.scrollIntoView();
+    } else if (!first) {
+      window.scrollTo(0, 0);
+    }
+    /* move focus to the new view for keyboard and screen-reader users */
+    if (!first) { outlet.focus({ preventScroll: true }); }
+    first = false;
+  }
+
+  EGE.router = {
+    current: function () { return now; },
+    /* draw the current address again (after logging in or out) */
+    go: draw
+  };
+
+  window.addEventListener('hashchange', draw);
+  EGE.shell.refresh().then(draw);
+}());

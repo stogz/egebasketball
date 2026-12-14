@@ -19,7 +19,7 @@
       }).join('') + '</tbody></table>';
   }
 
-  EGE.shell.ready.then(function (ctx) {
+  EGE.view('teams', { title: 'Teams', tab: 'teams', mount: function (ctx, arg, signal) {
     document.getElementById('as-of').textContent = 'AFTER WEEK ' + (ctx.season.week - 1);
     EGE.data.listStandings().then(function (st) {
       document.getElementById('east').innerHTML = table(st.east);
@@ -27,10 +27,10 @@
     });
     EGE.data.listPlayers().then(function (players) {
       document.getElementById('six-teams').innerHTML = players.map(function (p) {
-        return '<a class="cell pcard" style="background:var(--party-cell)" href="player.html?id=' + p.id + '">' + EGE.icon('teams', 36) +
+        return '<a class="cell pcard" style="background:var(--party-cell)" href="#' + p.id + '">' + EGE.icon('teams', 36) +
           '<span class="pcard__text"><span class="pcard__name">' + ui.esc(p.name.toUpperCase()) + '</span>' +
           '<span class="pcard__meta">TEAM ' + p.team + ' · ' + p.conference + '</span></span></a>';
       }).join('');
     });
-  });
+  } });
 }());

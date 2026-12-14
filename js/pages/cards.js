@@ -21,7 +21,7 @@
       '<div class="tcard__meta">' + c.tier.toUpperCase() + ' · #' + c.serial + '</div></article>';
   }
 
-  EGE.shell.ready.then(function (ctx) {
+  EGE.view('cards', { title: 'Cards', tab: 'cards', mount: function (ctx, arg, signal) {
     if (!ctx.me) { ui.loginWall($('cards'), 'cards'); return; }
     var me = ctx.me;
     var cards = [];
@@ -79,8 +79,8 @@
     });
     function closeReveal() { $('reveal').hidden = true; }
     $('reveal-ok').addEventListener('click', closeReveal);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeReveal(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeReveal(); } }, { signal: signal });
 
     reload();
-  });
+  } });
 }());

@@ -1,13 +1,11 @@
 /* ==========================================================================
    EGE in the NBA: the parts every page shares
    Builds the header (logo, nav, search or wallet, log in/out, the bell), the
-   news ticker and the taskbar footer, then hands the page its context:
+   news ticker and the taskbar footer once, and again when you log in or out.
+   js/router.js then draws the page you're on into <main id="view">.
 
-     EGE.shell.ready.then(function (ctx) { ctx.me  // player id or null });
-
-   Each page's <body> says which tab it is: <body class="page" data-page="shop">
-   and has empty <header class="site-header">, <div class="ticker"> and
-   <footer class="taskbar"> for this script to fill.
+   EGE.shell.ctx is what every page gets: { me, wallet, player, season },
+   where me is the logged-in player's id or null.
    ========================================================================== */
 
 (function () {
@@ -61,41 +59,37 @@
         '<section class="window" aria-label="Log in needed"><div class="titlebar">ACCESS_DENIED.EXE</div>' +
         '<div class="dialog__body"><div class="dialog__msg">' + icon('log-in', 36) +
         '<p>Log in to use ' + ui.esc(what) + '. Your credits, diamonds and boosters live on your account.</p></div>' +
-        '<div class="dialog__actions"><a class="btn-95 btn-95--default" href="login.html?next=' + encodeURIComponent(location.pathname.split('/').pop()) + '">Log in</a>' +
-        '<a class="btn-95" href="index.html">Back home</a></div></div></section>';
-    },
-
-    param: function (name) {
-      return new URLSearchParams(location.search).get(name);
+        '<div class="dialog__actions"><a class="btn-95 btn-95--default" href="#login/' + (EGE.router ? EGE.router.current().name : '') + '">Log in</a>' +
+        '<a class="btn-95" href="#home">Back home</a></div></div></section>';
     }
   };
 
   /* --- header ----------------------------------------------------------- */
 
   var TABS = [
-    ['home', 'index.html', 'HOME'],
-    ['players', 'players.html', 'PLAYERS'],
-    ['teams', 'teams.html', 'TEAMS'],
-    ['shop', 'shop.html', 'SHOP'],
-    ['cards', 'cards.html', 'CARDS']
+    ['home', '#home', 'HOME'],
+    ['players', '#players', 'PLAYERS'],
+    ['teams', '#teams', 'TEAMS'],
+    ['shop', '#shop', 'SHOP'],
+    ['cards', '#cards', 'CARDS']
   ];
 
-  function headerHtml(page, me, wallet, player) {
+  function headerHtml(me, wallet, player) {
     var tabs = TABS.map(function (t) {
-      return '<a class="btn" href="' + t[1] + '"' + (t[0] === page ? ' aria-current="page"' : '') + '>' + t[2] + '</a>';
+      return '<a class="btn" href="' + t[1] + '" data-tab="' + t[0] + '">' + t[2] + '</a>';
     }).join('');
 
     var right = me
-      ? '<a class="wallet" href="player.html?id=' + me + '" aria-label="Your player page and balance">' +
+      ? '<a class="wallet" href="#' + me + '" aria-label="Your player page and balance">' +
           '<span class="wallet__avatar" aria-hidden="true">' + ui.esc(player.initials) + '</span>' +
           '<span class="wallet__credits row" style="gap:6px;align-items:center">' + icon('credits') + '<span data-credits>¢' + wallet.credits + '</span></span>' +
           '<span class="wallet__diamonds row" style="gap:6px;align-items:center">' + icon('diamonds') + '<span data-diamonds>' + wallet.diamonds + '</span></span></a>' +
         '<button class="btn btn--icon" type="button" data-signout aria-label="Log out" title="Log out">' + icon('log-out') + '</button>'
-      : '<form class="search" role="search" action="players.html">' +
+      : '<form class="search" role="search" data-search>' +
           '<input type="search" name="q" placeholder="Search players, teams" aria-label="Search players and teams"></form>' +
-        '<a class="btn btn--orange" href="login.html">' + icon('log-in') + 'LOG IN</a>';
+        '<a class="btn btn--orange" href="#login">' + icon('log-in') + 'LOG IN</a>';
 
-    return '<a class="logo" href="index.html" aria-label="EGE in the NBA, home">' +
+    return '<a class="logo" href="#home" aria-label="EGE in the NBA, home">' +
         '<picture><source srcset="img/ball-still.png" media="(prefers-reduced-motion: reduce)">' +
         '<img class="logo__ball" src="img/ball-spin.gif" alt="" width="72" height="72"></picture>' +
         '<span class="logo__text"><span class="logo__block">EGE</span><span class="logo__tag">IN THE NBA</span></span></a>' +
@@ -106,7 +100,7 @@
           '<ul class="plain well" style="margin-top:3px" data-bell-list></ul>' +
           '<div class="dialog__actions" style="padding:8px 4px 4px">' +
             '<button class="btn-95" type="button" data-bell-read>Mark all read</button>' +
-            (me ? '<a class="btn-95" href="player.html?id=' + me + '">My player</a>' : '<a class="btn-95 btn-95--default" href="login.html">Log in</a>') +
+            (me ? '<a class="btn-95" href="#' + me + '">My player</a>' : '<a class="btn-95 btn-95--default" href="#login">Log in</a>') +
           '</div></section></details>' +
       '</nav>';
   }
@@ -126,20 +120,48 @@
     });
   }
 
+  var headerWiring = null;     /* aborted when the header is rebuilt */
+
   function wireHeader(header, me) {
+    if (headerWiring) { headerWiring.abort(); }
+    headerWiring = new AbortController();
+    var on = { signal: headerWiring.signal };
     var bell = header.querySelector('.bell');
     header.querySelector('[data-bell-read]').addEventListener('click', function () {
       data.markNotificationsRead(me).then(function () { return fillBell(header, me); });
     });
-    /* close the pop-up on a click elsewhere or Escape */
-    document.addEventListener('click', function (e) { if (bell.open && !bell.contains(e.target)) { bell.open = false; } });
+    /* close the pop-up on a click elsewhere, on Escape, or on a link in it */
+    document.addEventListener('click', function (e) {
+      if (bell.open && (!bell.contains(e.target) || e.target.closest('.bell__pop a'))) { bell.open = false; }
+    }, on);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && bell.open) { bell.open = false; bell.querySelector('summary').focus(); }
-    });
+    }, on);
+    var search = header.querySelector('[data-search]');
+    if (search) {
+      search.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var q = search.elements.q.value.trim();
+        location.hash = '#players' + (q ? '/' + encodeURIComponent(q) : '');
+      });
+    }
     var out = header.querySelector('[data-signout]');
     if (out) {
-      out.addEventListener('click', function () { EGE.auth.signOut().then(function () { location.href = 'index.html'; }); });
+      out.addEventListener('click', function () {
+        EGE.auth.signOut().then(refresh).then(function () { EGE.router.go(); });
+      });
     }
+  }
+
+  /* which tab is lit, and the footer's task name */
+  function markTab(tab, label) {
+    document.querySelectorAll('.site-nav [data-tab]').forEach(function (a) {
+      if (a.getAttribute('data-tab') === tab) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }
+    });
+    var task = document.querySelector('.taskbar__task');
+    if (task) { task.textContent = 'EGE_NBA.EXE · ' + label.toUpperCase(); }
+    var bell = document.querySelector('.bell');
+    if (bell) { bell.open = false; }
   }
 
   /* --- ticker and footer ----------------------------------------------- */
@@ -150,10 +172,10 @@
     });
   }
 
-  function footerHtml(page, season) {
-    return '<a class="btn-95 taskbar__start" href="index.html">Start</a>' +
-      '<span class="taskbar__task">EGE_NBA.EXE · ' + page.toUpperCase() + '</span>' +
-      '<span class="taskbar__links"><a href="teams.html#standings">League</a><a href="index.html#news">Media</a>' +
+  function footerHtml(season) {
+    return '<a class="btn-95 taskbar__start" href="#home">Start</a>' +
+      '<span class="taskbar__task">EGE_NBA.EXE</span>' +
+      '<span class="taskbar__links"><a href="#teams/standings">League</a><a href="#home/news">Media</a>' +
       (EGE.config.demo ? '<a href="#" data-reset title="Clears purchases, boosters and cards saved in this browser">Reset sample data</a>' : '') +
       '</span><span class="taskbar__tray">' + ui.esc(season.label) + ' · WK ' + season.week + '</span>';
   }
@@ -169,47 +191,56 @@
     });
   }
 
-  function start() {
-    var page = document.body.getAttribute('data-page') || '';
+  var ctx = { me: null, wallet: null, player: null, season: null };
+  var built = false;
+
+  /* (re)build the header for whoever is logged in; the ticker and footer only once */
+  function refresh() {
     var me = EGE.auth.current();
     var header = document.querySelector('.site-header');
-    var ticker = document.querySelector('.ticker');
-    var footer = document.querySelector('.taskbar');
-
     var who = me ? Promise.all([data.getWallet(me), data.getPlayer(me)]) : Promise.resolve([null, null]);
     return Promise.all([who, data.season()]).then(function (res) {
-      var wallet = res[0][0];
-      var player = res[0][1];
-      var season = res[1];
-      if (header) {
-        header.innerHTML = headerHtml(page, me, wallet, player);
-        wireHeader(header, me);
-        fillBell(header, me);
-      }
-      if (ticker) { fillTicker(ticker); }
-      if (footer) {
-        footer.innerHTML = footerHtml(page, season);
-        var reset = footer.querySelector('[data-reset]');
-        if (reset) {
-          reset.addEventListener('click', function (e) {
-            e.preventDefault();
-            data.resetDemo().then(function () { location.reload(); });
-          });
+      ctx.me = me;
+      ctx.wallet = res[0][0];
+      ctx.player = res[0][1];
+      ctx.season = res[1];
+      header.innerHTML = headerHtml(me, ctx.wallet, ctx.player);
+      wireHeader(header, me);
+      fillBell(header, me);
+      if (!built) {
+        built = true;
+        var ticker = document.querySelector('.ticker');
+        var footer = document.querySelector('.taskbar');
+        if (ticker) { fillTicker(ticker); }
+        if (footer) {
+          footer.innerHTML = footerHtml(ctx.season);
+          var reset = footer.querySelector('[data-reset]');
+          if (reset) {
+            reset.addEventListener('click', function (e) {
+              e.preventDefault();
+              data.resetDemo().then(function () { location.reload(); });
+            });
+          }
         }
       }
-      return { me: me, wallet: wallet, player: player, season: season };
-    }).catch(function (err) {
-      /* a stale session for a player that no longer exists: log out */
-      if (me) { EGE.auth.signOut(); }
+      return ctx;
+    }, function (err) {
+      /* a stale session for a player that no longer exists: log out and retry */
+      if (me) { return EGE.auth.signOut().then(refresh); }
       throw err;
     });
   }
 
   EGE.shell = {
+    ctx: ctx,
+    refresh: refresh,
     refreshWallet: refreshWallet,
-    ready: new Promise(function (resolve, reject) {
-      function go() { start().then(resolve, reject); }
-      if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', go); } else { go(); }
-    })
+    markTab: markTab
   };
+
+  /* pages register themselves here; js/router.js draws them
+     EGE.view('shop', { title: 'Shop', tab: 'shop', mount: function (ctx, arg, signal) { ... } }) */
+  var views = {};
+  EGE.view = function (name, def) { views[name] = def; };
+  EGE.views = views;
 }());
