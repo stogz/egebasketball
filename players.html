@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Players · EGE in the NBA</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/png" href="img/ball-still.png">
+</head>
+<body class="page" data-page="players">
+<div class="container">
+
+<header class="site-header"></header>
+<div class="ticker" aria-label="League news"></div>
+
+<main class="stack">
+  <section class="window" aria-labelledby="players-title">
+    <div class="titlebar" id="players-title">PLAYERS.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+    <div class="toolbar-95">
+      <label>Find <input class="field-95" type="search" id="filter" placeholder="Name, team or position" autocomplete="off"></label>
+      <label>Sort <select class="field-95" id="sort">
+        <option value="ovr">Overall</option><option value="pts">Points</option><option value="reb">Rebounds</option>
+        <option value="ast">Assists</option><option value="last">Name</option>
+      </select></label>
+      <span class="ml-auto" id="count" aria-live="polite"></span>
+    </div>
+    <div class="well table-wrap">
+      <table class="table-95 table-95--hover">
+        <thead><tr>
+          <th scope="col">PLAYER</th><th scope="col">TEAM</th><th scope="col">POS</th>
+          <th scope="col" class="num">GP</th><th scope="col" class="num">MIN</th><th scope="col" class="num">PTS</th>
+          <th scope="col" class="num">REB</th><th scope="col" class="num">AST</th><th scope="col" class="num">FG%</th>
+          <th scope="col" class="num">3P%</th><th scope="col" class="num">OVR</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="taskbar"></footer>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/attributes.js"></script>
+<script src="js/sample-data.js"></script>
+<script src="js/data.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/pages/players.js"></script>
+</body>
+</html>

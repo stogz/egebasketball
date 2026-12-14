@@ -1,1 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EGE in the NBA</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/png" href="img/ball-still.png">
+</head>
+<body class="page" data-page="home">
+<div class="container">
 
+<header class="site-header"></header>
+<div class="ticker" aria-label="League news"></div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <section class="panel" aria-labelledby="season-title">
+      <div class="panel__head"><h2 class="panel__title" id="season-title">SEASON</h2><span class="led" aria-hidden="true"></span></div>
+      <ul class="plain panel__list" id="season-list"></ul>
+    </section>
+
+    <section class="panel" id="scores" aria-labelledby="scores-title">
+      <div class="panel__head"><h2 class="panel__title" id="scores-title">THIS WEEK</h2></div>
+      <ul class="plain" id="score-list"></ul>
+    </section>
+  </aside>
+
+  <main class="main">
+    <section class="window" aria-label="Main menu">
+      <div class="titlebar">MAIN_MENU.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="scene scene--hero scanlines">
+        <div class="scene__text">
+          <span class="live-chip" id="live-chip">ROOKIE SEASON</span>
+          <h1 class="headline">EGE in the NBA</h1>
+          <p>Six careers, simulated one week at a time. Earn credits, buy ratings, stick boosters on your games.</p>
+          <div class="row"><a class="btn btn--orange" href="#scores">▶ THIS WEEK</a></div>
+        </div>
+        <nav class="orbfield" aria-label="Menu">
+          <a class="orb-link" href="players.html" style="top: calc(12% - 22px); right: calc(8% - 22px)"><span class="lbl orb-link__label">Players ▸</span><span class="orb orb--purple"></span></a>
+          <a class="orb-link" href="teams.html" style="top: calc(28% - 22px); right: calc(20% - 22px)"><span class="lbl orb-link__label">Teams ▸</span><span class="orb orb--teal"></span></a>
+          <a class="orb-link" href="shop.html" style="top: calc(44% - 22px); right: calc(29% - 22px)"><span class="lbl orb-link__label">Shop ▸</span><span class="orb orb--green"></span></a>
+          <a class="orb-link" href="cards.html" style="top: calc(60% - 22px); right: calc(35% - 22px)"><span class="lbl orb-link__label">Cards ▸</span><span class="orb orb--olive"></span></a>
+          <a class="orb-link orb-link--stack" id="portal" href="login.html" style="top: calc(78% - 36px); left: calc(80% - 70px)"><span class="orb orb--lg orb--silver"></span><span class="lbl" style="font-size: 18px; color: #fff">[ ▶ Portal ]</span></a>
+        </nav>
+      </div>
+      <div class="party stack" style="margin-top: 3px">
+        <div class="party__head"><h2 class="lbl" style="margin: 0; font-size: 26px">The six</h2><a href="players.html">ALL PLAYERS ▸</a></div>
+        <div class="grid-cards" id="six"></div>
+      </div>
+    </section>
+
+    <div class="section-head" id="standings"><h2 class="section-title"><span class="br">[</span> STANDINGS <span class="br">]</span></h2><a href="teams.html">FULL TABLE ▸</a></div>
+    <div class="grid-2">
+      <section class="window"><div class="titlebar">EAST.TXT</div><div class="well table-wrap" style="margin-top: 3px" id="east"></div></section>
+      <section class="window"><div class="titlebar">WEST.TXT</div><div class="well table-wrap" style="margin-top: 3px" id="west"></div></section>
+    </div>
+  </main>
+
+  <aside class="rail">
+    <section class="panel" aria-labelledby="leaders-title">
+      <div class="panel__head"><h2 class="panel__title" id="leaders-title">LEADERS · THE SIX</h2></div>
+      <div class="panel__body" id="leaders"></div>
+    </section>
+
+    <section class="panel" id="news" aria-labelledby="news-title">
+      <div class="panel__head"><h2 class="panel__title" id="news-title">NEWS WIRE</h2><span class="led" aria-hidden="true"></span></div>
+      <ul class="plain panel__list" id="news-list"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="tiers-title">
+      <div class="panel__head"><h2 class="panel__title" id="tiers-title">OVERALL TIERS</h2></div>
+      <div class="tier-legend" id="tier-legend"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="boost-title">
+      <div class="panel__head"><h2 class="panel__title" id="boost-title">BOOSTERS</h2></div>
+      <div class="panel__body">
+        <div class="row" style="justify-content: center">
+          <span class="sticker sticker--md sticker--holo">2.5x</span><span class="sticker sticker--md sticker--gold">2.0x</span><span class="sticker sticker--md sticker--silver">1.5x</span>
+        </div>
+        <p class="soft" style="margin: 0; font-size: 15px">Stick one on an upcoming game to multiply what it pays. Five a season.</p>
+        <a class="btn" href="shop.html#boosters">BUY BOOSTERS</a>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<footer class="taskbar"></footer>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/attributes.js"></script>
+<script src="js/sample-data.js"></script>
+<script src="js/data.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/pages/home.js"></script>
+</body>
+</html>
