@@ -143,6 +143,18 @@
       <section class="window" aria-label="Eastern Conference"><div class="titlebar">EAST.TXT</div><div class="well table-wrap" style="margin-top:3px" id="east"></div></section>
       <section class="window" aria-label="Western Conference"><div class="titlebar">WEST.TXT</div><div class="well table-wrap" style="margin-top:3px" id="west"></div></section>
     </div>
+
+    <div class="section-head" id="offices"><h2 class="section-title"><span class="br">[</span> FRONT OFFICES <span class="br">]</span></h2><a href="#ratings/identities">HOW IDENTITIES WORK ▸</a></div>
+    <section class="window" aria-labelledby="fo-title">
+      <div class="titlebar" id="fo-title">FRONT_OFFICES.DAT <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="toolbar-95">
+        <label>Season <select class="field-95" id="fo-season"></select></label>
+        <span class="ml-auto" id="fo-count" aria-live="polite"></span>
+      </div>
+      <p class="note-95" style="margin:0 8px 8px">Every team runs five philosophies, picked to fit the era and its front office's theme. Themes never change; identities shift from season to season. Sample league: these get saved for good when the real league starts.</p>
+      <div class="well table-wrap"><table class="table-95 table-95--compact" id="fo-table"></table></div>
+      <div class="note-95" style="margin:8px" id="fo-trends"></div>
+    </section>
   </div>
 </template>
 
@@ -178,9 +190,11 @@
             <div class="party stack">
               <div class="party__head"><h2 class="lbl" style="margin:0;font-size:24px">Season averages</h2><span class="soft" id="gp"></span></div>
               <div class="stat-strip" id="averages"></div>
-              <div class="party__head"><h2 class="lbl" style="margin:0;font-size:24px">Ratings</h2><a id="buy-link" href="#shop" hidden>BUY POINTS ▸</a></div>
+              <div class="party__head"><h2 class="lbl" style="margin:0;font-size:24px">Ratings</h2>
+                <span class="row" style="gap:14px"><a href="#ratings">HOW RATINGS WORK ▸</a><a id="buy-link" href="#shop" hidden>BUY POINTS ▸</a></span></div>
+              <div class="pos-strip" id="pos-strip" aria-label="Overall at each position"></div>
               <div class="ratings" id="ratings"></div>
-              <details><summary style="cursor:pointer">All 42 ratings</summary><div class="ratings" style="margin-top:10px" id="all-ratings"></div></details>
+              <details><summary style="cursor:pointer">All 45 ratings</summary><div class="ratings ratings--banded" style="margin-top:10px" id="all-ratings"></div></details>
             </div>
           </div>
         </div>
@@ -209,6 +223,71 @@
       <div class="titlebar" id="drawer-title">BOOSTERS.EXE <span class="titlebar__controls"><button class="ctl" type="button" id="drawer-close" aria-label="Close">×</button></span></div>
       <div class="drawer__picks" id="drawer-picks"></div>
       <p class="note-95" id="drawer-note"></p>
+    </section>
+  </div>
+</template>
+
+<template id="view-ratings">
+  <div class="stack">
+    <section class="window" aria-labelledby="rg-title">
+      <div class="titlebar" id="rg-title">RATINGS.HLP <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="menubar"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>B</u>ookmark</span><span><u>H</u>elp</span></div>
+      <div class="tabs-95" role="tablist" aria-label="Ratings help">
+        <button class="tab-95" type="button" role="tab" aria-selected="true" aria-controls="tab-scale" id="t-scale">The 25–99 scale</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-overall" id="t-overall">Overall</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-attributes" id="t-attributes">All 45 attributes</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-archetypes" id="t-archetypes">Archetypes</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-lineup" id="t-lineup">Lineup check</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-identities" id="t-identities">Team identities</button>
+      </div>
+
+      <div role="tabpanel" id="tab-scale" aria-labelledby="t-scale" class="window__body" style="gap:12px">
+        <p style="margin:0">Every player has 45 attributes, one per skill. Each runs from <b>25</b> (the floor) to <b>99</b> (the max). Here's what a number means:</p>
+        <div class="well table-wrap"><table class="table-95" id="band-table"></table></div>
+        <p style="margin:0">The sim plays off the attributes themselves, not the overall. A 95 three-point shooter plays like one, whatever the overall says.</p>
+      </div>
+
+      <div role="tabpanel" id="tab-overall" aria-labelledby="t-overall" class="window__body" style="gap:12px" hidden>
+        <p style="margin:0">The overall rolls the 45 attributes into one number, and it depends on position: a center's overall doesn't care about step-backs, a point guard's doesn't care about post moves.</p>
+        <ul class="guide-list">
+          <li>Every attribute is <b>core</b>, <b>relevant</b>, <b>minor</b> or <b>doesn't count</b> at each position (see <a href="#ratings/attributes">All 45 attributes</a>).</li>
+          <li>Half the overall is a weighted average: core skills 45%, relevant 38%, minor 17%.</li>
+          <li>The other half is your <b>6 best skills</b> that matter at that position, so being elite at the right things pays off.</li>
+          <li>The top of the scale is steeper: once you're near 90, each point matters more, because 99 is the ceiling on every skill.</li>
+          <li>Until positions are set at the draft, your overall is the one at your best position.</li>
+        </ul>
+        <p style="margin:0">Spend smart: a point in a core skill moves your overall; a point in a skill that doesn't count at your position only helps in games.</p>
+        <div class="well table-wrap"><table class="table-95" id="ladder-table"></table></div>
+      </div>
+
+      <div role="tabpanel" id="tab-attributes" aria-labelledby="t-attributes" class="window__body" style="gap:12px" hidden>
+        <div class="toolbar-95" style="padding:0">
+          <label>Group <select class="field-95" id="attr-group"></select></label>
+          <span class="ml-auto pixel" style="font-size:11px">●●● CORE · ●● RELEVANT · ● MINOR · – DOESN'T COUNT</span>
+        </div>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="attr-table"></table></div>
+      </div>
+
+      <div role="tabpanel" id="tab-archetypes" aria-labelledby="t-archetypes" class="window__body" style="gap:12px" hidden>
+        <p style="margin:0">Archetypes are what team front offices shop for. Each one is a mix of attributes; your best fit shows on your player card.</p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="arch-table"></table></div>
+      </div>
+
+      <div role="tabpanel" id="tab-lineup" aria-labelledby="t-lineup" class="window__body" style="gap:12px" hidden>
+        <p style="margin:0">Teams play as units. Pick five of the six and see how their ratings play off each other: shooters open the paint, a great passer gets shooters better looks, a lob thrower unlocks a lob finisher.</p>
+        <fieldset class="pick-five"><legend>Lineup</legend><div class="row" id="lineup-picks" style="gap:6px 14px"></div></fieldset>
+        <div class="grid-2">
+          <div class="well table-wrap"><table class="table-95 table-95--compact" id="unit-table"></table></div>
+          <div class="well table-wrap"><table class="table-95 table-95--compact" id="effect-table"></table></div>
+        </div>
+        <div class="note-95" style="margin:0" id="lineup-notes"></div>
+      </div>
+
+      <div role="tabpanel" id="tab-identities" aria-labelledby="t-identities" class="window__body" style="gap:12px" hidden>
+        <p style="margin:0">Each team runs five philosophies. They set its tendencies in the sim (pace, shot mix, how often it switches or packs the paint) and the kind of players its front office goes after. The league starts in 1997-98, so teams start out in that era's schemes and modernize over time. <a href="#teams/offices">See every team's identity ▸</a></p>
+        <div class="toolbar-95" style="padding:0"><label>Season <select class="field-95" id="id-season"></select></label></div>
+        <div class="grid-2" id="id-cats"></div>
+      </div>
     </section>
   </div>
 </template>
@@ -251,12 +330,13 @@
         </div>
 
         <div role="tabpanel" id="tab-ratings" aria-labelledby="t-ratings" class="window__body" style="gap:10px">
-          <p style="margin:0">One point costs <b>¢ 100 ÷ (100 − rating)</b>, rounded up, so the higher a rating, the more the next point costs. Athletics only goes up through training.</p>
+          <p style="margin:0">One point costs <b>¢ 100 ÷ (100 − rating)</b>, rounded up, so the higher a rating, the more the next point costs. Athletics only goes up through training. Your overall only counts the skills that matter at your position, so look for <b>CORE</b>. <a href="#ratings/overall">How overall works ▸</a></p>
           <div class="toolbar-95" style="padding:0">
             <label>Group <select class="field-95" id="group"></select></label>
             <label>Sort <select class="field-95" id="sort">
               <option value="list">Shop order</option><option value="low">Lowest rating</option>
               <option value="high">Highest rating</option><option value="cheap">Cheapest point</option>
+              <option value="counts">Counts most at my position</option>
             </select></label>
           </div>
           <div class="well" id="rating-rows" style="max-height:640px;overflow-y:auto"></div>
@@ -358,7 +438,11 @@
 
 <script src="js/config.js"></script>
 <script src="js/icons.js"></script>
+<script src="js/rng.js"></script>
 <script src="js/attributes.js"></script>
+<script src="js/franchises.js"></script>
+<script src="js/identities.js"></script>
+<script src="js/lineup.js"></script>
 <script src="js/sample-data.js"></script>
 <script src="js/data.js"></script>
 <script src="js/auth.js"></script>
@@ -370,6 +454,7 @@
 <script src="js/pages/shop.js"></script>
 <script src="js/pages/cards.js"></script>
 <script src="js/pages/login.js"></script>
+<script src="js/pages/ratings.js"></script>
 <script src="js/router.js"></script>
 </body>
 </html>

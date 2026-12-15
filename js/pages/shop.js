@@ -11,6 +11,7 @@
   var ui = EGE.ui;
   var data = EGE.data;
   var A = EGE.attributes;
+  var IMPORTANCE = ['DOESN\'T COUNT', 'MINOR', 'RELEVANT', 'CORE'];
   var $ = function (id) { return document.getElementById(id); };
   var TIER_FLOORS = [[75, 'bronze'], [80, 'silver'], [85, 'gold'], [90, 'diamond'], [95, 'pink'], [99, 'galaxy']];
 
@@ -72,11 +73,18 @@
       var sort = $('sort').value;
       var list = A.list.filter(function (a) { return group === 'all' || a.group === group; });
       var r = player.ratings;
+      var pos = player.bestPos;
       if (sort === 'low') { list = list.slice().sort(function (a, b) { return r[a.key] - r[b.key]; }); }
       if (sort === 'high') { list = list.slice().sort(function (a, b) { return r[b.key] - r[a.key]; }); }
       if (sort === 'cheap') {
         list = list.filter(function (a) { return !a.trainingOnly; })
           .sort(function (a, b) { return A.pointCost(r[a.key], 1) - A.pointCost(r[b.key], 1); });
+      }
+      /* what moves the overall: core skills first, cheapest first within each */
+      if (sort === 'counts') {
+        list = list.filter(function (a) { return !a.trainingOnly; }).sort(function (a, b) {
+          return (b.weight[pos] - a.weight[pos]) || (A.pointCost(r[a.key], 1) - A.pointCost(r[b.key], 1));
+        });
       }
       var groupLabel = {};
       A.groups.forEach(function (g) { groupLabel[g.key] = g.label; });
@@ -90,7 +98,8 @@
               '<small>¢' + (isFinite(cost) ? cost : '—') + '</small></button>';
           }).join('') + '</span>';
         return '<div class="rating-row"><span class="rating-row__name">' + a.label +
-          '<span class="rating-row__group">' + groupLabel[a.group] + '</span></span>' +
+          '<span class="rating-row__group">' + groupLabel[a.group] + ' · <span class="imp imp--' + a.weight[pos] + '">' +
+          IMPORTANCE[a.weight[pos]] + ' at ' + pos + '</span></span></span>' +
           '<span class="rating-bar" aria-hidden="true"><span style="width:' + r[a.key] + '%"></span></span>' +
           '<span class="rating-row__num">' + r[a.key] + '</span>' + buy + '</div>';
       }).join('');

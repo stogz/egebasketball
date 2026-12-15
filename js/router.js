@@ -9,6 +9,9 @@
      #shop  #shop/boosters  #shop/training
      #cards
      #login  #login/shop        log in, then go back to the shop
+     #ratings  #ratings/lineup  how ratings work (scale, overall, attributes,
+                                archetypes, lineup check, team identities)
+     #teams/offices             every team's front-office theme and identity
      #stogsdill                 a player's card (any player's id)
 
    Each view is a <template id="view-NAME"> in index.html plus a script in
