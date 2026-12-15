@@ -5,6 +5,13 @@ Six careers, simulated one week at a time. A static site in plain HTML, CSS and
 JavaScript (no build step), in a 90s look: Win95 windows, a JRPG menu and a dark
 dashboard. Open `index.html` through any static server (or GitHub Pages).
 
+## Publishing
+
+`.github/workflows/pages.yml` publishes the site to GitHub Pages on every
+push to `main`. It needs Settings > Pages > Source set to **GitHub Actions**
+(once). To redeploy by hand: Actions > "Deploy site to GitHub Pages" > Run
+workflow.
+
 ## Pages
 
 It's one page, like EGE Football: everything lives in `index.html`, and the
