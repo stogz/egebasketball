@@ -754,5 +754,66 @@ img.icon { image-rendering: pixelated; }
   .tcard--new, .d12__face--rolling { animation: none; }
 }
 
+/* 26 Ratings: bands, position strip, the help page ----------------------- */
+/* what a number means: 25-54 bad · 55-64 shaky · 65-74 capable · 75-84 key
+   · 85-94 signature · 95-99 best in league (js/attributes.js A.band) */
+
+.band--bad { color: var(--red); }
+.band--shaky { color: var(--orange-hover); }
+.band--capable { color: var(--party-ink); }
+.band--key { color: var(--cyan); }
+.band--signature { color: var(--yellow); }
+.band--elite { color: var(--green); }
+
+.band-chip { display: inline-block; padding: 2px 6px; font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; color: #000000; border: 1px solid #000000; white-space: nowrap; }
+.band-chip--bad { background: #ffc9c9; }
+.band-chip--shaky { background: #ffdcb8; }
+.band-chip--capable { background: #ececec; }
+.band-chip--key { background: #cfeeff; }
+.band-chip--signature { background: #fff1a8; }
+.band-chip--elite { background: #b8ffca; }
+
+/* all 45 on the player card: label | bar | number | band, with group rows */
+.ratings--banded { grid-template-columns: max-content minmax(0, 1fr) 36px 118px; }
+.ratings__group { grid-column: 1 / -1; margin-top: 6px; padding-bottom: 2px; border-bottom: 1px solid var(--party-line); font-family: var(--font-pixel); font-size: 11px; letter-spacing: 1px; color: var(--party-trim); }
+.ratings__group:first-child { margin-top: 0; }
+.ratings__band { font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; }
+
+/* overall at each position on the player card */
+.pos-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pos-strip__cell { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; padding: 6px 8px; }
+.pos-strip__cell .pixel { font-size: 11px; color: var(--party-trim); }
+.pos-strip__num { font-family: var(--font-display); font-size: 26px; line-height: 1; color: var(--party-ink); }
+.pos-strip__cell.is-best { border-color: var(--yellow); box-shadow: inset 0 0 0 1px var(--yellow); }
+.pos-strip__cell.is-best .pos-strip__num { color: var(--yellow); }
+.pos-strip__arch { flex: 1 1 220px; font-size: 14px; }
+
+/* importance in the shop and the help: core / relevant / minor / doesn't count */
+.imp { font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; }
+.imp--3 { color: #005a16; font-weight: 700; }
+.imp--2 { color: #00407a; }
+.imp--1 { color: #555555; }
+.imp--0 { color: #8a8a8a; }
+.pip-col { width: 48px; text-align: center !important; white-space: nowrap; }
+.pip--3 { color: #005a16; font-weight: 700; }
+.pip--2 { color: #00407a; }
+.pip--1 { color: #555555; }
+.pip--0 { color: #b0b0b0; }
+.table-95 tr.group-row > * { background: #e9e9f6; font-family: var(--font-pixel); font-size: 11px; letter-spacing: 1px; }
+
+.guide-list { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.guide-list a, .window__body > p a { color: var(--w95-navy); }
+.pick-five { margin: 0; padding: 8px 12px 12px; border: 2px groove #ffffff; }
+.pick-five legend { padding: 0 4px; font-size: 14px; }
+.pick { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); font-size: 16px; cursor: pointer; }
+.pick input { width: 18px; height: 18px; }
+
+@media (max-width: 700px) {
+  .ratings--banded { grid-template-columns: max-content minmax(0, 1fr) 32px; }
+  .ratings--banded .ratings__band { display: none; }
+}
+
 /* the view outlet takes focus when the page changes; no ring for that */
 #view:focus { outline: none; }
+/* dim text on the light Win95 surfaces needs to be darker than on the desk */
+.table-95 .muted, .window__body .muted { color: #555555; }

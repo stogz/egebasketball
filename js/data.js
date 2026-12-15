@@ -37,34 +37,37 @@
     premium:  { id: 'premium', name: 'Premium pack', price: 5, cards: 3, odds: { basic: 10, bronze: 30, silver: 30, gold: 18, diamond: 8, pink: 3, galaxy: 1 } }
   };
 
-  /* --- seeded random, so sample ratings come out the same every visit ---- */
+  /* --- sample ratings: the same every visit (seeded) ---------------------- */
 
-  function seed(str) {
-    var h = 1779033703 ^ str.length;
-    for (var i = 0; i < str.length; i += 1) {
-      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
-      h = (h << 13) | (h >>> 19);
-    }
-    return function () {
-      h = Math.imul(h ^ (h >>> 16), 2246822507);
-      h = Math.imul(h ^ (h >>> 13), 3266489909);
-      h ^= h >>> 16;
-      return (h >>> 0) / 4294967296;
-    };
-  }
+  var seed = EGE.rng;
+
+  /* how far each importance level at the player's lean position sits from
+     his base: core skills high, skills his position ignores low */
+  var LEAN = { 0: -15, 1: -7, 2: 0, 3: 7 };
 
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
 
   function baseRatings(p) {
     var rnd = seed('ratings:' + p.id);
-    var lean = S.archetypes[p.arch];
     var r = {};
     A.list.forEach(function (a) {
-      r[a.key] = Math.round(p.base + lean[a.group] + (rnd() * 10 - 5));
+      r[a.key] = A.clamp(p.base + LEAN[a.weight[p.lean]] + Math.round(rnd() * 12 - 6));
     });
-    var shift = p.base - A.overall(r);          /* pull the average onto the base */
-    A.list.forEach(function (a) { r[a.key] = clamp(r[a.key] + shift, 35, 97); });
-    return r;
+    /* shift every rating by the same amount so the overall lands on the
+       player's base */
+    function closest(from, which) {
+      var best = null;
+      for (var d = -15; d <= 15; d += 1) {
+        var shifted = {};
+        A.list.forEach(function (a) { shifted[a.key] = which(a) ? A.clamp(from[a.key] + d) : from[a.key]; });
+        var miss = Math.abs(A.overall(shifted) - p.base) * 100 + Math.abs(d);
+        if (!best || miss < best.miss) { best = { miss: miss, r: shifted }; }
+      }
+      return best.r;
+    }
+    r = closest(r, function () { return true; });
+    /* then fine-tune with his minor skills, which move the overall less */
+    return closest(r, function (a) { return a.weight[p.lean] === 1; });
   }
 
   /* --- this browser's saved changes ------------------------------------- */
@@ -95,6 +98,7 @@
     return r;
   }
 
+  /* pos stays TBD until the draft, so the overall is at the best position */
   function summary(p, state) {
     var r = ratingsFor(p, state);
     var ovr = A.overall(r);
@@ -103,7 +107,8 @@
       initials: p.first.charAt(0) + p.last.charAt(0),
       team: 'TBD', pos: 'TBD', jersey: 'TBD', height: 'TBD', weight: 'TBD',
       conference: 'TBD', experience: 'Rookie', draft: 'TBD',
-      ovr: ovr, tier: A.tier(ovr), trend: p.trend, injury: p.injury || '',
+      ovr: ovr, tier: A.tier(ovr), level: A.level(ovr).label, trend: p.trend, injury: p.injury || '',
+      bestPos: A.bestPosition(r), archetype: A.archetype(r).label,
       stats: p.stats
     };
   }
@@ -150,6 +155,8 @@
       var state = load();
       var out = summary(p, state);
       out.ratings = ratingsFor(p, state);
+      out.ovrByPos = A.overallByPosition(out.ratings);
+      out.archetypes = A.archetypeScores(out.ratings).slice(0, 3);
       out.schedule = data._schedule(p, state);
       out.boostersPlaced = Object.keys(placedFor(id, state)).length;
       return ok(out);

@@ -175,7 +175,7 @@
   function footerHtml(season) {
     return '<a class="btn-95 taskbar__start" href="#home">Start</a>' +
       '<span class="taskbar__task">EGE_NBA.EXE</span>' +
-      '<span class="taskbar__links"><a href="#teams/standings">League</a><a href="#home/news">Media</a>' +
+      '<span class="taskbar__links"><a href="#teams/standings">League</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' +
       (EGE.config.demo ? '<a href="#" data-reset title="Clears purchases, boosters and cards saved in this browser">Reset sample data</a>' : '') +
       '</span><span class="taskbar__tray">' + ui.esc(season.label) + ' · WK ' + season.week + '</span>';
   }

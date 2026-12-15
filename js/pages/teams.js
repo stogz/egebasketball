@@ -19,7 +19,47 @@
       }).join('') + '</tbody></table>';
   }
 
+  /* "Slow (deliberate half-court execution)" -> "Slow" in the table; the full label is the tooltip */
+  function short(label) { return label.replace(/\s*\(.*\)$/, ''); }
+
+  function frontOffices() {
+    var I = EGE.identities;
+    var sel = document.getElementById('fo-season');
+    var opts = '';
+    for (var y = I.seasons.first; y <= I.seasons.last; y += 1) {
+      opts += '<option value="' + y + '">' + y + '–' + String(y + 1).slice(2) + '</option>';
+    }
+    sel.innerHTML = opts;
+
+    function draw() {
+      var year = Number(sel.value);
+      var league = I.league(year).sort(function (a, b) { return a.full < b.full ? -1 : 1; });
+      document.getElementById('fo-count').textContent = league.length + ' TEAMS';
+      document.getElementById('fo-table').innerHTML = '<thead><tr><th scope="col">TEAM</th><th scope="col">FRONT-OFFICE THEME</th>' +
+        I.categories.map(function (c) { return '<th scope="col" title="' + ui.esc(c.label) + '">' + c.short + '</th>'; }).join('') +
+        '</tr></thead><tbody>' + league.map(function (t) {
+          return '<tr><th scope="row" class="nowrap">' + ui.esc(t.full) + ' <span class="muted">' + t.conf.charAt(0) + '</span></th>' +
+            '<td title="' + ui.esc(t.theme.blurb) + '">' + ui.esc(t.theme.label) + '</td>' +
+            I.categories.map(function (c) {
+              var o = t.identity[c.key];
+              return '<td title="' + ui.esc(o.label) + '">' + ui.esc(short(o.label)) + '</td>';
+            }).join('') + '</tr>';
+        }).join('') + '</tbody>';
+
+      /* the most common choice in each category this season */
+      document.getElementById('fo-trends').innerHTML = '<b>Around the league:</b> ' + I.categories.map(function (c) {
+        var count = {};
+        league.forEach(function (t) { var k = t.identity[c.key].key; count[k] = (count[k] || 0) + 1; });
+        var top = Object.keys(count).sort(function (a, b) { return count[b] - count[a]; })[0];
+        return c.short.charAt(0) + c.short.slice(1).toLowerCase() + ': ' + ui.esc(short(I.option[top].label)) + ' (' + count[top] + ')';
+      }).join(' · ');
+    }
+    sel.addEventListener('change', draw);
+    draw();
+  }
+
   EGE.view('teams', { title: 'Teams', tab: 'teams', mount: function (ctx, arg, signal) {
+    frontOffices();
     document.getElementById('as-of').textContent = 'AFTER WEEK ' + (ctx.season.week - 1);
     EGE.data.listStandings().then(function (st) {
       document.getElementById('east').innerHTML = table(st.east);

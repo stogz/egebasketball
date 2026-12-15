@@ -11,25 +11,21 @@
 
   var EGE = window.EGE = window.EGE || {};
 
-  /* archetype: how each rating group leans from the player's base overall */
-  var ARCH = {
-    guard: { shooting: 6, range: 5, defense: -4, iq: 7, athletics: 2, rebounding: -9, finishing: 1 },
-    wing:  { shooting: 3, range: 2, defense: 4, iq: -1, athletics: 3, rebounding: -2, finishing: 2 },
-    big:   { shooting: -8, range: -6, defense: 6, iq: -4, athletics: 0, rebounding: 10, finishing: 4 }
-  };
-
+  /* lean: the position the made-up ratings are shaped around (skills that
+     position cares about come out higher). Not a real position: those stay
+     TBD until the draft. */
   var players = [
-    { id: 'stogsdill', first: 'Sam', last: 'Stogsdill', base: 74, arch: 'guard', trend: 3,
+    { id: 'stogsdill', first: 'Sam', last: 'Stogsdill', base: 74, lean: 'PG', trend: 3,
       stats: { gp: 38, min: 31.2, pts: 21.4, reb: 4.1, ast: 7.2, stl: 1.3, blk: 0.2, fg: 46.1, tp: 38.4 } },
-    { id: 'stewart', first: 'Jaykeb', last: 'Stewart', base: 81, arch: 'wing', trend: 2,
+    { id: 'stewart', first: 'Jaykeb', last: 'Stewart', base: 81, lean: 'SF', trend: 2,
       stats: { gp: 40, min: 34.0, pts: 24.9, reb: 6.3, ast: 3.8, stl: 1.6, blk: 0.7, fg: 48.8, tp: 36.2 } },
-    { id: 'parr', first: 'Andrew', last: 'Parr', base: 78, arch: 'big', trend: 1,
+    { id: 'parr', first: 'Andrew', last: 'Parr', base: 78, lean: 'C', trend: 1,
       stats: { gp: 39, min: 29.5, pts: 15.7, reb: 10.8, ast: 1.9, stl: 0.6, blk: 1.9, fg: 57.3, tp: 21.0 } },
-    { id: 'clark', first: 'Cooper', last: 'Clark', base: 76, arch: 'guard', trend: 0,
+    { id: 'clark', first: 'Cooper', last: 'Clark', base: 76, lean: 'SG', trend: 0,
       stats: { gp: 40, min: 27.8, pts: 14.2, reb: 3.0, ast: 5.6, stl: 1.1, blk: 0.1, fg: 43.5, tp: 39.9 } },
-    { id: 'hatch', first: 'Paxon', last: 'Hatch', base: 72, arch: 'big', trend: 2,
+    { id: 'hatch', first: 'Paxon', last: 'Hatch', base: 72, lean: 'PF', trend: 2,
       stats: { gp: 36, min: 21.4, pts: 9.6, reb: 7.4, ast: 1.2, stl: 0.4, blk: 1.4, fg: 55.0, tp: 0 } },
-    { id: 'vitel', first: 'Isaac', last: 'Vitel', base: 79, arch: 'wing', trend: -1, injury: 'OUT 2 WKS · ANKLE',
+    { id: 'vitel', first: 'Isaac', last: 'Vitel', base: 79, lean: 'SF', trend: -1, injury: 'OUT 2 WKS · ANKLE',
       stats: { gp: 33, min: 30.1, pts: 18.3, reb: 5.5, ast: 2.7, stl: 1.4, blk: 0.5, fg: 47.0, tp: 35.1 } }
   ];
 
@@ -79,7 +75,6 @@
     'Dallas', 'Orlando', 'Memphis', 'Boston', 'Portland', 'New York', 'Sacramento', 'Detroit'];
 
   EGE.sample = {
-    archetypes: ARCH,
     players: players,
     east: east,
     west: west,
