@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EGE in the NBA</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=dev">
 <link rel="icon" type="image/png" href="img/ball-still.png">
 </head>
 <body class="page">
@@ -20,6 +20,10 @@
 
 <footer class="taskbar"></footer>
 </div>
+
+<!-- The "v=dev" stamp on the CSS and scripts: the deploy workflow swaps it for the
+     commit id, so browsers fetch fresh files after every deploy instead of
+     mixing a new page with cached old scripts. -->
 
 <!-- ======================================================================
      VIEWS. One <template> per page. Each is drawn by its script in
@@ -436,25 +440,25 @@
   </div>
 </template>
 
-<script src="js/config.js"></script>
-<script src="js/icons.js"></script>
-<script src="js/rng.js"></script>
-<script src="js/attributes.js"></script>
-<script src="js/franchises.js"></script>
-<script src="js/identities.js"></script>
-<script src="js/lineup.js"></script>
-<script src="js/sample-data.js"></script>
-<script src="js/data.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/shell.js"></script>
-<script src="js/pages/home.js"></script>
-<script src="js/pages/players.js"></script>
-<script src="js/pages/teams.js"></script>
-<script src="js/pages/player.js"></script>
-<script src="js/pages/shop.js"></script>
-<script src="js/pages/cards.js"></script>
-<script src="js/pages/login.js"></script>
-<script src="js/pages/ratings.js"></script>
-<script src="js/router.js"></script>
+<script src="js/config.js?v=dev"></script>
+<script src="js/icons.js?v=dev"></script>
+<script src="js/rng.js?v=dev"></script>
+<script src="js/attributes.js?v=dev"></script>
+<script src="js/franchises.js?v=dev"></script>
+<script src="js/identities.js?v=dev"></script>
+<script src="js/lineup.js?v=dev"></script>
+<script src="js/sample-data.js?v=dev"></script>
+<script src="js/data.js?v=dev"></script>
+<script src="js/auth.js?v=dev"></script>
+<script src="js/shell.js?v=dev"></script>
+<script src="js/pages/home.js?v=dev"></script>
+<script src="js/pages/players.js?v=dev"></script>
+<script src="js/pages/teams.js?v=dev"></script>
+<script src="js/pages/player.js?v=dev"></script>
+<script src="js/pages/shop.js?v=dev"></script>
+<script src="js/pages/cards.js?v=dev"></script>
+<script src="js/pages/login.js?v=dev"></script>
+<script src="js/pages/ratings.js?v=dev"></script>
+<script src="js/router.js?v=dev"></script>
 </body>
 </html>

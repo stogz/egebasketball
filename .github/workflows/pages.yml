@@ -26,6 +26,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+      # stamp the CSS and script links with this commit so browsers don't keep old copies
+      - name: Cache-bust CSS and scripts
+        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html
       - uses: actions/configure-pages@v5
       # the site is plain HTML/CSS/JS with no build step, so upload the repo as-is
       - uses: actions/upload-pages-artifact@v5
