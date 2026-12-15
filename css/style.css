@@ -19,7 +19,10 @@
      9  Dashboard panels          21  Utilities
      10 Win95 windows             22  Small screens
      11 The JRPG scene and orbs   23  Reduced motion
-     12 The party box (RPG stats)
+     12 The party box (RPG stats) 24  Trading cards
+                                  25  Page bits
+                                  26  Ratings
+                                  27  Economy: grades, sponsors
    ========================================================================== */
 
 /* 1  Fonts and tokens ----------------------------------------------------- */
@@ -275,8 +278,8 @@ select.field-95 { min-height: var(--tap); padding-right: 6px; }
   font-size: 17px; white-space: nowrap; text-decoration: none;
 }
 .wallet__avatar { flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; background: var(--orange); color: var(--orange-ink); font-size: 13px; overflow: hidden; }
-.wallet__credits { color: var(--yellow); }
-.wallet__diamonds { color: var(--cyan); }
+.wallet__xp { color: var(--yellow); }
+.wallet__cash { color: var(--green); }
 
 /* notifications: <details class="bell"><summary class="btn">…</summary><section class="window bell__pop">…</section></details> */
 .bell { position: relative; flex: none; }
@@ -302,7 +305,8 @@ select.field-95 { min-height: var(--tap); padding-right: 6px; }
 .notif--new { background: #fffbe0; }
 .notif__text { flex: 1; }
 .notif__time { font-size: 12px; color: #444444; }
-.notif--credits .icon { color: #8a5d00; }
+.notif--xp .icon { color: #8a5d00; }
+.notif--sponsor .icon { color: var(--win); }
 .notif--booster .icon, .notif--league .icon, .notif--schedule .icon { color: var(--w95-navy); }
 .notif--injury .icon { color: var(--loss); }
 .notif--streak .icon { color: #c05000; }
@@ -569,7 +573,7 @@ select.field-95 { min-height: var(--tap); padding-right: 6px; }
 
 .buy-row { display: flex; gap: 4px; }
 .buy-mini { min-height: var(--tap); padding: 0 8px; flex-direction: column; gap: 0; font-size: 14px; line-height: 1.1; }   /* use with .btn-95 */
-.buy-mini small { font-size: 12px; color: #444444; }
+.buy-mini small { font-size: 12px; color: #444444; white-space: nowrap; }
 .rating-bar { flex: 1; height: 10px; background: #e4e4e4; border: 1px solid var(--w95-dark); }
 .rating-bar > span { display: block; height: 100%; background: var(--w95-navy); }
 
@@ -817,3 +821,24 @@ img.icon { image-rendering: pixelated; }
 #view:focus { outline: none; }
 /* dim text on the light Win95 surfaces needs to be darker than on the desk */
 .table-95 .muted, .window__body .muted { color: #555555; }
+
+/* 27 Economy: grades, sponsors ------------------------------------------- */
+
+.grade { display: inline-block; padding: 1px 6px; font-size: 12px; white-space: nowrap; color: #000000; background: #e0e0e0; }
+.grade--monster { background: #5b00a8; color: #ffffff; }
+.grade--great { background: #005a16; color: #ffffff; }
+.grade--good { background: #b8f0c4; }
+.grade--solid { background: #e0e0e0; }
+.grade--below { background: #ffe0b0; }
+.grade--rough { background: #ffc4c4; }
+
+.sponsor-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.sponsor { gap: 6px; }
+.sponsor__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sponsor__pays { flex: none; padding: 2px 6px; font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; color: #ffffff; }
+.sponsor__pays--xp { background: #8a5d00; }
+.sponsor__pays--cash { background: #005a16; }
+.sponsor__crit { font-weight: bold; }
+.soft-95 { color: #444444; font-size: 14px; }
+.inventory__tag--sponsor { background: #005a16; }
+.help-head { margin: 4px 0 0; font-size: 22px; color: #000000; }

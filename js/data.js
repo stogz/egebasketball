@@ -4,8 +4,9 @@
    Promise, so swapping the stubs for Neon later doesn't touch the pages.
 
    RIGHT NOW (EGE.config.demo): sample data from js/sample-data.js, with your
-   purchases, boosters and cards kept in this browser (localStorage
-   `ege.demo.v1`). "Reset sample data" in the footer clears them.
+   XP, cash, purchases, boosters, sponsors and cards kept in this browser
+   (localStorage `ege.demo.v2`). "Reset sample data" in the footer clears
+   them. Every price and payout comes from js/economy.js.
 
    LATER (Neon): each function says which table or RPC it should call through
    the Neon Data API (PostgREST-style: GET /players?select=*, POST /rpc/x).
@@ -19,22 +20,18 @@
 
   var EGE = window.EGE = window.EGE || {};
   var A = EGE.attributes;
+  var X = EGE.economy;
   var S = EGE.sample;
   var CFG = EGE.config;
 
-  var STORE_KEY = 'ege.demo.v1';
+  /* v2: XP and cash replaced credits and diamonds, so v1 saves are ignored */
+  var STORE_KEY = 'ege.demo.v2';
 
-  var BOOSTERS = {
-    holo:   { kind: 'holo', mult: '2.5x', name: 'Holo booster', price: 60 },
-    gold:   { kind: 'gold', mult: '2.0x', name: 'Gold booster', price: 35 },
-    silver: { kind: 'silver', mult: '1.5x', name: 'Silver booster', price: 20 }
-  };
-  var TRAINING_BASE = 40;      /* doubles every time you train this season */
-  var TRAINING_GAIN = 3;
+  var BOOSTERS = X.boosters;
 
   var PACKS = {
-    standard: { id: 'standard', name: 'Standard pack', price: 2, cards: 3, odds: { basic: 46, bronze: 30, silver: 15, gold: 6, diamond: 2, pink: 0.8, galaxy: 0.2 } },
-    premium:  { id: 'premium', name: 'Premium pack', price: 5, cards: 3, odds: { basic: 10, bronze: 30, silver: 30, gold: 18, diamond: 8, pink: 3, galaxy: 1 } }
+    standard: { id: 'standard', name: 'Standard pack', price: X.packPrices.standard, cards: 3, odds: { basic: 46, bronze: 30, silver: 15, gold: 6, diamond: 2, pink: 0.8, galaxy: 0.2 } },
+    premium:  { id: 'premium', name: 'Premium pack', price: X.packPrices.premium, cards: 3, odds: { basic: 10, bronze: 30, silver: 30, gold: 18, diamond: 8, pink: 3, galaxy: 1 } }
   };
 
   /* --- sample ratings: the same every visit (seeded) ---------------------- */
@@ -81,9 +78,10 @@
   function user(state, id) {
     if (!state.users[id]) {
       state.users[id] = {
-        credits: S.startCredits, diamonds: S.startDiamonds,
+        xp: S.startXp, cash: S.startCash,
         bumps: {}, boosters: { holo: 1, gold: 1, silver: 2 },
         placed: placedFor(id, state),
+        deals: [], offers: null,
         training: 0, log: [], read: [],
         cards: [{ player: id, tier: 'basic', serial: 1 }, { player: 'stewart', tier: 'silver', serial: 2 }]
       };
@@ -109,6 +107,7 @@
       conference: 'TBD', experience: 'Rookie', draft: 'TBD',
       ovr: ovr, tier: A.tier(ovr), level: A.level(ovr).label, trend: p.trend, injury: p.injury || '',
       bestPos: A.bestPosition(r), archetype: A.archetype(r).label,
+      age: CFG.year - p.born, yearsInLeague: 0, phase: 'nba',
       stats: p.stats
     };
   }
@@ -123,6 +122,32 @@
     return S.players.filter(function (p) { return p.id === id; })[0];
   }
 
+  /* sponsor offers: three a season, sized to the player when they're made */
+  function offersFor(u, p, state) {
+    if (!u.offers) {
+      var ratings = ratingsFor(p, state);
+      u.offers = X.sponsorOffers({ ratings: ratings, year: CFG.year, exclude: u.deals.map(function (d) { return d.criterion; }) },
+        seed('sponsors:' + p.id + ':' + CFG.year), 3);
+    }
+    return u.offers;
+  }
+
+  /* a made-up box score around the sample season averages, and what it paid */
+  function boxScore(p, rnd, pts, reb, ast) {
+    var s = p.stats;
+    var minutes = Math.max(10, Math.round(s.min + rnd() * 8 - 4));
+    var tpm = s.tp ? Math.min(Math.floor(pts / 3), Math.round(rnd() * 4)) : 0;
+    var ftm = Math.min(pts - 3 * tpm, Math.round(pts * (0.12 + rnd() * 0.12)));
+    var fgm2 = Math.max(0, Math.floor((pts - 3 * tpm - ftm) / 2));
+    ftm = pts - 3 * tpm - 2 * fgm2;
+    var fgm = fgm2 + tpm;
+    var fga = Math.max(fgm, Math.round(fgm / (s.fg / 100) + rnd() * 2 - 1));
+    var oreb = Math.round(reb * (0.15 + rnd() * 0.2));
+    return { min: minutes, pts: pts, fgm: fgm, fga: fga, tpm: tpm, ftm: ftm, fta: ftm + Math.round(rnd() * 2),
+      oreb: oreb, dreb: reb - oreb, ast: ast, stl: Math.round(rnd() * s.stl * 2), blk: Math.round(rnd() * s.blk * 2),
+      tov: Math.round(rnd() * 4), pf: 1 + Math.round(rnd() * 3) };
+  }
+
   function ok(value) { return Promise.resolve(value); }
   function fail(message) { return Promise.reject(new Error(message)); }
   function log(u, tag, label, note, tone) {
@@ -135,7 +160,7 @@
   var data = {
     boosters: BOOSTERS,
     packs: PACKS,
-    trainingGain: TRAINING_GAIN,
+    trainingGain: X.TRAINING_GAIN,
 
     /* Neon: GET /seasons?is_current=eq.true */
     season: function () {
@@ -159,6 +184,10 @@
       out.archetypes = A.archetypeScores(out.ratings).slice(0, 3);
       out.schedule = data._schedule(p, state);
       out.boostersPlaced = Object.keys(placedFor(id, state)).length;
+      /* Neon: contracts?player_id=eq.<id>&order=signed_at.desc&limit=1 */
+      out.contract = null;
+      /* Neon: sponsor_deals?player_id=eq.<id>&active=is.true */
+      out.deals = ((state.users[id] || {}).deals || []).slice();
       return ok(out);
     },
 
@@ -178,7 +207,10 @@
           g.pts = Math.max(0, Math.round(p.stats.pts + (rnd() * 14 - 7)));
           g.reb = Math.max(0, Math.round(p.stats.reb + (rnd() * 4 - 2)));
           g.ast = Math.max(0, Math.round(p.stats.ast + (rnd() * 4 - 2)));
-          if (p.injury && week >= CFG.week - 1) { g.result = '—'; g.score = 'DNP'; g.pts = g.reb = g.ast = 0; }
+          g.box = boxScore(p, rnd, g.pts, g.reb, g.ast);
+          if (p.injury && week >= CFG.week - 1) { g.result = '—'; g.score = 'DNP'; g.pts = g.reb = g.ast = 0; g.box = { min: 0 }; }
+          /* graded against the overall at the time (the sample's base) */
+          g.pay = X.gamePay({ phase: 'nba', ovr: p.base, minutes: g.box.min, box: g.box });
         }
         return g;
       });
@@ -231,7 +263,7 @@
       var state = load();
       var u = user(state, userId);
       save(state);
-      return ok({ credits: u.credits, diamonds: u.diamonds });
+      return ok({ xp: u.xp, cash: u.cash });
     },
 
     /* Neon: GET /inventory?user_id=eq.<me> */
@@ -240,10 +272,10 @@
       var u = user(state, userId);
       save(state);
       return ok({ boosters: Object.assign({}, u.boosters), log: u.log.slice(), training: u.training,
-        trainingPrice: TRAINING_BASE * Math.pow(2, u.training) });
+        trainingPrice: X.trainingCost(u.training) });
     },
 
-    /* Neon: POST /rpc/buy_rating { attribute, steps } -> checks credits server-side */
+    /* Neon: POST /rpc/buy_rating { attribute, steps } -> checks XP server-side */
     buyRating: function (userId, key, steps) {
       var state = load();
       var u = user(state, userId);
@@ -252,30 +284,31 @@
       if (!attr) { return fail('Unknown rating'); }
       if (attr.trainingOnly) { return fail(attr.label + ' only goes up through training.'); }
       var before = ratingsFor(p, state);
-      var cost = A.pointCost(before[key], steps);
+      var cost = X.costFor(before[key], steps);
       if (!isFinite(cost)) { return fail(attr.label + ' is maxed out.'); }
-      if (cost > u.credits) { return fail('Not enough credits. That costs ¢' + cost + '.'); }
+      if (cost > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(cost) + '.'); }
       var ovrBefore = A.overall(before);
-      u.credits -= cost;
+      u.xp -= cost;
       u.bumps[key] = (u.bumps[key] || 0) + steps;
-      log(u, 'points', attr.label + ' +' + steps, '¢' + cost);
+      log(u, 'points', attr.label + ' +' + steps, X.fmtXp(cost));
       save(state);
       var after = ratingsFor(p, state);
-      return ok({ cost: cost, rating: after[key], ovrBefore: ovrBefore, ovr: A.overall(after), credits: u.credits });
+      return ok({ cost: cost, rating: after[key], ovrBefore: ovrBefore, ovr: A.overall(after), xp: u.xp });
     },
 
-    /* Neon: POST /rpc/buy_booster { kind } */
+    /* Neon: POST /rpc/buy_booster { kind } -> boosters are the one thing
+       outside attributes that XP buys (Sam, 2026-12-15) */
     buyBooster: function (userId, kind) {
       var state = load();
       var u = user(state, userId);
       var b = BOOSTERS[kind];
       if (!b) { return fail('Unknown booster'); }
-      if (b.price > u.credits) { return fail('Not enough credits. That costs ¢' + b.price + '.'); }
-      u.credits -= b.price;
+      if (b.price > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(b.price) + '.'); }
+      u.xp -= b.price;
       u.boosters[kind] = (u.boosters[kind] || 0) + 1;
-      log(u, 'booster', b.name + ' (' + b.mult + ')', '¢' + b.price);
+      log(u, 'booster', b.name + ' (' + b.mult + ')', X.fmtXp(b.price));
       save(state);
-      return ok({ credits: u.credits, count: u.boosters[kind] });
+      return ok({ xp: u.xp, count: u.boosters[kind] });
     },
 
     /* Neon: POST /rpc/train { attribute } -> the roll must happen in Postgres
@@ -288,12 +321,12 @@
       var p = find(userId);
       var attr = A.list.filter(function (a) { return a.key === key; })[0];
       if (!attr || !attr.trainingOnly) { return fail('Training works on Athletics ratings only.'); }
-      var price = TRAINING_BASE * Math.pow(2, u.training);
-      if (price > u.credits) { return fail('Not enough credits. Training costs ¢' + price + '.'); }
+      var price = X.trainingCost(u.training);
+      if (price > u.xp) { return fail('Not enough XP. Training costs ' + X.fmtXp(price) + '.'); }
       var ovrBefore = A.overall(ratingsFor(p, state));
-      u.credits -= price;
+      u.xp -= price;
       u.training += 1;
-      u.bumps[key] = (u.bumps[key] || 0) + TRAINING_GAIN;
+      u.bumps[key] = (u.bumps[key] || 0) + X.TRAINING_GAIN;
       var roll = 1 + Math.floor(Math.random() * 12);
       var downside = '';
       if (roll === 1) {
@@ -304,10 +337,10 @@
         u.bumps[pick.key] = (u.bumps[pick.key] || 0) - 1;
         downside = 'Sore: ' + pick.label + ' −1';
       }
-      log(u, 'training', attr.label + ' +' + TRAINING_GAIN + ' · rolled ' + roll, downside || 'Clean roll', downside ? 'bad' : 'good');
+      log(u, 'training', attr.label + ' +' + X.TRAINING_GAIN + ' · rolled ' + roll, downside || 'Clean roll', downside ? 'bad' : 'good');
       save(state);
-      return ok({ roll: roll, downside: downside, price: price, credits: u.credits,
-        ovrBefore: ovrBefore, ovr: A.overall(ratingsFor(p, state)), nextPrice: price * 2 });
+      return ok({ roll: roll, downside: downside, price: price, xp: u.xp,
+        ovrBefore: ovrBefore, ovr: A.overall(ratingsFor(p, state)), nextPrice: X.trainingCost(u.training) });
     },
 
     /* Neon: POST /rpc/place_booster { week, kind } -> only on unplayed games */
@@ -354,8 +387,8 @@
       var u = user(state, userId);
       var pack = PACKS[packId];
       if (!pack) { return fail('Unknown pack'); }
-      if (pack.price > u.diamonds) { return fail('Not enough diamonds. That pack costs ' + pack.price + '.'); }
-      u.diamonds -= pack.price;
+      if (pack.price > u.cash) { return fail('Not enough cash. That pack costs ' + X.fmtCash(pack.price) + '.'); }
+      u.cash -= pack.price;
       var pulled = [];
       for (var i = 0; i < pack.cards; i += 1) {
         var roll = Math.random() * 100;
@@ -367,7 +400,45 @@
         pulled.push({ player: p.id, name: p.first + ' ' + p.last, last: p.last, tier: tier, serial: card.serial });
       }
       save(state);
-      return ok({ cards: pulled, diamonds: u.diamonds });
+      return ok({ cards: pulled, cash: u.cash });
+    },
+
+    /* Neon: GET /sponsor_offers?player_id=eq.<me> and /sponsor_deals?player_id=eq.<me>
+       Offers are made once a season, sized to the player's ratings then. */
+    getSponsors: function (userId) {
+      var state = load();
+      var u = user(state, userId);
+      var offers = offersFor(u, find(userId), state);
+      save(state);
+      return ok({ offers: offers.slice(), deals: u.deals.slice(), max: X.MAX_DEALS });
+    },
+
+    /* Neon: POST /rpc/sign_sponsor { offer_id } -> pays the signing bonus */
+    signSponsor: function (userId, sponsorId) {
+      var state = load();
+      var u = user(state, userId);
+      var offers = offersFor(u, find(userId), state);
+      var offer = offers.filter(function (o) { return o.sponsorId === sponsorId; })[0];
+      if (!offer) { return fail('That offer is gone.'); }
+      if (u.deals.length >= X.MAX_DEALS) { return fail('You already have ' + X.MAX_DEALS + ' sponsors. A deal has to run out first.'); }
+      if (u.deals.some(function (d) { return d.criterion === offer.criterion; })) { return fail('You already have a deal for that.'); }
+      var deal = Object.assign({ signed: CFG.year, seasonsLeft: offer.seasons, hits: 0, paid: offer.bonus }, offer);
+      u.deals.push(deal);
+      u.offers = offers.filter(function (o) { return o.sponsorId !== sponsorId; });
+      if (offer.pays === 'xp') { u.xp += offer.bonus; } else { u.cash += offer.bonus; }
+      var amount = offer.pays === 'xp' ? X.fmtXp(offer.bonus) : X.fmtCash(offer.bonus);
+      log(u, 'sponsor', offer.sponsor + ' · ' + offer.seasons + (offer.seasons === 1 ? ' season' : ' seasons'), '+' + amount + ' bonus', 'good');
+      save(state);
+      return ok({ deal: deal, xp: u.xp, cash: u.cash });
+    },
+
+    /* Neon: POST /rpc/decline_sponsor { offer_id } */
+    declineSponsor: function (userId, sponsorId) {
+      var state = load();
+      var u = user(state, userId);
+      u.offers = offersFor(u, find(userId), state).filter(function (o) { return o.sponsorId !== sponsorId; });
+      save(state);
+      return ok(true);
     },
 
     resetDemo: function () {

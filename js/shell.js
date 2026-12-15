@@ -58,7 +58,7 @@
       el.innerHTML =
         '<section class="window" aria-label="Log in needed"><div class="titlebar">ACCESS_DENIED.EXE</div>' +
         '<div class="dialog__body"><div class="dialog__msg">' + icon('log-in', 36) +
-        '<p>Log in to use ' + ui.esc(what) + '. Your credits, diamonds and boosters live on your account.</p></div>' +
+        '<p>Log in to use ' + ui.esc(what) + '. Your XP, cash and boosters live on your account.</p></div>' +
         '<div class="dialog__actions"><a class="btn-95 btn-95--default" href="#login/' + (EGE.router ? EGE.router.current().name : '') + '">Log in</a>' +
         '<a class="btn-95" href="#home">Back home</a></div></div></section>';
     }
@@ -82,8 +82,10 @@
     var right = me
       ? '<a class="wallet" href="#' + me + '" aria-label="Your player page and balance">' +
           '<span class="wallet__avatar" aria-hidden="true">' + ui.esc(player.initials) + '</span>' +
-          '<span class="wallet__credits row" style="gap:6px;align-items:center">' + icon('credits') + '<span data-credits>¢' + wallet.credits + '</span></span>' +
-          '<span class="wallet__diamonds row" style="gap:6px;align-items:center">' + icon('diamonds') + '<span data-diamonds>' + wallet.diamonds + '</span></span></a>' +
+          '<span class="wallet__xp row" style="gap:6px;align-items:center" title="XP: spent on ratings and boosters">' + icon('xp') +
+            '<span data-xp>' + EGE.economy.fmtXp(wallet.xp) + '</span></span>' +
+          '<span class="wallet__cash row" style="gap:6px;align-items:center" title="Cash: spent on cards">' + icon('cash') +
+            '<span data-cash>' + EGE.economy.fmtCash(wallet.cash) + '</span></span></a>' +
         '<button class="btn btn--icon" type="button" data-signout aria-label="Log out" title="Log out">' + icon('log-out') + '</button>'
       : '<form class="search" role="search" data-search>' +
           '<input type="search" name="q" placeholder="Search players, teams" aria-label="Search players and teams"></form>' +
@@ -116,7 +118,7 @@
       header.querySelector('[data-bell-list]').innerHTML = list.map(function (n) {
         return '<li class="notif notif--' + n.kind + (n.unread ? ' notif--new' : '') + '">' + icon(n.icon) +
           '<span class="notif__text">' + ui.esc(n.text) + '</span><span class="notif__time">' + n.time + '</span></li>';
-      }).join('') + (me ? '' : '<li class="notif"><span class="notif__text"><b>Log in</b> to see your own alerts: credits, boosters, streaks.</span></li>');
+      }).join('') + (me ? '' : '<li class="notif"><span class="notif__text"><b>Log in</b> to see your own alerts: pay, sponsors, boosters.</span></li>');
     });
   }
 
@@ -185,8 +187,8 @@
   function refreshWallet(me) {
     if (!me) { return Promise.resolve(null); }
     return data.getWallet(me).then(function (w) {
-      document.querySelectorAll('[data-credits]').forEach(function (el) { el.textContent = '¢' + w.credits; });
-      document.querySelectorAll('[data-diamonds]').forEach(function (el) { el.textContent = w.diamonds; });
+      document.querySelectorAll('[data-xp]').forEach(function (el) { el.textContent = EGE.economy.fmtXp(w.xp); });
+      document.querySelectorAll('[data-cash]').forEach(function (el) { el.textContent = EGE.economy.fmtCash(w.cash); });
       return w;
     });
   }

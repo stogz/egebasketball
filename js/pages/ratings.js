@@ -1,9 +1,10 @@
 /* ==========================================================================
    EGE in the NBA: how ratings work. #ratings
    Tabs: #ratings (the scale), #ratings/overall, #ratings/attributes,
-   #ratings/archetypes, #ratings/lineup, #ratings/identities.
-   Everything here is drawn from js/attributes.js, js/lineup.js and
-   js/identities.js, so the help can't drift from the real numbers.
+   #ratings/archetypes, #ratings/lineup, #ratings/identities, #ratings/xp.
+   Everything here is drawn from js/attributes.js, js/lineup.js,
+   js/identities.js and js/economy.js, so the help can't drift from the
+   real numbers.
    ========================================================================== */
 
 (function () {
@@ -13,6 +14,7 @@
   var ui = EGE.ui;
   var A = EGE.attributes;
   var I = EGE.identities;
+  var X = EGE.economy;
   var $ = function (id) { return document.getElementById(id); };
 
   var PIPS = ['–', '●', '●●', '●●●'];
@@ -179,5 +181,43 @@
     seasonOptions($('id-season'), I.seasons.first);
     $('id-season').addEventListener('change', drawIdentities);
     drawIdentities();
+
+    /* --- XP & cash ------------------------------------------------------------ */
+    function drawEconomy() {
+      var bounds = { monster: '1.8+', great: '1.1 to 1.8', good: '0.4 to 1.1', solid: '−0.3 to 0.4', below: '−1 to −0.3', rough: 'under −1' };
+      var blurb = { monster: 'Far beyond what your overall should do', great: 'Well above it', good: 'Above it',
+        solid: 'About what\'s expected', below: 'A bit under it', rough: 'Well under it' };
+      function pay(phase, g) { return Math.round(X.phases[phase].xp * g.mult); }
+      $('grade-table').innerHTML = '<thead><tr><th scope="col">GRADE</th><th scope="col">YOUR GAME</th><th scope="col" class="num">VS EXPECTED</th>' +
+        '<th scope="col" class="num">HS</th><th scope="col" class="num">COLLEGE</th><th scope="col" class="num">NBA</th><th scope="col" class="num">NBA CASH</th></tr></thead><tbody>' +
+        X.grades.map(function (g) {
+          return '<tr><th scope="row"><span class="grade grade--' + g.key + '">' + g.label + '</span></th><td>' + blurb[g.key] + '</td>' +
+            '<td class="num">' + bounds[g.key] + '</td><td class="num">' + pay('hs', g) + '</td><td class="num">' + pay('college', g) +
+            '</td><td class="num">' + pay('nba', g) + '</td><td class="num">' + X.fmtCash(X.phases.nba.cash * g.mult) + '</td></tr>';
+        }).join('') + '</tbody>';
+      $('grade-table').insertAdjacentHTML('afterend', '<p class="soft-95" style="margin:6px 4px 2px">XP per game for 36 minutes. Fewer minutes pay a little less (60% at none), playoff games 25% more. VS EXPECTED is how far the game sat from your expected Game Score, counted in typical game-to-game swings.</p>');
+
+      var rungs = [50, 60, 70, 75, 80, 85, 88, 90, 92, 95, 97, 98];
+      $('price-table').innerHTML = '<thead><tr><th scope="col">RATING</th>' + rungs.map(function (r) { return '<th scope="col" class="num">' + r + '</th>'; }).join('') +
+        '</tr></thead><tbody><tr><th scope="row">NEXT POINT</th>' + rungs.map(function (r) { return '<td class="num">' + X.pointCost(r) + '</td>'; }).join('') +
+        '</tr><tr><th scope="row">+5 FROM HERE</th>' + rungs.map(function (r) { var c = X.costFor(r, 5); return '<td class="num">' + (isFinite(c) ? c : '—') + '</td>'; }).join('') +
+        '</tr></tbody>';
+
+      var b = X.boosters;
+      $('xp-extras').innerHTML =
+        '<li><b>Offseason training</b> is the only way to raise Athletics: +' + X.TRAINING_GAIN + ' to one Athletics rating for ' +
+          [0, 1, 2].map(function (n) { return X.fmtXp(X.trainingCost(n)); }).join(', then ') + ' (it doubles every session that offseason), then a d12 for the risk.</li>' +
+        '<li><b>Boosters</b> cost XP: ' + ['silver', 'gold', 'holo'].map(function (k) { return b[k].name.replace(' booster', '') + ' ' + b[k].mult + ' ' + X.fmtXp(b[k].price); }).join(', ') +
+          '. They raise the odds of a big game (' + ['silver', 'gold', 'holo'].map(function (k) { return b[k].mult + ': ' + b[k].promise.toLowerCase(); }).join('; ') +
+          ') without promising one. A boosted game pays by its grade, so some XP comes back, never as much as the booster cost.</li>' +
+        '<li><b>Aging</b> starts at ' + X.tune.agingStart + '. Athletics slip first, then the skills built on them (finishing, on-ball and rim defense, rebounding), then everything else. Shooters age best. XP can buy points back, at the price for where the rating is.</li>';
+      var ages = [];
+      for (var age = X.tune.agingStart; age <= X.tune.agingStart + 9; age += 1) { ages.push(age); }
+      $('aging-table').innerHTML = '<thead><tr><th scope="col">EVERY OFFSEASON AT AGE</th>' + ages.map(function (a) { return '<th scope="col" class="num">' + a + '</th>'; }).join('') +
+        '</tr></thead><tbody>' + [['Athletics', X.agingLoss], ['Finishing, defense, rebounding', X.agingSkillLoss], ['Everything else', X.agingOtherLoss]].map(function (row) {
+          return '<tr><th scope="row">' + row[0] + '</th>' + ages.map(function (a) { var n = row[1](a); return '<td class="num">' + (n ? '−' + n : '—') + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody>';
+    }
+    drawEconomy();
   } });
 }());

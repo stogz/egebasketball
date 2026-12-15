@@ -51,7 +51,7 @@
           <div class="scene__text">
             <span class="live-chip" id="live-chip">ROOKIE SEASON</span>
             <h1 class="headline">EGE in the NBA</h1>
-            <p>Six careers, simulated one week at a time. Earn credits, buy ratings, stick boosters on your games.</p>
+            <p>Six careers, simulated one week at a time. Every game pays XP and cash: XP buys ratings, cash buys cards.</p>
             <div class="row"><a class="btn btn--orange" href="#home/scores">▶ THIS WEEK</a></div>
           </div>
           <nav class="orbfield" aria-label="Menu">
@@ -172,6 +172,7 @@
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-log" id="t-log">Game log</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-awards" id="t-awards">Awards</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-contract" id="t-contract">Contract</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-sponsors" id="t-sponsors">Sponsors</button>
       </div>
 
       <div role="tabpanel" id="tab-overview" aria-labelledby="t-overview">
@@ -206,14 +207,29 @@
 
       <div role="tabpanel" id="tab-log" aria-labelledby="t-log" hidden>
         <div class="well table-wrap" style="margin:8px"><table class="table-95 table-95--compact" id="log"></table></div>
+        <p class="note-95" style="margin:0 8px 8px">Every game is graded against what this overall should produce in those minutes, so a 95 and a 72 having the same kind of night are paid the same. <a href="#ratings/xp">How XP works ▸</a></p>
       </div>
       <div role="tabpanel" id="tab-awards" aria-labelledby="t-awards" class="dialog__body" hidden>
         <div class="dialog__msg"><span id="awards-icon"></span><p>No awards yet. Weekly and season awards show up here once they're handed out.</p></div>
       </div>
       <div role="tabpanel" id="tab-contract" aria-labelledby="t-contract" class="dialog__body" hidden>
-        <div class="facts"><div class="fact"><span class="fact__label">TEAM</span><span class="fact__value">TBD</span></div>
-          <div class="fact"><span class="fact__label">YEARS</span><span class="fact__value">TBD</span></div>
-          <div class="fact"><span class="fact__label">SALARY</span><span class="fact__value">TBD</span></div></div>
+        <div class="facts" id="contract-facts"></div>
+        <div class="stack" style="gap:8px">
+          <h2 class="lbl" style="margin:0;font-size:22px;color:#000">XP salary</h2>
+          <p style="margin:0">Every offseason a contract pays XP on top of the dollars. The amount is set the day it's signed and stays flat until the next one: what matters is how close the deal is to what you're worth then. Take a discount and the XP drops hard.</p>
+          <div class="well table-wrap"><table class="table-95 table-95--compact" id="salary-table"></table></div>
+        </div>
+      </div>
+      <div role="tabpanel" id="tab-sponsors" aria-labelledby="t-sponsors" class="dialog__body" hidden>
+        <div class="stack" style="gap:8px">
+          <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">Deals</h2><span id="deal-count"></span></div>
+          <div class="sponsor-list" id="deals"></div>
+        </div>
+        <div class="stack" style="gap:8px" id="offers-wrap" hidden>
+          <h2 class="lbl" style="margin:0;font-size:22px;color:#000">Offers this season</h2>
+          <p style="margin:0">Each sponsor pays every time you hit its criterion, plus a bonus the day you sign. Some pay XP, some pay cash. You can have three at once, so pick the ones you'll hit.</p>
+          <div class="sponsor-list" id="offers"></div>
+        </div>
       </div>
     </section>
 
@@ -243,6 +259,7 @@
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-archetypes" id="t-archetypes">Archetypes</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-lineup" id="t-lineup">Lineup check</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-identities" id="t-identities">Team identities</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-xp" id="t-xp">XP &amp; cash</button>
       </div>
 
       <div role="tabpanel" id="tab-scale" aria-labelledby="t-scale" class="window__body" style="gap:12px">
@@ -292,6 +309,24 @@
         <div class="toolbar-95" style="padding:0"><label>Season <select class="field-95" id="id-season"></select></label></div>
         <div class="grid-2" id="id-cats"></div>
       </div>
+      <div role="tabpanel" id="tab-xp" aria-labelledby="t-xp" class="window__body" style="gap:12px" hidden>
+        <p style="margin:0">Two currencies. <b>XP</b> buys ratings (and boosters, the one exception). <b>Cash</b> buys card packs and nothing else.</p>
+        <h2 class="lbl help-head">Where it comes from</h2>
+        <ul class="guide-list">
+          <li><b>Every game</b> pays XP and cash. A better game pays more; a rough one still pays something. Pre-NBA seasons are short, so each game pays more there.</li>
+          <li><b>Sponsors</b> (pros only: college players couldn't take endorsement money in 1997) pay XP or cash each time you hit their criterion, plus a signing bonus. Up to three at once, 1 to 10 seasons each.</li>
+          <li><b>XP salary</b>: every NBA offseason your contract pays XP, set the day you sign it. Full XP at your market worth, much less at a discount, a bonus for a max deal, a cut for a veteran minimum. See the Contract tab on your card.</li>
+        </ul>
+        <h2 class="lbl help-head">How a game is graded</h2>
+        <p style="margin:0">Not against the league, against <b>you</b>: your Game Score (points, shooting, rebounds, assists, steals and blocks, minus misses, turnovers and fouls) next to what your overall should put up in those minutes. A 95 who scores 30 and a 72 who scores 18 can be having the same night, and they're paid the same. That's what stops the EGE Football loop, where the best players earned the most XP and pulled away.</p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="grade-table"></table></div>
+        <h2 class="lbl help-head">What a point costs</h2>
+        <p style="margin:0">Cheap at the bottom, so high school and college move fast. A wall near the top, so 99 stays once in a generation. Your overall only counts the skills that matter at your position, so the smartest spender, not the richest, ends up the best.</p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="price-table"></table></div>
+        <h2 class="lbl help-head">Training, boosters, aging</h2>
+        <ul class="guide-list" id="xp-extras"></ul>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="aging-table"></table></div>
+      </div>
     </section>
   </div>
 </template>
@@ -306,8 +341,8 @@
             <span id="me-tier"></span>
             <div class="stack" style="gap:4px;min-width:0">
               <a id="me-name" class="score-row__name" style="font-size:18px" href="#"></a>
-              <span class="lbl" style="font-size:20px">Credits <span id="me-credits" class="wallet__credits"></span></span>
-              <span class="lbl" style="font-size:20px">Diamonds <span id="me-diamonds" class="wallet__diamonds"></span></span>
+              <span class="lbl" style="font-size:20px">XP <span id="me-xp" class="wallet__xp"></span></span>
+              <span class="lbl" style="font-size:20px">Cash <span id="me-cash" class="wallet__cash"></span></span>
             </div>
           </div>
           <div class="next-tier"><span class="lbl" style="font-size:18px" id="next-label">Next tier</span>
@@ -334,7 +369,7 @@
         </div>
 
         <div role="tabpanel" id="tab-ratings" aria-labelledby="t-ratings" class="window__body" style="gap:10px">
-          <p style="margin:0">One point costs <b>¢ 100 ÷ (100 − rating)</b>, rounded up, so the higher a rating, the more the next point costs. Athletics only goes up through training. Your overall only counts the skills that matter at your position, so look for <b>CORE</b>. <a href="#ratings/overall">How overall works ▸</a></p>
+          <p style="margin:0">Points cost XP, and the higher a rating, the more the next point costs: <b id="price-line"></b>. Athletics only goes up through training. Your overall only counts the skills that matter at your position, so look for <b>CORE</b>. <a href="#ratings/xp">How XP works ▸</a></p>
           <div class="toolbar-95" style="padding:0">
             <label>Group <select class="field-95" id="group"></select></label>
             <label>Sort <select class="field-95" id="sort">
@@ -347,7 +382,7 @@
         </div>
 
         <div role="tabpanel" id="tab-boosters" aria-labelledby="t-boosters" class="window__body" hidden>
-          <p style="margin:0">Stick a booster on an upcoming game from your player page. It multiplies what that game pays. Five a season; once the game is played, it stays stuck.</p>
+          <p style="margin:0">Boosters cost XP, the one thing besides ratings that XP buys. Stick one on an upcoming game from your player page and the sim heavily raises your odds of a big night. It doesn't promise one. Five a season; once the game is played, it stays stuck. A boosted game pays by how you played, so some XP comes back, but never as much as the booster cost: save them for the games that matter.</p>
           <div class="grid-2" id="booster-cards"></div>
         </div>
 
@@ -447,6 +482,7 @@
 <script src="js/franchises.js?v=dev"></script>
 <script src="js/identities.js?v=dev"></script>
 <script src="js/lineup.js?v=dev"></script>
+<script src="js/economy.js?v=dev"></script>
 <script src="js/sample-data.js?v=dev"></script>
 <script src="js/data.js?v=dev"></script>
 <script src="js/auth.js?v=dev"></script>

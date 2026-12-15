@@ -13,19 +13,19 @@
 
   /* lean: the position the made-up ratings are shaped around (skills that
      position cares about come out higher). Not a real position: those stay
-     TBD until the draft. */
+     TBD until the draft. born: the six graduate high school in 1997. */
   var players = [
-    { id: 'stogsdill', first: 'Sam', last: 'Stogsdill', base: 74, lean: 'PG', trend: 3,
+    { id: 'stogsdill', born: 1979, first: 'Sam', last: 'Stogsdill', base: 74, lean: 'PG', trend: 3,
       stats: { gp: 38, min: 31.2, pts: 21.4, reb: 4.1, ast: 7.2, stl: 1.3, blk: 0.2, fg: 46.1, tp: 38.4 } },
-    { id: 'stewart', first: 'Jaykeb', last: 'Stewart', base: 81, lean: 'SF', trend: 2,
+    { id: 'stewart', born: 1979, first: 'Jaykeb', last: 'Stewart', base: 81, lean: 'SF', trend: 2,
       stats: { gp: 40, min: 34.0, pts: 24.9, reb: 6.3, ast: 3.8, stl: 1.6, blk: 0.7, fg: 48.8, tp: 36.2 } },
-    { id: 'parr', first: 'Andrew', last: 'Parr', base: 78, lean: 'C', trend: 1,
+    { id: 'parr', born: 1979, first: 'Andrew', last: 'Parr', base: 78, lean: 'C', trend: 1,
       stats: { gp: 39, min: 29.5, pts: 15.7, reb: 10.8, ast: 1.9, stl: 0.6, blk: 1.9, fg: 57.3, tp: 21.0 } },
-    { id: 'clark', first: 'Cooper', last: 'Clark', base: 76, lean: 'SG', trend: 0,
+    { id: 'clark', born: 1979, first: 'Cooper', last: 'Clark', base: 76, lean: 'SG', trend: 0,
       stats: { gp: 40, min: 27.8, pts: 14.2, reb: 3.0, ast: 5.6, stl: 1.1, blk: 0.1, fg: 43.5, tp: 39.9 } },
-    { id: 'hatch', first: 'Paxon', last: 'Hatch', base: 72, lean: 'PF', trend: 2,
+    { id: 'hatch', born: 1979, first: 'Paxon', last: 'Hatch', base: 72, lean: 'PF', trend: 2,
       stats: { gp: 36, min: 21.4, pts: 9.6, reb: 7.4, ast: 1.2, stl: 0.4, blk: 1.4, fg: 55.0, tp: 0 } },
-    { id: 'vitel', first: 'Isaac', last: 'Vitel', base: 79, lean: 'SF', trend: -1, injury: 'OUT 2 WKS · ANKLE',
+    { id: 'vitel', born: 1979, first: 'Isaac', last: 'Vitel', base: 79, lean: 'SF', trend: -1, injury: 'OUT 2 WKS · ANKLE',
       stats: { gp: 33, min: 30.1, pts: 18.3, reb: 5.5, ast: 2.7, stl: 1.4, blk: 0.5, fg: 47.0, tp: 35.1 } }
   ];
 
@@ -64,7 +64,8 @@
       { id: 'n4', kind: 'schedule', icon: 'schedule', text: 'Trade deadline is in 3 weeks.', time: '2D' }
     ],
     mine: [
-      { id: 'm1', kind: 'credits', icon: 'credits', text: 'Week 12 paid you ¢18.', time: '2H' },
+      { id: 'm1', kind: 'xp', icon: 'xp', text: 'Week 12 paid you 26 XP and $78. Good game.', time: '2H' },
+      { id: 'm4', kind: 'sponsor', icon: 'cash', text: 'Three sponsors want to sign you. See the Sponsors tab on your card.', time: '5H' },
       { id: 'm2', kind: 'booster', icon: 'booster', text: 'Week 13 has an open booster slot.', time: '2H' },
       { id: 'm3', kind: 'streak', icon: 'hot-streak', text: 'You have scored 20+ in 4 straight.', time: '1D' }
     ]
@@ -82,7 +83,8 @@
     ticker: ticker,
     notifications: notifications,
     opponents: opponents,
-    startCredits: 140,
-    startDiamonds: 6
+    /* a mid-season rookie's wallet: XP buys ratings and boosters, cash buys cards */
+    startXp: 600,
+    startCash: 1500
   };
 }());
