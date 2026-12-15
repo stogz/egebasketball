@@ -20,7 +20,11 @@
     /* the Neon Auth (Better Auth) URL from the Neon console */
     neonAuthUrl: '',
 
-    season: '2026–27',
+    /* the sample season. The Timeline section will run real ones from
+       1995-96 (high-school juniors) on; year is the season's first year
+       and sets the salary cap and market values (js/economy.js). */
+    season: '1999–00',
+    year: 1999,
     seasonLabel: 'ROOKIE SEASON',
     week: 12,
     boosterLimit: 5          /* stickers a player can place in one season */

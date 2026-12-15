@@ -309,7 +309,7 @@
 
   function archetype(ratings, pos) { return archetypeScores(ratings, pos)[0]; }
 
-  /* --- cards and the shop --------------------------------------------------- */
+  /* --- cards ------------------------------------------------------------------ */
 
   /* 0-74 basic · 75-79 bronze · 80-84 silver · 85-89 gold · 90-94 diamond · 95-98 pink · 99 galaxy */
   function tier(ovr) {
@@ -320,17 +320,6 @@
     if (ovr >= 80) { return 'silver'; }
     if (ovr >= 75) { return 'bronze'; }
     return 'basic';
-  }
-
-  /* one point costs ceil(100 / (100 - rating)) credits, as in EGE Football.
-     Placeholder until the Currency section sets the XP prices. */
-  function pointCost(rating, steps) {
-    var total = 0;
-    for (var i = 0; i < steps; i += 1) {
-      if (rating + i >= MAX) { return Infinity; }
-      total += Math.ceil(100 / (100 - (rating + i)));
-    }
-    return total;
   }
 
   EGE.attributes = {
@@ -361,7 +350,6 @@
     composites: composites,
     archetypeScores: archetypeScores,
     archetype: archetype,
-    tier: tier,
-    pointCost: pointCost
+    tier: tier
   };
 }());

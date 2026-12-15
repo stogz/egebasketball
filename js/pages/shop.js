@@ -1,7 +1,8 @@
 /* ==========================================================================
-   EGE in the NBA: the Shop. Rating points, boosters, offseason training.
-   Every purchase goes through EGE.data, which (later) calls a Postgres
-   function that checks your balance on the server.
+   EGE in the NBA: the Shop. Everything here costs XP: rating points,
+   boosters and offseason training. Prices come from js/economy.js. Every
+   purchase goes through EGE.data, which (later) calls a Postgres function
+   that checks your balance on the server.
    ========================================================================== */
 
 (function () {
@@ -11,6 +12,7 @@
   var ui = EGE.ui;
   var data = EGE.data;
   var A = EGE.attributes;
+  var X = EGE.economy;
   var IMPORTANCE = ['DOESN\'T COUNT', 'MINOR', 'RELEVANT', 'CORE'];
   var $ = function (id) { return document.getElementById(id); };
   var TIER_FLOORS = [[75, 'bronze'], [80, 'silver'], [85, 'gold'], [90, 'diamond'], [95, 'pink'], [99, 'galaxy']];
@@ -39,6 +41,8 @@
     if (arg === 'boosters') { openTab($('t-boosters')); }
     if (arg === 'training') { openTab($('t-training')); }
 
+    $('price-line').textContent = [50, 70, 80, 90, 95].map(function (n) { return X.fmtXp(X.pointCost(n)) + ' at ' + n; }).join(', ');
+
     /* --- group and sort menus ------------------------------------------ */
     $('group').innerHTML = '<option value="all">All groups</option>' + A.groups.map(function (g) {
       return '<option value="' + g.key + '">' + g.label + (g.trainingOnly ? ' (training)' : '') + '</option>';
@@ -63,8 +67,8 @@
         $('next-note').textContent = 'Galaxy. Nothing left to reach.';
       }
       return data.getWallet(me).then(function (w) {
-        $('me-credits').textContent = '¢' + w.credits;
-        $('me-diamonds').textContent = w.diamonds;
+        $('me-xp').textContent = X.fmtXp(w.xp);
+        $('me-cash').textContent = X.fmtCash(w.cash);
       });
     }
 
@@ -78,12 +82,12 @@
       if (sort === 'high') { list = list.slice().sort(function (a, b) { return r[b.key] - r[a.key]; }); }
       if (sort === 'cheap') {
         list = list.filter(function (a) { return !a.trainingOnly; })
-          .sort(function (a, b) { return A.pointCost(r[a.key], 1) - A.pointCost(r[b.key], 1); });
+          .sort(function (a, b) { return X.pointCost(r[a.key]) - X.pointCost(r[b.key]); });
       }
       /* what moves the overall: core skills first, cheapest first within each */
       if (sort === 'counts') {
         list = list.filter(function (a) { return !a.trainingOnly; }).sort(function (a, b) {
-          return (b.weight[pos] - a.weight[pos]) || (A.pointCost(r[a.key], 1) - A.pointCost(r[b.key], 1));
+          return (b.weight[pos] - a.weight[pos]) || (X.pointCost(r[a.key]) - X.pointCost(r[b.key]));
         });
       }
       var groupLabel = {};
@@ -92,10 +96,10 @@
         var buy = a.trainingOnly
           ? '<span class="rating-row__lock">TRAINING ONLY</span>'
           : '<span class="buy-row">' + [1, 2, 4].map(function (n) {
-            var cost = A.pointCost(r[a.key], n);
+            var cost = X.costFor(r[a.key], n);
             return '<button class="btn-95 buy-mini" type="button" data-buy="' + a.key + '" data-n="' + n + '"' +
-              (isFinite(cost) ? '' : ' disabled') + ' aria-label="' + (isFinite(cost) ? 'Buy ' + n + ' ' + a.label + ' for ' + cost + ' credits' : a.label + ' can\'t go that high') + '">+' + n +
-              '<small>¢' + (isFinite(cost) ? cost : '—') + '</small></button>';
+              (isFinite(cost) ? '' : ' disabled') + ' aria-label="' + (isFinite(cost) ? 'Buy ' + n + ' ' + a.label + ' for ' + X.fmtXp(cost) : a.label + ' can\'t go that high') + '">+' + n +
+              '<small>' + (isFinite(cost) ? X.fmtXp(cost) : '—') + '</small></button>';
           }).join('') + '</span>';
         return '<div class="rating-row"><span class="rating-row__name">' + a.label +
           '<span class="rating-row__group">' + groupLabel[a.group] + ' · <span class="imp imp--' + a.weight[pos] + '">' +
@@ -116,12 +120,12 @@
           if (after !== before) {
             ui.toast('TIER_UP.EXE', 'Overall ' + res.ovrBefore + ' → <b>' + res.ovr + '</b>. You reached <b>' + after.toUpperCase() + '</b> tier!', 'league');
           } else if (res.ovr !== res.ovrBefore) {
-            ui.toast('SHOP.EXE', 'Overall ' + res.ovrBefore + ' → <b>' + res.ovr + '</b>. Spent ¢' + res.cost + '.', 'credits');
+            ui.toast('SHOP.EXE', 'Overall ' + res.ovrBefore + ' → <b>' + res.ovr + '</b>. Spent ' + X.fmtXp(res.cost) + '.', 'xp');
           }
         });
       }, function (err) {
         btn.disabled = false;
-        ui.toast('SHOP.EXE', ui.esc(err.message), 'credits');
+        ui.toast('SHOP.EXE', ui.esc(err.message), 'xp');
       });
     });
 
@@ -131,8 +135,8 @@
         var b = data.boosters[k];
         return '<div class="card-95 card-95--row"><span class="sticker sticker--lg sticker--' + k + '">' + b.mult + '</span>' +
           '<span class="stack" style="gap:6px;flex:1"><span class="card-95__name">' + b.name + '</span>' +
-          '<span class="card-95__gain">That game pays ' + b.mult + '.</span>' +
-          '<button class="btn-95" type="button" data-booster="' + k + '">Buy · ¢' + b.price + '</button></span></div>';
+          '<span class="card-95__gain">' + b.promise + '.</span>' +
+          '<button class="btn-95" type="button" data-booster="' + k + '">Buy · ' + X.fmtXp(b.price) + '</button></span></div>';
       }).join('');
     }
     $('booster-cards').addEventListener('click', function (e) {
@@ -141,7 +145,7 @@
       data.buyBooster(me, btn.getAttribute('data-booster')).then(function (res) {
         reload();
         ui.toast('SHOP.EXE', 'Booster added. You have ' + res.count + ' of those now. Stick it on a game from your <a href="#' + me + '">player page</a>.', 'booster');
-      }, function (err) { ui.toast('SHOP.EXE', ui.esc(err.message), 'credits'); });
+      }, function (err) { ui.toast('SHOP.EXE', ui.esc(err.message), 'xp'); });
     });
 
     /* --- training -------------------------------------------------------- */
@@ -154,7 +158,7 @@
         return '<option value="' + a.key + '">' + a.label + ' (' + player.ratings[a.key] + ')</option>';
       }).join('');
       if (keep) { $('train-pick').value = keep; }
-      $('train-go').textContent = 'Train · ¢' + inv.trainingPrice;
+      $('train-go').textContent = 'Train · ' + X.fmtXp(inv.trainingPrice);
     }
     $('train-go').addEventListener('click', function () {
       var btn = this;

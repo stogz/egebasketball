@@ -23,11 +23,11 @@ reloading the site, and back/forward work.
 | `#home` (or nothing) | Home dashboard: this week's results, the main menu, the six, standings, leaders, news |
 | `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
 | `#teams` | Full East/West standings and where the six play |
-| `#stogsdill` | A player's card (any player's id): ratings, game log, booster schedule on your own |
-| `#shop`, `#shop/boosters`, `#shop/training` | Rating points, boosters, offseason training (log in first) |
-| `#cards` | Open packs with diamonds, browse your collection (log in first) |
+| `#stogsdill` | A player's card (any player's id): ratings, game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own), booster schedule on your own |
+| `#shop`, `#shop/boosters`, `#shop/training` | Rating points, boosters, offseason training, all in XP (log in first) |
+| `#cards` | Open packs with cash, browse your collection (log in first) |
 | `#login`, `#login/shop` | Pick yourself, then your password; goes back to the shop after |
-| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities |
+| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`) |
 | `#teams/offices` | Every team's front-office theme and its five philosophies, season by season |
 
 Each view is a `<template id="view-NAME">` in `index.html` and a script in
@@ -40,11 +40,13 @@ css/style.css        the whole look (tokens, components, layout)
 fonts/               FF Gothic One Two Condensed, display font, ALL CAPS only
 img/                 the spinning logo ball (+ a still frame for reduced motion)
 img/headshots/       drop <player id>.png here (3:4) and the player card uses it
-icons/*.svg          19 one-colour 12x12 pixel icons (js/icons.js inlines them)
+icons/*.svg          one-colour 12x12 pixel icons (js/icons.js inlines them)
 js/config.js         settings, and the Neon URLs once they exist
 js/rng.js            seeded random numbers (sample data, sample identities)
 js/attributes.js     the 45 ratings, what a number means, position-weighted
-                     overall, composites, archetypes, tiers, point prices
+                     overall, composites, archetypes, tiers
+js/economy.js        XP and cash: prices, game pay, contracts and XP salary,
+                     sponsors, boosters, aging (every number in one place)
 js/lineup.js         five players as a unit: spacing, playmaking, lobs, matchups
 js/franchises.js     the 29 (then 30) franchises from 1997-98, moves, front-office themes
 js/identities.js     team identities: 5 philosophies, era curves, tendencies, system fit
@@ -55,6 +57,7 @@ js/shell.js          header, bell, ticker and footer shared by every view
 js/router.js         reads the # address and draws that view
 js/pages/*.js        one script per view
 tools/calibrate.js   checks the overall against the ladder (node tools/calibrate.js)
+tools/economy-sim.js plays out whole careers to check the economy (node tools/economy-sim.js)
 ```
 
 ## Ratings and overall
@@ -69,17 +72,45 @@ ladder (high-school varsity 50, D-I average 60, average rookie 73, All-Star
 90, MVP 96, 99 once a generation) and exits non-zero if anything drifts.
 Change the importance table or the curve in `js/attributes.js`, then run it.
 
+## XP and cash
+
+Two currencies. **XP** buys ratings (rating points, offseason training) and
+boosters. **Cash** buys card packs and nothing else.
+
+- **Games** pay both. Each game is graded against what the player's overall
+  should produce in those minutes (Game Score against an expected Game
+  Score), not against the league, so a star and a role player having the
+  same kind of night are paid the same.
+- **Sponsors** (pros only) pay XP or cash each time the player hits a
+  criterion (5+ threes in a game, make the All-Star team), plus a signing
+  bonus. Offers are sized to the player, three deals at once, 1 to 10
+  seasons.
+- **XP salary**: every NBA offseason a contract pays XP, fixed when it's
+  signed: full at market worth, much less at a discount (worth $30.0M,
+  signed for $23.0M: about 45%), +20% for a max deal, −30% for a veteran minimum.
+- **Prices** climb steeply near 99. **Aging** starts at 28: Athletics first,
+  then the skills built on them, then everything else.
+
+`node tools/economy-sim.js` plays out careers (high-school junior 1995-96 to
+age 37) for five spending styles and checks them against the development
+ladder in Website.md: the smartest spender peaks around 92 at 29-30, a
+"raise the lowest core skill" spender around 84, someone who buys favourite
+skills around 76, and nobody hits 99. It also shows the balance fix: an
+85-89 player earns about 1.3x the XP of a 70-74 player a season (under EGE
+Football's rules, 2.1x; `--nfl` prints both). Every knob is in `TUNE` at the
+top of `js/economy.js`; try values with `--set xpUnit=6,salaryXp=450`.
+
 ## The data is a stub for now
 
 The database is **Neon**. Until its tables and Data API are set up, `js/data.js`
-serves the sample data and keeps purchases, boosters and cards in your browser
+serves the sample data and keeps XP, cash, purchases, boosters, sponsors and cards in your browser
 (`localStorage`). "Reset sample data" in the footer clears them. The login is a
 stub too: it accepts any password of 6+ characters.
 
 Going live means filling in `js/config.js` and swapping each function in
 `js/data.js` and `js/auth.js` for a real call; each one has a comment naming
-the table or RPC it should hit. Anything that spends credits or rolls dice
-(points, boosters, training, packs) has to run in a Postgres function so the
-browser can't cheat.
+the table or RPC it should hit. Anything that spends XP or cash or rolls dice
+(points, boosters, training, packs, signing a sponsor) has to run in a
+Postgres function so the browser can't cheat.
 
 Unknowns (teams, positions, heights, jerseys) stay **TBD**.

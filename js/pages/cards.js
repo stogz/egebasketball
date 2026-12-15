@@ -1,6 +1,6 @@
 /* ==========================================================================
-   EGE in the NBA: Cards. Spend diamonds on packs, collect the six in every
-   tier. The draw happens in EGE.data (later: a Postgres function, so nobody
+   EGE in the NBA: Cards. Spend cash on packs (cash buys nothing else),
+   collect the six in every tier. The draw happens in EGE.data (later: a Postgres function, so nobody
    can pick their own pulls).
    ========================================================================== */
 
@@ -30,7 +30,7 @@
       var p = data.packs[k];
       return '<div class="card-95"><span class="card-95__name">' + p.name + '</span>' +
         '<span>' + p.cards + ' cards. ' + (k === 'premium' ? 'Better odds at gold and up.' : 'Mostly basic and bronze.') + '</span>' +
-        '<button class="btn-95" type="button" data-pack="' + k + '">' + EGE.icon('diamonds') + 'Open · ' + p.price + '</button></div>';
+        '<button class="btn-95" type="button" data-pack="' + k + '">' + EGE.icon('cash') + 'Open · ' + EGE.economy.fmtCash(p.price) + '</button></div>';
     }).join('');
 
     $('odds').innerHTML = '<table class="table-95 table-95--compact"><thead><tr><th scope="col">TIER</th>' +
@@ -74,7 +74,7 @@
         reload();
       }, function (err) {
         btn.disabled = false;
-        ui.toast('PACKS.EXE', ui.esc(err.message), 'diamonds');
+        ui.toast('PACKS.EXE', ui.esc(err.message), 'cash');
       });
     });
     function closeReveal() { $('reveal').hidden = true; }
