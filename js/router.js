@@ -12,6 +12,9 @@
      #ratings  #ratings/lineup  how ratings work (scale, overall, attributes,
                                 archetypes, lineup check, team identities)
      #teams/offices             every team's front-office theme and identity
+     #teams/modes               every front office's mode this season
+     #team/lal                  one team: mode, needs, weights, trade targets
+     #ratings/ai                how the front-office AI works
      #stogsdill                 a player's card (any player's id)
 
    Each view is a <template id="view-NAME"> in index.html plus a script in

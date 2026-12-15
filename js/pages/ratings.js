@@ -1,10 +1,10 @@
 /* ==========================================================================
    EGE in the NBA: how ratings work. #ratings
    Tabs: #ratings (the scale), #ratings/overall, #ratings/attributes,
-   #ratings/archetypes, #ratings/lineup, #ratings/identities, #ratings/xp.
-   Everything here is drawn from js/attributes.js, js/lineup.js,
-   js/identities.js and js/economy.js, so the help can't drift from the
-   real numbers.
+   #ratings/archetypes, #ratings/lineup, #ratings/identities, #ratings/xp,
+   #ratings/ai. Everything here is drawn from js/attributes.js,
+   js/lineup.js, js/identities.js, js/economy.js and js/management.js, so
+   the help can't drift from the real numbers.
    ========================================================================== */
 
 (function () {
@@ -219,5 +219,83 @@
         }).join('') + '</tbody>';
     }
     drawEconomy();
+
+    /* --- front-office AI --------------------------------------------------- */
+    function drawAI() {
+      var M = EGE.management;
+      function pct(n) { return Math.round(n * 100) + '%'; }
+      $('ai-modes').innerHTML = '<thead><tr><th scope="col">MODE</th><th scope="col">WHAT IT MEANS</th>' +
+        '<th scope="col" class="num">CURRENT ABILITY</th><th scope="col" class="num">TEAM FIT</th><th scope="col" class="num">POTENTIAL</th>' +
+        '<th scope="col" class="num">ASSET VALUE</th><th scope="col" class="num" title="Contract years it offers a player 26 or younger / 27-30 / 31+">YEARS OFFERED</th></tr></thead><tbody>' +
+        M.modes.map(function (m) {
+          var w = m.weights;
+          return '<tr><th scope="row">' + ui.modeChip(m.key) + '</th><td>' + ui.esc(m.blurb) + '</td><td class="num">' + pct(w.ca) + '</td><td class="num">' +
+            pct(w.tf) + '</td><td class="num">' + pct(w.p) + '</td><td class="num">' + pct(w.av) + '</td><td class="num nowrap">' +
+            m.years.young + ' / ' + m.years.prime + ' / ' + m.years.old + '</td></tr>';
+        }).join('') + '</tbody>';
+
+      var L = M.lines;
+      $('ai-rules').innerHTML = [
+        ['declining', 'top three average ' + L.oldCore + '+ years old and still ' + L.declining + '+ wins'],
+        ['contending', L.contending + '+ wins'],
+        ['developing', 'has a future star, under ' + L.developingMax + ' wins and a young rotation (' + L.youngRotation + ' or younger on average)'],
+        ['hopeful', L.hopeful + '+ wins'],
+        ['developing', 'has a future star'],
+        ['rebuilding', 'everyone else']
+      ].map(function (r) { return '<li>' + ui.modeChip(r[0]) + ' ' + ui.esc(r[1]) + '</li>'; }).join('') +
+        '<li style="list-style:none;margin-left:-22px">A team keeps last season\'s mode while it\'s within ' + L.sticky + ' wins of the line, so modes don\'t flip every year.</li>';
+
+      $('ai-venues').innerHTML = '<thead><tr><th scope="col">VENUE</th>' + M.factors.map(function (f) {
+        return '<th scope="col" class="num">' + ui.esc(f.label.toUpperCase()) + '</th>';
+      }).join('') + '</tr></thead><tbody>' + M.venues.map(function (v) {
+        return '<tr><th scope="row">' + ui.esc(v.label) + '</th>' + M.factors.map(function (f) {
+          return '<td class="num">' + pct(v.weights[f.key]) + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody>';
+
+      $('ai-matrix').innerHTML = '<thead><tr><th scope="col">MODE</th><th scope="col">VENUE</th>' + M.factors.map(function (f) {
+        return '<th scope="col" class="num">' + ui.esc(f.label.toUpperCase()) + '</th>';
+      }).join('') + '</tr></thead><tbody>' + M.modes.map(function (m) {
+        return M.venues.map(function (v, i) {
+          var w = M.weights(m.key, v.key);
+          var top = M.factors.reduce(function (a, f) { return w[f.key] > w[a.key] ? f : a; });
+          return '<tr' + (i === 0 ? ' class="group-start"' : '') + '>' + (i === 0 ? '<th scope="rowgroup" rowspan="3">' + ui.modeChip(m.key) + '</th>' : '') +
+            '<th scope="row">' + ui.esc(v.label) + '</th>' + M.factors.map(function (f) {
+              return '<td class="num">' + (f === top ? '<b>' + pct(w[f.key]) + '</b>' : pct(w[f.key])) + '</td>';
+            }).join('') + '</tr>';
+        }).join('');
+      }).join('') + '</tbody>';
+
+      var ex = M.example();
+      var needs = M.needs(ex.team);
+      $('ai-example-intro').innerHTML = 'A contender that runs <b>high-volume threes, heliocentric, slow, switch-heavy and five-out</b>, with an elite primary creator, a strong perimeter defender and a secondary playmaker, but no interior defense and little defensive versatility. Sam\'s spec says what it should go after; the engine works it out from the roster alone:';
+      $('ai-example').innerHTML = '<thead><tr><th scope="col">#</th><th scope="col">ARCHETYPE</th><th scope="col" class="need-col">ENGINE</th><th scope="col" class="num">SAM</th></tr></thead><tbody>' +
+        needs.map(function (n, i) {
+          var sam = ex.sam[n.key];
+          return '<tr' + (sam != null ? ' class="row-mark"' : '') + '><td>' + (i + 1) + '</td><th scope="row">' + ui.esc(n.label) + '</th>' +
+            '<td><span class="need-cell"><span class="progress-95" aria-hidden="true"><span style="width:' + n.score + '%"></span></span><b>' + n.score + '</b></span></td>' +
+            '<td class="num">' + (sam != null ? sam : '') + '</td></tr>';
+        }).join('') + '</tbody>';
+      var gaps = Object.keys(ex.sam).map(function (k) {
+        var n = needs.filter(function (x) { return x.key === k; })[0];
+        return { key: k, label: n.label, engine: n.score, sam: ex.sam[k], off: Math.abs(n.score - ex.sam[k]) };
+      }).sort(function (a, b) { return b.off - a.off; });
+      var g = gaps[0];
+      var top = needs[0];
+      var last = needs[needs.length - 1];
+      var extra = needs.filter(function (n) { return ex.sam[n.key] == null; })[0];
+      var extraRank = needs.indexOf(extra) + 1;
+      var lines = [];
+      lines.push(top.key === 'stretch_def_center' ? '<b>Same first choice as Sam: ' + ui.esc(top.label.toLowerCase()) + '.</b>' :
+        '<b>First choice: ' + ui.esc(top.label.toLowerCase()) + '</b> (Sam: stretch defensive center).');
+      if (last.key === 'non_shooting_post') { lines.push('Same last choice too, out of all 18.'); }
+      if (extraRank <= 3) {
+        lines.push(ui.esc(extra.label) + ', which Sam didn\'t list, comes ' + ['first', 'second', 'third'][extraRank - 1] + ': this roster has no interior defense at all.');
+      }
+      lines.push('Biggest difference: ' + ui.esc(g.label.toLowerCase()) + ' (' + g.engine + ' here, Sam ' + g.sam + ')' +
+        (g.key === 'defensive_guard' ? ', because a guard who can\'t shoot clogs a five-out, three-heavy offense, and this team\'s guards are the creators it runs on.' : '.'));
+      $('ai-example-note').innerHTML = '<span>' + lines.join(' ') + '</span>';
+    }
+    drawAI();
   } });
 }());

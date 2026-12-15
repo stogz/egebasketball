@@ -32,6 +32,12 @@
         '<span class="tier__value">' + ovr + '</span></span>';
     },
 
+    /* a front office's mode (js/management.js): ui.modeChip('contending') */
+    modeChip: function (key) {
+      var m = EGE.management.mode[key];
+      return '<span class="mode-chip mode-chip--' + key + '" title="' + ui.esc(m.blurb) + '">' + ui.esc(m.label.toUpperCase()) + '</span>';
+    },
+
     /* a Win95 message box that floats over the page */
     toast: function (title, message, iconName) {
       var old = document.querySelector('.toast');

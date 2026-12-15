@@ -148,6 +148,18 @@
       <section class="window" aria-label="Western Conference"><div class="titlebar">WEST.TXT</div><div class="well table-wrap" style="margin-top:3px" id="west"></div></section>
     </div>
 
+    <div class="section-head" id="modes"><h2 class="section-title"><span class="br">[</span> FRONT-OFFICE MODES <span class="br">]</span></h2><a href="#ratings/ai">HOW THE FRONT-OFFICE AI WORKS ▸</a></div>
+    <section class="window" aria-labelledby="fm-title">
+      <div class="titlebar" id="fm-title">FRONT_OFFICE_AI.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="toolbar-95">
+        <label>Show <select class="field-95" id="fm-filter"><option value="">All modes</option></select></label>
+        <span class="ml-auto" id="fm-count" aria-live="polite"></span>
+      </div>
+      <p class="note-95" style="margin:0 8px 8px">Every offseason each front office sizes up its roster on paper and picks one of five modes. The mode decides what it values in the draft, in trades and in free agency. Click a team to see its needs, its weights and who it's after. Sample league: made-up players until the real league starts.</p>
+      <div class="mode-strip" id="fm-strip"></div>
+      <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact" id="fm-table"></table></div>
+    </section>
+
     <div class="section-head" id="offices"><h2 class="section-title"><span class="br">[</span> FRONT OFFICES <span class="br">]</span></h2><a href="#ratings/identities">HOW IDENTITIES WORK ▸</a></div>
     <section class="window" aria-labelledby="fo-title">
       <div class="titlebar" id="fo-title">FRONT_OFFICES.DAT <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
@@ -158,6 +170,64 @@
       <p class="note-95" style="margin:0 8px 8px">Every team runs five philosophies, picked to fit the era and its front office's theme. Themes never change; identities shift from season to season. Sample league: these get saved for good when the real league starts.</p>
       <div class="well table-wrap"><table class="table-95 table-95--compact" id="fo-table"></table></div>
       <div class="note-95" style="margin:8px" id="fo-trends"></div>
+    </section>
+  </div>
+</template>
+
+<template id="view-team">
+  <div class="stack" id="team">
+    <section class="window" aria-labelledby="tm-title">
+      <div class="titlebar" id="tm-title">TEAM.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="addressbar"><a href="#teams/modes">◀ Teams</a><span class="addressbar__path" id="tm-path">C:\EGE\TEAMS\</span></div>
+      <div class="dialog__body">
+        <div class="team-head">
+          <div class="stack" style="gap:4px;min-width:0">
+            <h1 class="team-head__name" id="tm-name"></h1>
+            <span class="soft-95" id="tm-sub"></span>
+          </div>
+          <span id="tm-mode"></span>
+        </div>
+        <p style="margin:0" id="tm-why"></p>
+        <div class="facts" id="tm-facts"></div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="window" aria-labelledby="tn-title">
+        <div class="titlebar" id="tn-title">NEEDS.DAT</div>
+        <div class="window__body" style="gap:10px">
+          <p style="margin:0">What each archetype would add to this rotation, for the way this team plays. 50 adds nothing either way; the top three are what the front office goes after.</p>
+          <div class="need-list" id="tm-needs"></div>
+        </div>
+      </section>
+      <div class="stack">
+        <section class="window" aria-labelledby="tw-title">
+          <div class="titlebar" id="tw-title">WEIGHTS.INI</div>
+          <div class="window__body" style="gap:10px">
+            <p style="margin:0" id="tm-weights-note"></p>
+            <div class="well table-wrap"><table class="table-95 table-95--compact" id="tm-weights"></table></div>
+          </div>
+        </section>
+        <section class="window" aria-labelledby="ti-title">
+          <div class="titlebar" id="ti-title">IDENTITY.CFG</div>
+          <div class="window__body" style="gap:10px">
+            <div class="well table-wrap"><table class="table-95 table-95--compact" id="tm-identity"></table></div>
+            <p style="margin:0" class="soft-95" id="tm-theme"></p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="window" aria-labelledby="tt-title">
+      <div class="titlebar" id="tt-title">TRADE_TARGETS.TXT</div>
+      <p class="note-95" style="margin:8px">Players who'd make this rotation and whom this front office values more than their own team does. That gap, from different modes or a hole they'd fill, is what makes a trade work for both sides.</p>
+      <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact" id="tm-targets"></table></div>
+    </section>
+
+    <section class="window" aria-labelledby="tr-title">
+      <div class="titlebar" id="tr-title">ROSTER.DAT</div>
+      <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact" id="tm-roster"></table></div>
+      <p class="soft-95" style="margin:8px">IN 3 YRS is where the front office expects him to be. VALUE is what he's worth to this front office in a trade, 0 to 100, by its own weights.</p>
     </section>
   </div>
 </template>
@@ -260,6 +330,7 @@
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-lineup" id="t-lineup">Lineup check</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-identities" id="t-identities">Team identities</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-xp" id="t-xp">XP &amp; cash</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-ai" id="t-ai">Front-office AI</button>
       </div>
 
       <div role="tabpanel" id="tab-scale" aria-labelledby="t-scale" class="window__body" style="gap:12px">
@@ -326,6 +397,31 @@
         <h2 class="lbl help-head">Training, boosters, aging</h2>
         <ul class="guide-list" id="xp-extras"></ul>
         <div class="well table-wrap"><table class="table-95 table-95--compact" id="aging-table"></table></div>
+      </div>
+      <div role="tabpanel" id="tab-ai" aria-labelledby="t-ai" class="window__body" style="gap:12px" hidden>
+        <p style="margin:0">The 29 (then 30) computer-run front offices draft, trade and sign free agents on their own. Each one has a theme that never changes (<a href="#ratings/identities">Team identities</a>), and every offseason it picks one of five modes. The mode and the venue (draft, trade or free agency) set how much it cares about five things in a player. <a href="#teams/modes">See every team's mode ▸</a></p>
+        <h2 class="lbl help-head">The five modes</h2>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="ai-modes"></table></div>
+        <h2 class="lbl help-head">How a team picks its mode</h2>
+        <p style="margin:0">Every offseason, from its roster on paper: the wins it should get against the rest of the league, how old its three best players are, and whether it has a future star (24 or younger, headed for 86+). First rule that fits wins:</p>
+        <ol class="guide-list" id="ai-rules"></ol>
+        <h2 class="lbl help-head">What it weighs in a player</h2>
+        <ul class="guide-list">
+          <li><b>Current ability</b>: the overall, on a curve, so an All-Star counts far more than a starter (70: 23, 80: 49, 90: 83, 95+: 100).</li>
+          <li><b>Potential</b>: where he's headed over the next six seasons. Young players grow toward a ceiling only the league knows; from 30 everyone slips, faster after 33.</li>
+          <li><b>System fit</b>: whether his strengths are what this team's identity runs on. Style, not talent: a 70 shooter fits a three-point team, a 90 post scorer doesn't.</li>
+          <li><b>Roster needs</b>: what his archetype adds to this rotation next to the players already there (see Sam's example below).</li>
+          <li><b>Asset value</b>: his contract next to what he's worth, for every season left, plus years of rookie-deal control. In the draft it's whether a prospect has slid past where the league ranks him.</li>
+        </ul>
+        <p style="margin:0">Fit counts in proportion to talent: system fit and needs multiply the player's ability and potential by 0.5 (worst fit) to 1.5 (perfect fit). So a contender won't trade a 93 for an 82 who fits better, but between two players at the same level, fit decides.</p>
+        <h2 class="lbl help-head">Draft, trade, free agency</h2>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="ai-venues"></table></div>
+        <p style="margin:0">Put together, each factor's weight is the mode's weight times the venue's (team fit's mode weight covers both system fit and needs), scaled to 100%:</p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="ai-matrix"></table></div>
+        <h2 class="lbl help-head">Roster needs: Sam's example</h2>
+        <p style="margin:0" id="ai-example-intro"></p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="ai-example"></table></div>
+        <div class="note-95" style="margin:0" id="ai-example-note"></div>
       </div>
     </section>
   </div>
@@ -483,6 +579,8 @@
 <script src="js/identities.js?v=dev"></script>
 <script src="js/lineup.js?v=dev"></script>
 <script src="js/economy.js?v=dev"></script>
+<script src="js/management.js?v=dev"></script>
+<script src="js/league.js?v=dev"></script>
 <script src="js/sample-data.js?v=dev"></script>
 <script src="js/data.js?v=dev"></script>
 <script src="js/auth.js?v=dev"></script>
@@ -490,6 +588,7 @@
 <script src="js/pages/home.js?v=dev"></script>
 <script src="js/pages/players.js?v=dev"></script>
 <script src="js/pages/teams.js?v=dev"></script>
+<script src="js/pages/team.js?v=dev"></script>
 <script src="js/pages/player.js?v=dev"></script>
 <script src="js/pages/shop.js?v=dev"></script>
 <script src="js/pages/cards.js?v=dev"></script>

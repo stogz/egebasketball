@@ -29,17 +29,9 @@
       stats: { gp: 33, min: 30.1, pts: 18.3, reb: 5.5, ast: 2.7, stl: 1.4, blk: 0.5, fg: 47.0, tp: 35.1 } }
   ];
 
-  /* standings after week 12 */
-  var east = [
-    ['Boston', 30, 10], ['New York', 28, 12], ['Cleveland', 27, 13], ['Milwaukee', 25, 15], ['Orlando', 23, 17],
-    ['Philadelphia', 22, 18], ['Miami', 21, 19], ['Indiana', 20, 20], ['Atlanta', 19, 21], ['Chicago', 18, 22],
-    ['Toronto', 16, 24], ['Detroit', 15, 25], ['Brooklyn', 13, 27], ['Charlotte', 11, 29], ['Washington', 8, 32]
-  ];
-  var west = [
-    ['Oklahoma City', 31, 9], ['Denver', 28, 12], ['Minnesota', 26, 14], ['Dallas', 25, 15], ['Phoenix', 23, 17],
-    ['LA Clippers', 22, 18], ['Sacramento', 21, 19], ['LA Lakers', 21, 19], ['Golden State', 20, 20], ['Houston', 19, 21],
-    ['New Orleans', 17, 23], ['Memphis', 16, 24], ['Utah', 13, 27], ['San Antonio', 12, 28], ['Portland', 10, 30]
-  ];
+  /* standings: the sample league in js/league.js (1999-00 teams, made-up
+     players), records after `games` games */
+  var games = 40;
 
   /* this week's results for the six */
   var scores = [
@@ -73,12 +65,11 @@
 
   /* weeks 1-16: opponents; weeks before the current one are played */
   var opponents = ['Utah', 'Miami', 'Denver', 'Chicago', 'Phoenix', 'Atlanta', 'Houston', 'Toronto',
-    'Dallas', 'Orlando', 'Memphis', 'Boston', 'Portland', 'New York', 'Sacramento', 'Detroit'];
+    'Dallas', 'Orlando', 'Vancouver', 'Boston', 'Portland', 'New York', 'Sacramento', 'Detroit'];
 
   EGE.sample = {
     players: players,
-    east: east,
-    west: west,
+    games: games,
     scores: scores,
     ticker: ticker,
     notifications: notifications,
