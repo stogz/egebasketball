@@ -22,12 +22,13 @@ reloading the site, and back/forward work.
 | --- | --- |
 | `#home` (or nothing) | Home dashboard: this week's results, the main menu, the six, standings, leaders, news |
 | `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
-| `#teams` | Full East/West standings and where the six play |
+| `#teams` | Where the six play, full East/West standings, every front office's mode (`#teams/modes`) and identity |
+| `#team/lal` | One team through its front office's eyes: mode and why, roster needs by archetype, its draft/trade/FA weights, identity, trade targets, roster |
 | `#stogsdill` | A player's card (any player's id): ratings, game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own), booster schedule on your own |
 | `#shop`, `#shop/boosters`, `#shop/training` | Rating points, boosters, offseason training, all in XP (log in first) |
 | `#cards` | Open packs with cash, browse your collection (log in first) |
 | `#login`, `#login/shop` | Pick yourself, then your password; goes back to the shop after |
-| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`) |
+| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`), the front-office AI (`#ratings/ai`) |
 | `#teams/offices` | Every team's front-office theme and its five philosophies, season by season |
 
 Each view is a `<template id="view-NAME">` in `index.html` and a script in
@@ -50,7 +51,10 @@ js/economy.js        XP and cash: prices, game pay, contracts and XP salary,
 js/lineup.js         five players as a unit: spacing, playmaking, lobs, matchups
 js/franchises.js     the 29 (then 30) franchises from 1997-98, moves, front-office themes
 js/identities.js     team identities: 5 philosophies, era curves, tendencies, system fit
-js/sample-data.js    SAMPLE players, scores and standings (made-up numbers)
+js/management.js     the front-office AI: five modes, what a team weighs in the
+                     draft/trades/FA, roster needs by archetype, trade targets
+js/league.js         the SAMPLE league: made-up rosters for every team, draft classes
+js/sample-data.js    SAMPLE players, scores and schedule (made-up numbers)
 js/data.js           the data layer every page goes through
 js/auth.js           who is logged in
 js/shell.js          header, bell, ticker and footer shared by every view
@@ -58,6 +62,7 @@ js/router.js         reads the # address and draws that view
 js/pages/*.js        one script per view
 tools/calibrate.js   checks the overall against the ladder (node tools/calibrate.js)
 tools/economy-sim.js plays out whole careers to check the economy (node tools/economy-sim.js)
+tools/league-sim.js  lets the 30 front offices run 20 seasons to check the AI (node tools/league-sim.js)
 ```
 
 ## Ratings and overall
@@ -99,6 +104,32 @@ skills around 76, and nobody hits 99. It also shows the balance fix: an
 85-89 player earns about 1.3x the XP of a 70-74 player a season (under EGE
 Football's rules, 2.1x; `--nfl` prints both). Every knob is in `TUNE` at the
 top of `js/economy.js`; try values with `--set xpUnit=6,salaryXp=450`.
+
+## Front-office AI
+
+Every computer-run team picks one of five modes each offseason from its
+roster on paper (expected wins, the age of its top three, whether it has a
+future star): **rebuilding**, **developing**, **playoff hopeful**,
+**contending** or **declining**. A player's value to a team is five scores
+from 0 to 100 (current ability, potential, system fit, roster needs, asset
+value) weighted by Sam's mode weights times Sam's venue weights (draft,
+trade, free agency). Fit counts in proportion to talent, so a contender
+won't swap a 93 for an 82 who fits better. Roster needs are by archetype:
+the team drops a typical player of each of the 18 archetypes into its
+rotation and measures what it adds for its identity, against a plain player
+of the same overall. Sam's example (a five-out, three-heavy contender with
+no interior defense) comes out stretch defensive center first, non-shooting
+post scorer last.
+
+`node tools/league-sim.js` runs the league for 20 seasons from the sample
+league with the real draft, re-signings, free agency (soft cap, mid-level,
+minimums) and trades (salaries within 125%), and checks that every mode
+shows up and lasts, rebuilders draft for upside and collect picks,
+contenders trade for proven players, declining teams sign short deals, no
+team owns the league, rebuilding works, talent holds steady, and Sam's
+example ranks right. `--runs 3` for several leagues, `--log` prints every
+trade and big signing. Until the Timeline section, the league is made-up
+players from `js/league.js`.
 
 ## The data is a stub for now
 

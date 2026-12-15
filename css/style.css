@@ -842,3 +842,32 @@ img.icon { image-rendering: pixelated; }
 .soft-95 { color: #444444; font-size: 14px; }
 .inventory__tag--sponsor { background: #005a16; }
 .help-head { margin: 4px 0 0; font-size: 22px; color: #000000; }
+
+/* 28 Front-office AI: modes, needs, the team page ------------------------- */
+
+.mode-chip { display: inline-block; padding: 2px 6px; font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; color: #000000; border: 1px solid #000000; white-space: nowrap; }
+.mode-chip--contending { background: #005a16; color: #ffffff; }
+.mode-chip--hopeful { background: #b8f0c4; }
+.mode-chip--developing { background: #cfeeff; }
+.mode-chip--declining { background: #ffe0b0; }
+.mode-chip--rebuilding { background: #ffc4c4; }
+
+/* the count of teams in each mode, above the table: click one to filter */
+.mode-strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 8px 8px; }
+.mode-strip__item { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 10px; border: 0; background: var(--w95); color: #000000; box-shadow: var(--raised); font: inherit; font-size: 16px; cursor: pointer; }
+.mode-strip__item:active { box-shadow: var(--sunken); }
+
+/* roster needs: label | bar | number */
+.need-list { display: grid; grid-template-columns: minmax(0, max-content) minmax(96px, 1fr) 30px; align-items: center; gap: 4px 10px; }
+.need-row { display: contents; }
+.need-row .progress-95 { height: 18px; padding: 2px; }
+.need-row__num { text-align: right; }
+.need-row--top .need-row__label, .need-row--top .need-row__num { font-weight: bold; }
+.need-row--top .progress-95 > span { background: repeating-linear-gradient(90deg, #a03c00 0 12px, transparent 12px 15px); }
+.need-cell { display: flex; align-items: center; gap: 8px; min-width: 160px; }
+.need-cell .progress-95 { flex: 1; height: 16px; padding: 2px; }
+.table-95 tr.row-mark > * { background: #fff6c8; }
+
+.team-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.team-head__name { margin: 0; font-family: var(--font-display); font-size: 34px; line-height: 1; letter-spacing: 1px; color: #000000; }
+.team-head .mode-chip { font-size: 13px; padding: 4px 10px; }

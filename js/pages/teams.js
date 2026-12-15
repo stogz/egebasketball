@@ -1,5 +1,6 @@
 /* ==========================================================================
-   EGE in the NBA: Teams, full standings and where the six play
+   EGE in the NBA: Teams. Where the six play, full standings, every front
+   office's mode this season (js/management.js) and its identity
    ========================================================================== */
 
 (function () {
@@ -8,15 +9,52 @@
   var EGE = window.EGE;
   var ui = EGE.ui;
 
-  function table(rows) {
+  /* a line under the last playoff spot (8th until 2020, then 6th) and the play-in (10th) */
+  function table(rows, st) {
     return '<table class="table-95 table-95--hover"><thead><tr><th scope="col">#</th><th scope="col">TEAM</th>' +
       '<th scope="col" class="num">W</th><th scope="col" class="num">L</th><th scope="col" class="num">PCT</th><th scope="col" class="num">GB</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        /* a line under 6th (playoffs) and 10th (play-in) */
-        var cut = r.rank === 6 || r.rank === 10 ? ' style="box-shadow: inset 0 -2px var(--w95-navy)"' : '';
-        return '<tr' + cut + '><td>' + r.rank + '</td><th scope="row">' + ui.esc(r.team) + '</th><td class="num">' + r.w +
+        var cut = r.rank === st.playoffLine || r.rank === st.playInLine ? ' style="box-shadow: inset 0 -2px var(--w95-navy)"' : '';
+        return '<tr' + cut + '><td>' + r.rank + '</td><th scope="row"><a href="#team/' + r.id + '" title="' + ui.esc(r.full) + '">' + ui.esc(r.team) + '</a></th><td class="num">' + r.w +
           '</td><td class="num">' + r.l + '</td><td class="num">' + r.pct + '</td><td class="num">' + r.gb + '</td></tr>';
       }).join('') + '</tbody></table>';
+  }
+
+  /* every team's mode this season, why, and what it's looking for */
+  function modes(teams) {
+    var M = EGE.management;
+    var order = ['contending', 'declining', 'hopeful', 'developing', 'rebuilding'];
+    var sel = document.getElementById('fm-filter');
+    sel.innerHTML += order.map(function (k) { return '<option value="' + k + '">' + ui.esc(M.mode[k].label) + '</option>'; }).join('');
+    var count = {};
+    teams.forEach(function (t) { count[t.mode] = (count[t.mode] || 0) + 1; });
+    document.getElementById('fm-strip').innerHTML = order.map(function (k) {
+      return '<button type="button" class="mode-strip__item" data-mode="' + k + '" aria-label="Show ' + ui.esc(M.mode[k].label) + ' teams">' +
+        ui.modeChip(k) + '<b>' + (count[k] || 0) + '</b></button>';
+    }).join('');
+
+    function draw() {
+      var only = sel.value;
+      var rows = teams.filter(function (t) { return !only || t.mode === only; }).sort(function (a, b) {
+        return order.indexOf(a.mode) - order.indexOf(b.mode) || b.wins - a.wins;
+      });
+      document.getElementById('fm-count').textContent = rows.length + ' TEAMS';
+      document.getElementById('fm-table').innerHTML = '<thead><tr><th scope="col">TEAM</th><th scope="col" class="num">W-L</th>' +
+        '<th scope="col">MODE</th><th scope="col">WHY</th><th scope="col">LOOKING FOR</th></tr></thead><tbody>' +
+        rows.map(function (t) {
+          return '<tr><th scope="row" class="nowrap"><a href="#team/' + t.id + '">' + ui.esc(t.full) + '</a></th>' +
+            '<td class="num nowrap">' + t.w + '-' + t.l + '</td><td>' + ui.modeChip(t.mode) + '</td><td>' + ui.esc(t.why) + '</td>' +
+            '<td>' + t.needs.slice(0, 2).map(function (n) { return ui.esc(n.label); }).join(', ') + '</td></tr>';
+        }).join('') + '</tbody>';
+    }
+    sel.addEventListener('change', draw);
+    document.getElementById('fm-strip').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mode]');
+      if (!b) { return; }
+      sel.value = sel.value === b.getAttribute('data-mode') ? '' : b.getAttribute('data-mode');
+      draw();
+    });
+    draw();
   }
 
   /* "Slow (deliberate half-court execution)" -> "Slow" in the table; the full label is the tooltip */
@@ -62,9 +100,10 @@
     frontOffices();
     document.getElementById('as-of').textContent = 'AFTER WEEK ' + (ctx.season.week - 1);
     EGE.data.listStandings().then(function (st) {
-      document.getElementById('east').innerHTML = table(st.east);
-      document.getElementById('west').innerHTML = table(st.west);
+      document.getElementById('east').innerHTML = table(st.east, st);
+      document.getElementById('west').innerHTML = table(st.west, st);
     });
+    EGE.data.listTeams().then(modes);
     EGE.data.listPlayers().then(function (players) {
       document.getElementById('six-teams').innerHTML = players.map(function (p) {
         return '<a class="cell pcard" style="background:var(--party-cell)" href="#' + p.id + '">' + EGE.icon('teams', 36) +

@@ -218,14 +218,44 @@
 
     /* Neon: GET /standings?season=eq.<season>&order=conference,rank */
     listStandings: function () {
-      function rows(list) {
+      var league = EGE.league.sample(CFG.year, S.games);
+      /* two teams in one city (the Lakers and Clippers): "LA Lakers" */
+      function label(t) {
+        var shared = league.filter(function (o) { return o.city === t.city; }).length > 1;
+        return shared ? t.city.replace('Los Angeles', 'LA') + ' ' + t.name : t.city;
+      }
+      function rows(conf) {
+        var list = league.filter(function (t) { return t.conf === conf; })
+          .sort(function (a, b) { return b.w - a.w || (a.city < b.city ? -1 : 1); });
         var leader = list[0];
         return list.map(function (t, i) {
-          return { rank: i + 1, team: t[0], w: t[1], l: t[2], pct: (t[1] / (t[1] + t[2])).toFixed(3).replace(/^0/, ''),
-            gb: i === 0 ? '—' : (((leader[1] - t[1]) + (t[2] - leader[2])) / 2).toFixed(1) };
+          return { rank: i + 1, id: t.id, team: label(t), full: t.full, abbr: t.abbr, w: t.w, l: t.l, mode: t.mode,
+            pct: (t.w / (t.w + t.l)).toFixed(3).replace(/^0/, ''),
+            gb: i === 0 ? '—' : (((leader.w - t.w) + (t.l - leader.l)) / 2).toFixed(1) };
         });
       }
-      return ok({ east: rows(S.east), west: rows(S.west) });
+      /* eight a conference made the playoffs until the play-in (2020-21) */
+      return ok({ east: rows('East'), west: rows('West'), playoffLine: CFG.year >= 2020 ? 6 : 8, playInLine: CFG.year >= 2020 ? 10 : 0 });
+    },
+
+    /* Neon: GET /teams?season=eq.<season> (the sim saves every team's mode,
+       its reason and its top needs each offseason, so pages never run the
+       front-office AI themselves) */
+    listTeams: function () {
+      var M = EGE.management;
+      var league = EGE.league.sample(CFG.year, S.games);
+      return ok(league.map(function (t) {
+        return { id: t.id, full: t.full, city: t.city, abbr: t.abbr, conf: t.conf, w: t.w, l: t.l, mode: t.mode,
+          why: t.modeWhy.text, wins: Math.round(t.wins), coreAge: t.modeWhy.coreAge, needs: M.needs(t).slice(0, 3) };
+      }));
+    },
+
+    /* Neon: GET /teams?id=eq.<id>&season=eq.<season>&select=*,players(*)
+       Resolves to { team, league }: league is every team, for trade targets */
+    getTeam: function (id) {
+      var league = EGE.league.sample(CFG.year, S.games);
+      var team = league.filter(function (t) { return t.id === id; })[0];
+      return team ? ok({ team: team, league: league }) : fail('No team ' + id);
     },
 
     /* Neon: GET /games?week=eq.<week>&player_id=not.is.null */
