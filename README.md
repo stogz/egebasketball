@@ -24,7 +24,8 @@ reloading the site, and back/forward work.
 | `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
 | `#teams` | Where the six play, full East/West standings, every front office's mode (`#teams/modes`) and identity |
 | `#team/lal` | One team through its front office's eyes: mode and why, roster needs by archetype, its draft/trade/FA weights, identity, trade targets, roster |
-| `#stogsdill` | A player's card (any player's id): ratings, game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own), booster schedule on your own |
+| `#stogsdill` | A player's card (any player's id): ratings, career (the road, recruiting and signing a college, declaring for the draft, draft stock), game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own, pros only), booster schedule on your own |
+| `#timeline` | Where the site is on the timeline and the preview switcher (`#timeline/preview`), the six's road season by season (`/road`), any season's calendar (`/calendar`), the drafts with the lottery (`/draft`), the NBA season by season (`/eras`) |
 | `#shop`, `#shop/boosters`, `#shop/training` | Rating points, boosters, offseason training, all in XP (log in first) |
 | `#cards` | Open packs with cash, browse your collection (log in first) |
 | `#login`, `#login/shop` | Pick yourself, then your password; goes back to the shop after |
@@ -44,6 +45,9 @@ img/headshots/       drop <player id>.png here (3:4) and the player card uses it
 icons/*.svg          one-colour 12x12 pixel icons (js/icons.js inlines them)
 js/config.js         settings, and the Neon URLs once they exist
 js/rng.js            seeded random numbers (sample data, sample identities)
+js/timeline.js       the calendar 1995-96 to 2018-19 (high school, college, NBA),
+                     era rules, lockouts, lottery odds, draft deadlines, each
+                     player's stage and draft eligibility, the preview date
 js/attributes.js     the 45 ratings, what a number means, position-weighted
                      overall, composites, archetypes, tiers
 js/economy.js        XP and cash: prices, game pay, contracts and XP salary,
@@ -54,6 +58,8 @@ js/identities.js     team identities: 5 philosophies, era curves, tendencies, sy
 js/management.js     the front-office AI: five modes, what a team weighs in the
                      draft/trades/FA, roster needs by archetype, trade targets
 js/league.js         the SAMPLE league: made-up rosters for every team, draft classes
+js/schools.js        the six's high schools and ~100 D-I programs (1996-97 conferences), recruiting offers
+js/draft.js          the lottery and draft order, a prospect's stock, the draft itself
 js/sample-data.js    SAMPLE players, scores and schedule (made-up numbers)
 js/data.js           the data layer every page goes through
 js/auth.js           who is logged in
@@ -63,6 +69,7 @@ js/pages/*.js        one script per view
 tools/calibrate.js   checks the overall against the ladder (node tools/calibrate.js)
 tools/economy-sim.js plays out whole careers to check the economy (node tools/economy-sim.js)
 tools/league-sim.js  lets the 30 front offices run 20 seasons to check the AI (node tools/league-sim.js)
+tools/timeline-check.js checks the calendar, the six's road, the era and the lottery (node tools/timeline-check.js)
 ```
 
 ## Ratings and overall
@@ -128,8 +135,37 @@ shows up and lasts, rebuilders draft for upside and collect picks,
 contenders trade for proven players, declining teams sign short deals, no
 team owns the league, rebuilding works, talent holds steady, and Sam's
 example ranks right. `--runs 3` for several leagues, `--log` prints every
-trade and big signing. Until the Timeline section, the league is made-up
-players from `js/league.js`.
+trade and big signing. The league is still made-up players from
+`js/league.js`; see the timeline below for the real one.
+
+## Timeline
+
+The sim starts in the six's junior year of high school (1995-96). They
+graduate in 1997, play their first college season in 1997-98, and the 1998
+draft is the first they can enter. Each one has his own road: he signs with
+a college in his senior year (early signing period in November to May 15),
+then each spring he can declare for the draft by the early-entry deadline
+(60 days out) and take his name back once, up to 10 days before the draft.
+After four college seasons he's in the draft automatically. The NBA side
+starts in 1997-98 with the real calendar: the 1998-99 lockout (50 games,
+February start), the 2011-12 lockout (66 games, Christmas Day), Charlotte
+as the 30th team in 2004, the 13- then 14-team lottery with the era's odds,
+and the age limit from the 2006 draft.
+
+Front offices fit the era. Identities come from era curves
+(`js/identities.js`), so almost nobody runs a high-volume three-point
+offense in 1997 and it ramps up toward 2010, and the baseline every front
+office weighs moves with the league: spacing counts less in 1997 and more
+by 2016, post scoring the other way. `node tools/timeline-check.js` checks
+all of it.
+
+Until the league is live the site runs on a **preview date** (`#timeline`):
+junior year, signing day, the freshman season, the 1998 early-entry window,
+or the rookie season (the default). Every page follows it. The sample
+colleges, draft classes and drafts are placeholders: the real 1997-98
+rosters and the real draft classes from 1998 on (rated from real stats,
+with the six drafted in among them) replace `EGE.league.sample` and
+`EGE.league.draftClass` once the data is loaded.
 
 ## The data is a stub for now
 

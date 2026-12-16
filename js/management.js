@@ -176,8 +176,23 @@
   var PAST_TARGET = 0.2;
   var MINUTES = [34, 34, 32, 30, 28, 22, 18, 14];
 
-  function demand(identity) {
+  /* the era moves the baseline under every identity: spacing counts more as
+     the league takes more of its shots from three, post scoring counts less
+     as the post-up fades (league shares from js/identities.js). In 1997-98
+     spacing counts about three-quarters of its 2008 weight and a post
+     scorer is still worth having; by 2016 spacing counts half again as
+     much and the post is a third of what it was. */
+  var POST_DEMAND = 1;
+  function eraBase(year) {
     var d = Object.assign({}, BASE_DEMAND);
+    if (!year) { return d; }
+    d.spacing = BASE_DEMAND.spacing * I.era('three', year) / I.era('three', 2008);
+    d.interior = POST_DEMAND * I.era('post', year) / I.era('post', 1997);
+    return d;
+  }
+
+  function demand(identity) {
+    var d = eraBase(identity.year);
     I.categories.forEach(function (cat) {
       var w = identity[cat.key].wants;
       Object.keys(w).forEach(function (k) { d[k] = (d[k] || 0) + w[k]; });

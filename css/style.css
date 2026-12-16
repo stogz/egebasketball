@@ -871,3 +871,35 @@ img.icon { image-rendering: pixelated; }
 .team-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .team-head__name { margin: 0; font-family: var(--font-display); font-size: 34px; line-height: 1; letter-spacing: 1px; color: #000000; }
 .team-head .mode-chip { font-size: 13px; padding: 4px 10px; }
+
+/* 29 Timeline: the road, the calendar, the preview switcher, recruiting -------- */
+
+.table-95 tr.is-past > * { color: #6b6b6b; }
+.table-95 .is-now { background: #fff6c8; }
+.table-95 thead th.is-now { background: #ffe08a; }
+.road__cell { white-space: nowrap; font-size: 14px; }
+.road__cell--hs { color: #5a3d00; }
+.road__cell--college { color: #00366b; }
+.road__cell--nba { color: #005a16; font-weight: bold; }
+.road__cell--future { color: #6b6b6b; font-style: italic; }
+
+.level-chip { display: inline-block; padding: 2px 6px; font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; border: 1px solid #000000; white-space: nowrap; }
+.level-chip--hs { background: #ffe0b0; }
+.level-chip--college { background: #cfeeff; }
+.level-chip--nba { background: #005a16; color: #ffffff; }
+
+.preview-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 8px; margin: 0 8px 8px; }
+.preview-list__item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 64px; padding: 8px 10px; border: 0; background: var(--w95); color: #000000; box-shadow: var(--raised); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.preview-list__item:active { box-shadow: var(--sunken); }
+.preview-list__item[aria-pressed="true"] { background: #ffffff; box-shadow: var(--sunken); cursor: default; }
+.preview-list__date { font-family: var(--font-pixel); font-size: 11px; letter-spacing: 1px; color: var(--w95-navy); }
+.preview-list__item .chip-live { color: #005a16; }
+
+.stars { flex: none; color: #8a5d00; letter-spacing: 1px; }
+.card-95.is-chosen { outline: 3px solid #005a16; outline-offset: -3px; }
+.card-95 .chip-live { color: #005a16; }
+.taskbar__tray a { color: inherit; }
+.road__cell--later { opacity: .6; font-style: italic; }
+a.taskbar__tray { color: inherit; text-decoration: none; }
+a.taskbar__tray:hover { text-decoration: underline; }
+.dialog__body .party__head a { color: var(--w95-navy); }

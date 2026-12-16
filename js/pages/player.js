@@ -3,6 +3,8 @@
    On your own card, the dashed + on an upcoming game opens the booster
    drawer. Stickers on unplayed games can be peeled off; played ones stay.
    Game log: each game's grade and pay. Contract: worth and XP salary.
+   Career: where he's been and what's next. On your own card that's where
+   you sign with a college (senior year) and declare for the draft.
    Sponsors: active deals, and on your own card this season's offers.
    Headshots: drop a picture at img/headshots/<id>.png (3:4, e.g. 600x800).
    ========================================================================== */
@@ -17,6 +19,7 @@
   var X = EGE.economy;
   var $ = function (id) { return document.getElementById(id); };
   var CFG = EGE.config;
+  var T = EGE.timeline;
 
   function payText(pays, n) { return pays === 'xp' ? X.fmtXp(n) : X.fmtCash(n); }
   function seasons(n) { return n + (n === 1 ? ' season' : ' seasons'); }
@@ -66,7 +69,8 @@
       $('first').textContent = p.first.toUpperCase();
       $('last').textContent = p.last;
       $('jersey').textContent = '#' + p.jersey;
-      $('team').textContent = 'TEAM ' + p.team;
+      $('team').textContent = p.teamShort;
+      $('team').title = p.team;
       $('pos').textContent = 'POS ' + p.pos;
       $('ovr').textContent = p.ovr;
       $('ovr-tier').textContent = p.tier.toUpperCase() + ' TIER';
@@ -138,6 +142,112 @@
         }).join('') + '</tbody>';
     }
 
+    /* --- career: the road, recruiting, the draft ------------------------------ */
+    function fact(label, value) {
+      return '<div class="fact"><span class="fact__label">' + label + '</span><span class="fact__value">' + ui.esc(value) + '</span></div>';
+    }
+    function stars(n) { return '★★★★★'.slice(0, n) + '<span class="muted">' + '★★★★★'.slice(n) + '</span>'; }
+
+    function drawCareer(c) {
+      var hs = c.highSchool;
+      var col = c.college;
+      var draftFact = c.drafted ? c.drafted.year + ' · Rd ' + c.drafted.round + ', No. ' + c.drafted.pick + ' · ' + c.drafted.team.abbr
+        : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : (c.draft ? 'Eligible ' + c.draft.year : 'TBD'));
+      $('career-facts').innerHTML = [
+        fact('NOW', c.stage.label), fact('TEAM', c.team.name),
+        fact('HIGH SCHOOL', hs.short + ' (' + hs.city + ', ' + hs.state + ')'), fact('CLASS OF', String(T.classOf)),
+        fact('COLLEGE', col ? col.name + (col.sample ? ' (sample)' : '') : (CFG.year < T.classOf ? 'Undecided' : 'None')),
+        fact('DRAFT', draftFact)
+      ].join('');
+
+      /* recruiting: offers in the senior year, signing in the signing periods */
+      var sg = c.signing;
+      $('recruit-wrap').hidden = !c.offers;
+      if (c.offers) {
+        var signed = col && !col.sample;
+        var note;
+        if (signed) {
+          note = (mine ? 'You signed' : 'He signed') + ' with <b>' + ui.esc(col.name) + '</b> (' + ui.esc(col.conf) + '). A letter of intent is binding, so that\'s where ' +
+            (mine ? 'you\'ll' : 'he\'ll') + ' play in ' + T.seasonLabel(T.classOf) + '.';
+        } else if (sg.before) {
+          note = 'Scholarship offers so far. The early signing period opens ' + T.fmt(sg.early) + '; ' + (mine ? 'you' : 'he') + ' can sign a letter of intent from then until ' + T.fmt(sg.end) + '.';
+        } else {
+          note = 'The signing period is open until ' + T.fmt(sg.end) + '. ' + (mine ? 'Pick one: a letter of intent is binding.' : 'Only he can sign.') +
+            ' Bigger programs mean better teammates and more of the country watching; the conference sets who you play every week. If you don\'t sign by then, the sample signs you with the top offer.';
+        }
+        $('recruit-note').innerHTML = note;
+        $('recruit-offers').innerHTML = c.offers.map(function (o) {
+          var chosen = signed && col.id === o.id;
+          return '<div class="card-95 sponsor' + (chosen ? ' is-chosen' : '') + '"><span class="sponsor__head"><span class="card-95__name">' + ui.esc(o.name) + '</span>' +
+            '<span class="stars" title="Program: ' + o.prestige + ' of 5">' + stars(o.prestige) + '</span></span>' +
+            '<span class="sponsor__crit">' + ui.esc(o.conf) + '</span>' +
+            '<span class="soft-95">Interest ' + o.interest + ' of 100</span>' +
+            (mine && !signed && sg.open ? '<span class="row" style="gap:8px"><button class="btn-95 btn-95--default" type="button" data-commit="' + o.id + '">Sign</button></span>' : '') +
+            (chosen ? '<span class="chip-live">SIGNED</span>' : '') + '</div>';
+        }).join('');
+      }
+
+      /* the draft: eligibility, stock, declare or withdraw; or how it went */
+      var d = c.draft;
+      $('draft-wrap').hidden = !(d || c.drafted || c.undrafted);
+      $('draft-actions').innerHTML = '';
+      $('draft-facts').innerHTML = '';
+      if (c.drafted || c.undrafted) {
+        $('draft-head').textContent = 'The ' + (c.drafted ? c.drafted.year : c.undrafted) + ' draft';
+        $('draft-text').innerHTML = c.drafted
+          ? 'Taken No. ' + c.drafted.pick + ' overall (round ' + c.drafted.round + ') by the <b>' + ui.esc(c.drafted.team.full) + '</b>. ' +
+            '<a href="#timeline/draft">See the whole draft ▸</a>'
+          : 'Went undrafted. A free agent can sign with any team.';
+      } else if (d) {
+        $('draft-head').textContent = 'The ' + d.year + ' draft';
+        $('draft-text').textContent = c.stage.level === 'hs'
+          ? 'The first draft ' + (mine ? 'you' : 'he') + ' can enter, after one college season. A freshman can declare by the early-entry deadline and take his name back once.'
+          : d.text;
+        var f = [fact('DRAFT', T.fmt(d.draftDate))];
+        if (d.status === 'early' || d.status === 'declared') {
+          f.push(fact('DECLARE BY', T.fmt(d.earlyEntry)), fact('WITHDRAW BY', T.fmt(d.withdraw)));
+        }
+        if (c.stock) {
+          f.push(fact('BOARD', 'No. ' + c.stock.rank + ' of ' + c.stock.of), fact('PROJECTED', c.stock.text),
+            fact('RANGE', 'Picks ' + c.stock.range[0] + '-' + c.stock.range[1]));
+        }
+        $('draft-facts').innerHTML = f.join('');
+        if (mine && d.canDeclare) {
+          $('draft-actions').innerHTML = '<button class="btn-95 btn-95--default" type="button" data-declare="' + d.year + '">Declare for the ' + d.year + ' draft</button>' +
+            '<span class="soft-95">' + (d.canReturn ? 'You can take it back once, by ' + T.fmt(d.withdraw) + '.' : 'This time it\'s for good.') + '</span>';
+        } else if (mine && d.canWithdraw) {
+          $('draft-actions').innerHTML = '<button class="btn-95" type="button" data-withdraw="' + d.year + '">Withdraw and go back to school</button>' +
+            '<span class="soft-95">Only once. After that, declaring is for good.</span>';
+        }
+      }
+
+      $('career-road').innerHTML = '<thead><tr><th scope="col">SEASON</th><th scope="col">LEVEL</th><th scope="col">TEAM</th><th scope="col" class="num">OVR</th></tr></thead><tbody>' +
+        c.road.map(function (r) {
+          var cls = r.now ? ' class="is-picking"' : (r.future || r.later ? ' class="is-past"' : '');
+          return '<tr' + cls + '><td class="nowrap">' + ui.esc(r.season) + '</td><td>' + ui.esc(r.stage.label) + '</td><td' +
+            (r.future ? '>' : ' title="' + ui.esc(r.team.name) + '">' + ui.esc(r.team.kind === 'nba' ? r.team.name : r.team.short)) +
+            '</td><td class="num">' + (r.ovr == null ? '' : r.ovr) + '</td></tr>';
+        }).join('') + '</tbody>';
+    }
+    $('tab-career').addEventListener('click', function (e) {
+      var commit = e.target.closest('[data-commit]');
+      var declare = e.target.closest('[data-declare]');
+      var withdraw = e.target.closest('[data-withdraw]');
+      var btn = commit || declare || withdraw;
+      if (!btn) { return; }
+      btn.disabled = true;
+      var job = commit ? data.commitCollege(ctx.me, commit.getAttribute('data-commit'))
+        : declare ? data.declareForDraft(ctx.me, Number(declare.getAttribute('data-declare')))
+          : data.withdrawFromDraft(ctx.me, Number(withdraw.getAttribute('data-withdraw')));
+      job.then(function (res) {
+        var msg = commit ? 'You signed with <b>' + ui.esc(res.college.name) + '</b>. See you in ' + T.seasonLabel(T.classOf) + '.'
+          : declare ? 'You\'re in the ' + declare.getAttribute('data-declare') + ' draft.'
+            : 'You\'re back in school for next season.';
+        ui.toast('CAREER.EXE', msg, 'players');
+        return reload();
+      }, function (err) { btn.disabled = false; ui.toast('CAREER.EXE', ui.esc(err.message), 'players'); });
+    });
+
     /* --- contract and XP salary ------------------------------------------------ */
     function drawContract() {
       var p = player;
@@ -146,10 +256,14 @@
       var max = X.maxContract(year, p.yearsInLeague);
       var min = X.vetMinimum(year);
       var c = p.contract;
+      var amateur = p.phase !== 'nba';
+      $('contract-note').hidden = !amateur;
+      $('contract-note').textContent = 'No contract: ' + (p.phase === 'hs' ? 'high-school' : 'college') + ' players can\'t be paid. The first deal is a rookie-scale contract the day ' +
+        (mine ? 'you\'re' : 'he\'s') + ' drafted, and it pays the full XP salary whatever ' + (mine ? 'you\'re' : 'he\'s') + ' worth.';
       var facts = [
-        ['TEAM', c ? c.team : p.team], ['YEARS', c ? c.years : 'TBD'], ['SALARY', c ? X.fmtMillions(c.aav) + ' a season' : 'TBD'],
+        ['TEAM', c ? c.team : p.team], ['YEARS', c ? c.years + (c.rookie ? ' (rookie scale)' : '') : (amateur ? 'None' : 'TBD')], ['SALARY', c ? X.fmtMillions(c.aav) + ' a season' : 'TBD'],
         ['XP SALARY', c ? X.fmtXp(c.xp) + ' a season' : 'TBD'],
-        ['WORTH NOW', X.fmtMillions(worth) + ' a season'],
+        [amateur ? 'WORTH IF A PRO' : 'WORTH NOW', X.fmtMillions(worth) + ' a season'],
         ['CAP ' + CFG.season, X.fmtMillions(X.salaryCap(year))], ['MAX DEAL', X.fmtMillions(max)], ['VET MINIMUM', X.fmtMillions(min)]
       ];
       $('contract-facts').innerHTML = facts.map(function (f) {
@@ -171,8 +285,17 @@
     }
 
     /* --- sponsors -------------------------------------------------------------------- */
-    function drawSponsors(offers) {
+    function drawSponsors(res) {
+      var offers = res && res.offers;
       var deals = player.deals;
+      $('sponsors-closed').hidden = !(res && res.closed);
+      $('sponsors-closed').textContent = (res && res.closed) || '';
+      if (res && res.closed) {
+        $('deal-count').textContent = '';
+        $('deals').innerHTML = '';
+        $('offers-wrap').hidden = true;
+        return;
+      }
       $('deal-count').textContent = deals.length + ' of ' + X.MAX_DEALS;
       $('deals').innerHTML = deals.length ? deals.map(function (d) { return dealHtml(d, false); }).join('')
         : '<p style="margin:0;color:#000">No sponsors yet.' + (mine ? ' Sign one of the offers below.' : '') + '</p>';
@@ -220,9 +343,9 @@
           } else {
             cell = '<span class="muted">—</span>';
           }
-          var current = g.week === EGE.config.week ? ' class="is-picking"' : '';
+          var current = g.week === player.week ? ' class="is-picking"' : '';
           return '<tr' + current + '><td>' + g.week + '</td><td>' + (g.home ? 'vs ' : '@ ') + ui.esc(g.opp) + '</td>' +
-            '<td' + (g.played ? ' class="' + (g.result === 'W' ? 'win' : (g.result === 'L' ? 'loss' : '')) + '"' : '') + '>' + (g.played ? g.result + ' ' + g.score : (g.week === EGE.config.week ? 'THIS WEEK' : 'Upcoming')) + '</td>' +
+            '<td' + (g.played ? ' class="' + (g.result === 'W' ? 'win' : (g.result === 'L' ? 'loss' : '')) + '"' : '') + '>' + (g.played ? g.result + ' ' + g.score : (g.week === player.week ? 'THIS WEEK' : 'Upcoming')) + '</td>' +
             '<td>' + (g.played ? g.pts + ' PTS · ' + g.reb + ' REB · ' + g.ast + ' AST' : '') + '</td>' +
             '<td style="padding-top:4px;padding-bottom:4px">' + cell + '</td></tr>';
         }).join('') + '</tbody>';
@@ -273,12 +396,13 @@
     });
 
     function reload() {
-      return Promise.all([data.getPlayer(id), mine ? data.getSponsors(ctx.me) : Promise.resolve(null)]).then(function (res) {
+      return Promise.all([data.getPlayer(id), mine ? data.getSponsors(ctx.me) : Promise.resolve(null), data.getCareer(id)]).then(function (res) {
         player = res[0];
         drawCard();
         drawLog();
         drawContract();
-        drawSponsors(res[1] && res[1].offers);
+        drawSponsors(res[1]);
+        drawCareer(res[2]);
         drawSchedule();
       }, function () {
         $('player').innerHTML = '<section class="window"><div class="titlebar">ERROR.EXE</div><div class="dialog__body"><p style="margin:0">' +

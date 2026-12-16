@@ -204,6 +204,8 @@
       out[cat.key] = pick;
       chosen.push(pick.key);
     });
+    /* the season, for whatever reads the era off an identity (not a category) */
+    Object.defineProperty(out, 'year', { value: year, enumerable: false });
     cache[key] = out;
     return out;
   }
@@ -279,6 +281,8 @@
     identity: identity,
     league: league,
     tendencies: tendencies,
+    /* the league-wide baseline for a season: I.era('three', 1997) = 0.16 */
+    era: function (key, year) { return era(ERA[key], year); },
     systemFit: systemFit,
     seasons: { first: 1997, last: 2019 }
   };

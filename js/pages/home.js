@@ -18,9 +18,11 @@
   }
 
   EGE.view('home', { title: '', tab: 'home', mount: function (ctx, arg, signal) {
-    document.getElementById('live-chip').textContent = ctx.season.phase + ' · WK ' + ctx.season.week;
+    var s = ctx.season;
+    document.getElementById('live-chip').textContent = s.phase + (s.inSeason ? ' · WK ' + s.week : '');
     document.getElementById('season-list').innerHTML =
       '<li><a class="panel__link" href="#home" aria-current="true">' + ui.esc(ctx.season.label) + ' <span class="chip-live">LIVE</span></a></li>' +
+      '<li><a class="panel__link" href="#timeline">Timeline · ' + ui.esc(s.dateLabel) + '</a></li>' +
       '<li><a class="panel__link" href="#teams/standings">Standings</a></li>' +
       '<li><a class="panel__link" href="#players">Season stats</a></li>';
 
@@ -35,7 +37,7 @@
         return '<a class="cell pcard" href="#' + p.id + '"><span class="pcard__headshot" aria-hidden="true"></span>' +
           '<span class="pcard__text"><span class="pcard__name">' + ui.esc(p.name.toUpperCase()) + '</span>' +
           '<span class="pcard__meta' + (p.injury ? ' pcard__meta--out' : '') + '">' +
-            (p.injury ? ui.esc(p.injury) : 'TEAM ' + p.team + ' · POS ' + p.pos) + '</span></span>' + ui.tier(p.ovr) + '</a>';
+            (p.injury && p.phase === 'nba' ? ui.esc(p.injury) : ui.esc(p.teamShort) + ' · ' + ui.esc(p.experience)) + '</span></span>' + ui.tier(p.ovr) + '</a>';
       }).join('');
 
       /* leaders among the six */
@@ -55,6 +57,11 @@
     });
 
     data.listScores().then(function (scores) {
+      if (!scores.length) {
+        document.getElementById('score-list').innerHTML = '<li class="score-row"><span class="score-row__line">No games yet this season.' +
+          (s.next ? ' Next: ' + ui.esc(s.next.label) + ', ' + ui.esc(EGE.timeline.fmt(s.next.date)) + '.' : '') + '</span></li>';
+        return;
+      }
       document.getElementById('score-list').innerHTML = scores.map(function (s) {
         var cls = s.result === 'W' ? ' score-row__result--w' : (s.result === 'L' ? ' score-row__result--l' : '');
         return '<li class="score-row"><span class="score-row__who"><a class="score-row__name" href="#' + s.player.id + '">' +
@@ -64,6 +71,11 @@
     });
 
     data.listStandings().then(function (st) {
+      if (st.note) {
+        document.getElementById('east').innerHTML = '<p class="note-95" style="margin:8px">' + ui.esc(st.note) + '</p>';
+        document.getElementById('west').innerHTML = '<p class="note-95" style="margin:8px"><a href="#timeline">See the timeline ▸</a></p>';
+        return;
+      }
       document.getElementById('east').innerHTML = standingsTable(st.east);
       document.getElementById('west').innerHTML = standingsTable(st.west);
     });
@@ -71,7 +83,7 @@
     data.listNotifications(null).then(function (list) {
       document.getElementById('news-list').innerHTML = list.map(function (n) {
         return '<li class="score-row">' + EGE.icon(n.icon) + '<span class="score-row__who"><span class="score-row__name" style="font-size:15px">' +
-          ui.esc(n.text) + '</span><span class="score-row__line">' + n.time + ' AGO</span></span></li>';
+          ui.esc(n.text) + '</span><span class="score-row__line">' + n.time + (n.ahead ? '' : ' AGO') + '</span></span></li>';
       }).join('');
     });
   } });

@@ -22,6 +22,8 @@
   var A = EGE.attributes;
   var X = EGE.economy;
   var S = EGE.sample;
+  var T = EGE.timeline;
+  var SCH = EGE.schools;
   var CFG = EGE.config;
 
   /* v2: XP and cash replaced credits and diamonds, so v1 saves are ignored */
@@ -44,11 +46,16 @@
 
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
 
-  function baseRatings(p) {
+  /* the six's sample ratings at an overall (default: the rookie-season base) */
+  var ratingCache = {};
+  function baseRatings(p, target) {
+    target = target == null ? p.base : target;
+    var key = p.id + ':' + target;
+    if (ratingCache[key]) { return Object.assign({}, ratingCache[key]); }
     var rnd = seed('ratings:' + p.id);
     var r = {};
     A.list.forEach(function (a) {
-      r[a.key] = A.clamp(p.base + LEAN[a.weight[p.lean]] + Math.round(rnd() * 12 - 6));
+      r[a.key] = A.clamp(target + LEAN[a.weight[p.lean]] + Math.round(rnd() * 12 - 6));
     });
     /* shift every rating by the same amount so the overall lands on the
        player's base */
@@ -57,15 +64,23 @@
       for (var d = -15; d <= 15; d += 1) {
         var shifted = {};
         A.list.forEach(function (a) { shifted[a.key] = which(a) ? A.clamp(from[a.key] + d) : from[a.key]; });
-        var miss = Math.abs(A.overall(shifted) - p.base) * 100 + Math.abs(d);
+        var miss = Math.abs(A.overall(shifted) - target) * 100 + Math.abs(d);
         if (!best || miss < best.miss) { best = { miss: miss, r: shifted }; }
       }
       return best.r;
     }
     r = closest(r, function () { return true; });
     /* then fine-tune with his minor skills, which move the overall less */
-    return closest(r, function (a) { return a.weight[p.lean] === 1; });
+    r = closest(r, function (a) { return a.weight[p.lean] === 1; });
+    ratingCache[key] = r;
+    return Object.assign({}, r);
   }
+
+  /* SAMPLE development: the overall each season, next to the rookie-season
+     base (js/economy.js's ladder: a high-school junior around 50, a D-I
+     freshman around 60, a star around 70) */
+  var PATH = { 1995: -24, 1996: -19, 1997: -12, 1998: -6 };
+  function baseAt(p, year) { return p.base + (year >= 1999 ? 0 : (PATH[year] != null ? PATH[year] : -24)); }
 
   /* --- this browser's saved changes ------------------------------------- */
 
@@ -89,8 +104,8 @@
     return state.users[id];
   }
 
-  function ratingsFor(p, state) {
-    var r = baseRatings(p);
+  function ratingsFor(p, state, year) {
+    var r = baseRatings(p, baseAt(p, year == null ? CFG.year : year));
     var bumps = (state.users[p.id] || {}).bumps || {};
     Object.keys(bumps).forEach(function (k) { r[k] = clamp(r[k] + bumps[k], 25, 99); });
     return r;
@@ -100,16 +115,147 @@
   function summary(p, state) {
     var r = ratingsFor(p, state);
     var ovr = A.overall(r);
+    var c = careers(state)[p.id];
+    var st = c.stage;
+    var d = c.drafted;
     return {
       id: p.id, first: p.first, last: p.last, name: p.first + ' ' + p.last,
       initials: p.first.charAt(0) + p.last.charAt(0),
-      team: 'TBD', pos: 'TBD', jersey: 'TBD', height: 'TBD', weight: 'TBD',
-      conference: 'TBD', experience: 'Rookie', draft: 'TBD',
-      ovr: ovr, tier: A.tier(ovr), level: A.level(ovr).label, trend: p.trend, injury: p.injury || '',
+      team: c.team.name, teamShort: c.team.short, teamId: c.team.id || '', pos: 'TBD', jersey: 'TBD', height: 'TBD', weight: 'TBD',
+      conference: c.team.conf, experience: st.classYear || (st.level === 'nba' ? (st.seasonsInNba === 1 ? 'Rookie' : 'Year ' + st.seasonsInNba) : st.label),
+      draft: d ? d.year + ' · Rd ' + d.round + ', No. ' + d.pick + ' · ' + d.team.abbr : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : 'TBD'),
+      ovr: ovr, tier: A.tier(ovr), level: A.level(ovr).label, trend: p.trend,
+      /* the sample's injuries belong to its rookie season */
+      injury: CFG.preview === 'rookie' ? p.injury || '' : '',
       bestPos: A.bestPosition(r), archetype: A.archetype(r).label,
-      age: CFG.year - p.born, yearsInLeague: 0, phase: 'nba',
-      stats: p.stats
+      age: CFG.year - p.born, yearsInLeague: st.level === 'nba' ? st.seasonsInNba - 1 : 0, phase: c.level, stage: st.label,
+      stats: statsAt(p, c.level)
     };
+  }
+
+  /* --- careers: where each of the six is on the timeline ------------------
+     Saved choices (this browser for now): the college he signed with and
+     the drafts he declared for. Until a choice is made the sample fills
+     one in: the best offer once signing day has passed, and everyone
+     declaring for the 1999 draft (the sample's rookie season is 1999-00). */
+  var SAMPLE_DECLARED = { 1999: true };
+
+  function savedCareer(state, id) { return ((state.users[id] || {}).career) || {}; }
+
+  /* recruiting offers, made at the start of the senior year from the
+     overall then */
+  function offersFor(p, state) {
+    var hs = SCH.highSchoolOf(p.id);
+    var ovr = A.overall(ratingsFor(p, state, 1996));
+    return SCH.offers({ ovr: ovr, state: hs.state }, seed('offers:' + p.id), 6);
+  }
+
+  /* a sample prospect for the draft: the six at the end of a college season */
+  function prospect(p, state, draftYear) {
+    /* a draft that has already happened doesn't move when you buy points
+       later: only this season's prospects carry what you've bought */
+    var r = draftYear - 1 >= CFG.year ? ratingsFor(p, state, draftYear - 1) : baseRatings(p, baseAt(p, draftYear - 1));
+    /* a couple of points over the spring */
+    var ovr = A.overall(r);
+    r = EGE.league.shiftTo(r, Math.min(99, ovr + 2));
+    return { id: 'six:' + p.id, six: p.id, name: p.first + ' ' + p.last, age: draftYear - p.born,
+      ratings: r, ovr: A.overall(r), pos: A.bestPosition(r), yearsInLeague: 0 };
+  }
+
+  /* the sample league's draft for a year, with whichever of the six are in it */
+  var draftCache = {};
+  function draftFor(draftYear, entrants) {
+    var key = draftYear + ':' + entrants.map(function (e) { return e.id + '@' + e.ovr; }).join(',');
+    if (draftCache[key]) { return draftCache[key]; }
+    var season = draftYear - 1;
+    var teams = EGE.league.sample(season, T.nba(season).games);
+    var klass = EGE.league.draftClass(draftYear, seed('draft-class:' + draftYear), T.nba(season).draft.picks + 2);
+    var res = EGE.draft.run(draftYear, teams, klass, entrants, seed('draft:' + draftYear));
+    draftCache[key] = res;
+    return res;
+  }
+
+  /* every one of the six at the site's date: stage, team, draft */
+  var careerCache = { key: null, value: null };
+  function careers(state) {
+    var key = JSON.stringify(Object.keys(state.users).map(function (id) { return [id, savedCareer(state, id), (state.users[id] || {}).bumps]; })) + CFG.preview;
+    if (careerCache.key === key) { return careerCache.value; }
+    var now = CFG.date;
+    var signingOver = now > T.college(T.classOf - 1).lateSigningEnd;
+    var out = {};
+    S.players.forEach(function (p) {
+      var saved = savedCareer(state, p.id);
+      /* the sample's own choices only count once their deadline has passed */
+      var sample = {};
+      Object.keys(SAMPLE_DECLARED).forEach(function (yr) {
+        if (CFG.date > T.nba(+yr - 1).draft.earlyEntry) { sample[yr] = SAMPLE_DECLARED[yr]; }
+      });
+      var c = { id: p.id, born: p.born, highSchool: SCH.sixSchools[p.id], college: saved.college || null,
+        declared: Object.assign(sample, saved.declared || {}), withdrew: (saved.withdrew || []).slice(), sampleCollege: false };
+      if (!c.college && signingOver) {
+        c.college = offersFor(p, state)[0].id;
+        c.sampleCollege = true;
+      }
+      out[p.id] = c;
+    });
+    /* the drafts that have happened by now, with the six who were in them */
+    for (var dy = T.firstDraft; dy <= T.classOf + T.collegeYears; dy += 1) {
+      if (now < T.nba(dy - 1).draft.date) { break; }
+      var entrants = [];
+      S.players.forEach(function (p) {
+        var c = out[p.id];
+        if (c.drafted || c.undrafted) { return; }
+        var left = T.leftCollege(c);
+        if (left === dy || (left === null && dy === T.classOf + T.collegeYears)) { entrants.push(prospect(p, state, dy)); }
+      });
+      if (!entrants.length) { continue; }
+      var res = draftFor(dy, entrants);
+      entrants.forEach(function (e) {
+        var row = res.filter(function (x) { return x.player === e; })[0];
+        if (row) { out[e.six].drafted = { year: dy, pick: row.pick, round: row.round, team: row.team }; } else { out[e.six].undrafted = dy; }
+      });
+    }
+    S.players.forEach(function (p) {
+      var c = out[p.id];
+      c.stage = T.stage(c, CFG.year);
+      c.level = c.stage.level === 'fa' ? 'nba' : c.stage.level;
+      c.team = teamOf(c, CFG.year);
+    });
+    careerCache = { key: key, value: out };
+    return out;
+  }
+
+  /* the team he plays for in a season */
+  function teamOf(c, year) {
+    var st = T.stage(c, year);
+    if (st.level === 'hs') {
+      var hs = SCH.highSchools[c.highSchool];
+      return { kind: 'hs', name: hs.name, short: hs.short, conf: hs.league, place: hs.city + ', ' + hs.state };
+    }
+    if (st.level === 'college') {
+      var col = c.college ? SCH.college[c.college] : null;
+      return col ? { kind: 'college', id: col.id, name: col.name, short: col.name, conf: col.conf }
+        : { kind: 'college', name: 'Undecided', short: 'TBD', conf: 'TBD' };
+    }
+    if (st.level === 'nba' && c.drafted) {
+      var f = EGE.franchises.forSeason(year).filter(function (t) { return t.id === c.drafted.team.id; })[0] || c.drafted.team;
+      return { kind: 'nba', id: f.id, name: f.full, short: f.abbr, conf: f.conf + 'ern Conference' };
+    }
+    return { kind: 'fa', name: 'Free agent', short: 'FA', conf: '—' };
+  }
+
+  /* sample season averages by level (the sample stats are NBA numbers) */
+  var LEVEL_STATS = { hs: { min: 31, pts: 1.3, reb: 1.2, ast: 1.1, gp: 0.55 }, college: { min: 29, pts: 1.05, reb: 1.05, ast: 1, gp: 0.7 } };
+  function statsAt(p, level) {
+    var m = LEVEL_STATS[level];
+    if (!m) { return p.stats; }
+    var s = Object.assign({}, p.stats);
+    s.min = m.min;
+    s.pts = Math.round(s.pts * m.pts * 10) / 10;
+    s.reb = Math.round(s.reb * m.reb * 10) / 10;
+    s.ast = Math.round(s.ast * m.ast * 10) / 10;
+    s.gp = Math.round(s.gp * m.gp);
+    return s;
   }
 
   /* boosters stuck on games; Stogsdill starts with a gold one on week 9 */
@@ -123,7 +269,7 @@
   }
 
   /* sponsor offers: three a season, sized to the player when they're made */
-  function offersFor(u, p, state) {
+  function sponsorOffersFor(u, p, state) {
     if (!u.offers) {
       var ratings = ratingsFor(p, state);
       u.offers = X.sponsorOffers({ ratings: ratings, year: CFG.year, exclude: u.deals.map(function (d) { return d.criterion; }) },
@@ -155,6 +301,58 @@
     u.log = u.log.slice(0, 40);
   }
 
+  /* the week a player is in at the site's date: 0 before his season starts,
+     99 once it's over (so no game is "this week" in the offseason) */
+  function weekFor(level) {
+    if (level === 'fa') { return 0; }
+    var span = T.span(CFG.year, level);
+    if (CFG.date < span.start) { return 0; }
+    if (CFG.date > span.end) { return 99; }
+    var w = T.weekOf(CFG.year, level, CFG.date);
+    return w ? w.n : 1;
+  }
+
+  /* NBA games every team has played by the site's date */
+  function gamesPlayed(year) {
+    var n = T.nba(year);
+    if (CFG.date <= n.opening) { return 0; }
+    if (CFG.date >= n.end) { return n.games; }
+    return Math.round(n.games * T.daysBetween(n.opening, CFG.date) / T.daysBetween(n.opening, n.end));
+  }
+
+  /* the level most of the six are at, for the header */
+  function groupLevel(cs) {
+    var count = {};
+    S.players.forEach(function (p) { var l = cs[p.id].stage.level; count[l] = (count[l] || 0) + 1; });
+    return Object.keys(count).sort(function (a, b) { return count[b] - count[a]; })[0];
+  }
+
+  /* sample opponents for a season at a level */
+  function opponentsFor(p, c) {
+    if (c.level === 'hs') { return SCH.highSchoolOf(p.id).opponents.slice(0, 16); }
+    if (c.level === 'college') {
+      var conf = c.college ? SCH.conferenceOf(c.college).map(function (o) { return o.name; }) : [];
+      var others = SCH.colleges.filter(function (o) { return !c.college || o.conf !== SCH.college[c.college].conf; });
+      var rnd = seed('nonconf:' + p.id + ':' + CFG.year);
+      var non = [];
+      while (non.length < 16 - Math.min(conf.length, 10)) {
+        var o = others[Math.floor(rnd() * others.length)].name;
+        if (non.indexOf(o) === -1) { non.push(o); }
+      }
+      return non.slice(0, 6).concat(conf.slice(0, 10)).concat(non.slice(6)).slice(0, 16);
+    }
+    if (c.level === 'nba') { return S.opponents.slice(); }
+    return [];
+  }
+
+  /* where the six are right now, as a short line for the ticker */
+  function stageLine(p, c) {
+    if (c.stage.level === 'hs') { return p.last.toUpperCase() + ': ' + c.stage.classYear.toUpperCase() + ' AT ' + c.team.short.toUpperCase(); }
+    if (c.stage.level === 'college') { return p.last.toUpperCase() + ': ' + c.stage.classYear.toUpperCase() + ' AT ' + c.team.short.toUpperCase(); }
+    if (c.stage.level === 'nba') { return p.last.toUpperCase() + ': ' + c.team.short + (c.drafted ? ' (NO. ' + c.drafted.pick + ' IN ' + c.drafted.year + ')' : ''); }
+    return p.last.toUpperCase() + ': FREE AGENT';
+  }
+
   /* ===================================================================== */
 
   var data = {
@@ -164,7 +362,20 @@
 
     /* Neon: GET /seasons?is_current=eq.true */
     season: function () {
-      return ok({ label: CFG.season, phase: CFG.seasonLabel, week: CFG.week });
+      var cs = careers(load());
+      var level = groupLevel(cs);
+      var lead = cs[S.players[0].id];
+      S.players.forEach(function (p) { if (cs[p.id].stage.level === level) { lead = lead.stage.level === level ? lead : cs[p.id]; } });
+      var st = T.status(CFG.date, level === 'fa' ? 'nba' : level);
+      var phase = level === 'hs' ? 'HS ' + lead.stage.classYear.toUpperCase() + ' SEASON'
+        : level === 'college' ? lead.stage.classYear.toUpperCase() + ' SEASON'
+          : level === 'nba' ? (lead.stage.seasonsInNba === 1 ? 'ROOKIE SEASON' : 'NBA YEAR ' + lead.stage.seasonsInNba) : 'FREE AGENCY';
+      if (!st.inSeason) {
+        phase = level === 'hs' && CFG.year === T.classOf - 1 ? 'SENIOR YEAR'
+          : level === 'college' && CFG.date < T.nba(CFG.year).draft.date ? 'DRAFT DECISIONS' : 'OFFSEASON';
+      }
+      return ok({ label: CFG.season, phase: phase, week: st.week, inSeason: st.inSeason, level: level, date: CFG.date,
+        dateLabel: T.fmt(CFG.date), next: st.next, preview: T.now().label, previewKey: CFG.preview });
     },
 
     /* Neon: GET /players?select=*,player_ratings(*) */
@@ -183,34 +394,50 @@
       out.ovrByPos = A.overallByPosition(out.ratings);
       out.archetypes = A.archetypeScores(out.ratings).slice(0, 3);
       out.schedule = data._schedule(p, state);
+      out.week = weekFor(careers(state)[id].level);
       out.boostersPlaced = Object.keys(placedFor(id, state)).length;
-      /* Neon: contracts?player_id=eq.<id>&order=signed_at.desc&limit=1 */
+      /* Neon: contracts?player_id=eq.<id>&order=signed_at.desc&limit=1
+         sample: his rookie-scale deal from the draft */
+      var c = careers(state)[id];
       out.contract = null;
+      if (c.stage.level === 'nba' && c.drafted) {
+        out.contract = { team: c.team.name, years: Math.max(1, 4 - (c.stage.seasonsInNba - 1)), rookie: true,
+          aav: EGE.management.rookieScale(c.drafted.pick, c.drafted.year), xp: X.salaryXP({ rookieScale: true }) };
+      }
       /* Neon: sponsor_deals?player_id=eq.<id>&active=is.true */
       out.deals = ((state.users[id] || {}).deals || []).slice();
       return ok(out);
     },
 
     _schedule: function (p, state) {
-      var rnd = seed('games:' + p.id);
+      var c = careers(state)[p.id];
+      var level = c.level;
+      var rnd = seed('games:' + p.id + ':' + CFG.year);
       var placed = placedFor(p.id, state);
-      return S.opponents.map(function (opp, i) {
+      var now = weekFor(level);
+      var stats = statsAt(p, level);
+      p = Object.assign({}, p, { stats: stats });
+      /* final scores by level: high school in the 50s and 60s, college 70s, the NBA of 1999 in the 90s */
+      var base = level === 'hs' ? 50 : (level === 'college' ? 64 : 88);
+      var injured = p.injury && CFG.preview === 'rookie';
+      var ovr = baseAt(p, CFG.year);
+      return opponentsFor(p, c).map(function (opp, i) {
         var week = i + 1;
-        var played = week < CFG.week;
+        var played = week < now;
         var g = { week: week, opp: opp, home: i % 2 === 0, played: played, booster: placed[week] || '' };
         if (played) {
-          var us = 92 + Math.floor(rnd() * 30);
-          var them = 92 + Math.floor(rnd() * 30);
+          var us = base + Math.floor(rnd() * 30);
+          var them = base + Math.floor(rnd() * 30);
           if (us === them) { us += 2; }
           g.result = us > them ? 'W' : 'L';
           g.score = us + '–' + them;
-          g.pts = Math.max(0, Math.round(p.stats.pts + (rnd() * 14 - 7)));
-          g.reb = Math.max(0, Math.round(p.stats.reb + (rnd() * 4 - 2)));
-          g.ast = Math.max(0, Math.round(p.stats.ast + (rnd() * 4 - 2)));
+          g.pts = Math.max(0, Math.round(stats.pts + (rnd() * 14 - 7)));
+          g.reb = Math.max(0, Math.round(stats.reb + (rnd() * 4 - 2)));
+          g.ast = Math.max(0, Math.round(stats.ast + (rnd() * 4 - 2)));
           g.box = boxScore(p, rnd, g.pts, g.reb, g.ast);
-          if (p.injury && week >= CFG.week - 1) { g.result = '—'; g.score = 'DNP'; g.pts = g.reb = g.ast = 0; g.box = { min: 0 }; }
-          /* graded against the overall at the time (the sample's base) */
-          g.pay = X.gamePay({ phase: 'nba', ovr: p.base, minutes: g.box.min, box: g.box });
+          if (injured && week >= now - 1) { g.result = '—'; g.score = 'DNP'; g.pts = g.reb = g.ast = 0; g.box = { min: 0 }; }
+          /* graded against the overall at the time */
+          g.pay = X.gamePay({ phase: level, ovr: ovr, minutes: g.box.min, box: g.box });
         }
         return g;
       });
@@ -218,7 +445,11 @@
 
     /* Neon: GET /standings?season=eq.<season>&order=conference,rank */
     listStandings: function () {
-      var league = EGE.league.sample(CFG.year, S.games);
+      if (CFG.year < T.nbaFirst) {
+        return ok({ east: [], west: [], playoffLine: 8, playInLine: 0, games: 0,
+          note: 'The NBA side of the sim starts with the ' + T.seasonLabel(T.nbaFirst) + ' season, when the six are in college.' });
+      }
+      var league = EGE.league.sample(CFG.year, gamesPlayed(CFG.year));
       /* two teams in one city (the Lakers and Clippers): "LA Lakers" */
       function label(t) {
         var shared = league.filter(function (o) { return o.city === t.city; }).length > 1;
@@ -235,7 +466,8 @@
         });
       }
       /* eight a conference made the playoffs until the play-in (2020-21) */
-      return ok({ east: rows('East'), west: rows('West'), playoffLine: CFG.year >= 2020 ? 6 : 8, playInLine: CFG.year >= 2020 ? 10 : 0 });
+      return ok({ east: rows('East'), west: rows('West'), playoffLine: CFG.year >= 2020 ? 6 : 8, playInLine: CFG.year >= 2020 ? 10 : 0,
+        games: gamesPlayed(CFG.year), of: T.nba(CFG.year).games });
     },
 
     /* Neon: GET /teams?season=eq.<season> (the sim saves every team's mode,
@@ -243,7 +475,8 @@
        front-office AI themselves) */
     listTeams: function () {
       var M = EGE.management;
-      var league = EGE.league.sample(CFG.year, S.games);
+      if (CFG.year < T.nbaFirst) { return ok([]); }
+      var league = EGE.league.sample(CFG.year, gamesPlayed(CFG.year));
       return ok(league.map(function (t) {
         return { id: t.id, full: t.full, city: t.city, abbr: t.abbr, conf: t.conf, w: t.w, l: t.l, mode: t.mode,
           why: t.modeWhy.text, wins: Math.round(t.wins), coreAge: t.modeWhy.coreAge, needs: M.needs(t).slice(0, 3) };
@@ -253,7 +486,8 @@
     /* Neon: GET /teams?id=eq.<id>&season=eq.<season>&select=*,players(*)
        Resolves to { team, league }: league is every team, for trade targets */
     getTeam: function (id) {
-      var league = EGE.league.sample(CFG.year, S.games);
+      if (CFG.year < T.nbaFirst) { return fail('The NBA side of the sim starts in ' + T.seasonLabel(T.nbaFirst) + '.'); }
+      var league = EGE.league.sample(CFG.year, gamesPlayed(CFG.year));
       var team = league.filter(function (t) { return t.id === id; })[0];
       return team ? ok({ team: team, league: league }) : fail('No team ' + id);
     },
@@ -261,20 +495,64 @@
     /* Neon: GET /games?week=eq.<week>&player_id=not.is.null */
     listScores: function () {
       var state = load();
-      return ok(S.scores.map(function (s) {
-        var p = summary(find(s.player), state);
-        return { player: p, result: s.result, score: s.score, line: s.line };
-      }));
+      var out = [];
+      S.players.forEach(function (sp) {
+        var games = data._schedule(sp, state).filter(function (g) { return g.played; });
+        var g = games[games.length - 1];
+        if (!g) { return; }
+        var p = summary(sp, state);
+        var opp = (g.home ? 'vs ' : '@ ') + g.opp;
+        var line = g.score === 'DNP' ? opp + ' · OUT, ' + (sp.injury || '').split('·').pop().trim()
+          : opp + ' · ' + g.pts + ' PTS · ' + g.reb + ' REB · ' + g.ast + ' AST';
+        out.push({ player: p, result: g.result, score: g.score, line: line });
+      });
+      return ok(out);
     },
 
     /* Neon: GET /news?order=created_at.desc&limit=8 */
-    ticker: function () { return ok(S.ticker.slice()); },
+    ticker: function () {
+      if (CFG.preview === 'rookie') { return ok(S.ticker.slice()); }
+      var state = load();
+      var cs = careers(state);
+      var lines = S.players.map(function (p) { return stageLine(p, cs[p.id]); });
+      var next = T.calendar(CFG.year).concat(T.calendar(CFG.year + 1)).filter(function (e) { return e.date >= CFG.date; }).slice(0, 3);
+      return ok(next.map(function (e) { return T.fmt(e.date).toUpperCase() + ': ' + e.label.toUpperCase(); }).concat(lines));
+    },
 
     /* Neon: GET /notifications?or=(user_id.is.null,user_id.eq.<me>)&order=created_at.desc */
     listNotifications: function (userId) {
       var state = load();
       var read = userId ? user(state, userId).read : (state.guestRead || []);
-      var list = (userId ? S.notifications.mine.concat(S.notifications.league) : S.notifications.league)
+      var league = S.notifications.league;
+      var mine = S.notifications.mine;
+      if (CFG.preview !== 'rookie') {
+        /* before the NBA: the calendar is the news */
+        league = T.calendar(CFG.year).concat(T.calendar(CFG.year + 1)).filter(function (e) { return e.date >= CFG.date; }).slice(0, 4)
+          .map(function (e) {
+            var days = T.daysBetween(CFG.date, e.date);
+            return { id: 'cal-' + e.key + '-' + T.iso(e.date), kind: 'schedule', icon: 'schedule', text: e.label + ': ' + T.fmt(e.date) + '.', ahead: true,
+              time: days < 1 ? 'TODAY' : (days < 14 ? 'IN ' + days + 'D' : 'IN ' + Math.round(days / 7) + 'W') };
+          });
+        /* yours: what the timeline needs from you now */
+        mine = [];
+        if (userId) {
+          var c = careers(state)[userId];
+          var col = T.college(T.classOf - 1);
+          if (c.stage.level === 'hs' && CFG.year === T.classOf - 1 && !savedCareer(state, userId).college && CFG.date <= col.lateSigningEnd) {
+            mine.push({ id: 'career-offers-' + T.classOf, kind: 'career', icon: 'players', ahead: true, time: 'NOW',
+              text: offersFor(find(userId), state).length + ' colleges have offered you a scholarship. Sign with one on your Career tab by ' + T.fmt(col.lateSigningEnd) + '.' });
+          }
+          if (c.stage.level === 'college') {
+            var el = T.eligibility(c, CFG.year + 1);
+            var n = T.nba(CFG.year).draft;
+            if (el.status === 'early' && CFG.date <= n.earlyEntry) {
+              mine.push({ id: 'career-declare-' + n.year, kind: 'career', icon: 'players', ahead: true, time: 'NOW',
+                text: 'Declare for the ' + n.year + ' draft by ' + T.fmt(n.earlyEntry) + ', or stay in school. Your draft stock is on your Career tab.' });
+            }
+          }
+        }
+      }
+      var list = (userId ? mine.concat(league) : league)
         .map(function (n) { return Object.assign({}, n, { unread: read.indexOf(n.id) === -1 }); });
       return ok(list);
     },
@@ -283,6 +561,9 @@
     markNotificationsRead: function (userId) {
       var state = load();
       var all = S.notifications.league.concat(userId ? S.notifications.mine : []).map(function (n) { return n.id; });
+      T.calendar(CFG.year).concat(T.calendar(CFG.year + 1)).forEach(function (e) { all.push('cal-' + e.key + '-' + T.iso(e.date)); });
+      all.push('career-offers-' + T.classOf);
+      for (var dy = T.firstDraft; dy <= T.classOf + T.collegeYears; dy += 1) { all.push('career-declare-' + dy); }
       if (userId) { user(state, userId).read = all; } else { state.guestRead = all; }
       save(state);
       return ok(true);
@@ -377,7 +658,7 @@
     placeBooster: function (userId, week, kind) {
       var state = load();
       var u = user(state, userId);
-      if (week < CFG.week) { return fail('That game is already played.'); }
+      if (week < weekFor(careers(state)[userId].level)) { return fail('That game is already played.'); }
       if (u.placed[week]) { return fail('That game already has a booster.'); }
       if (Object.keys(u.placed).length >= CFG.boosterLimit) { return fail('You can place ' + CFG.boosterLimit + ' boosters a season.'); }
       if (!u.boosters[kind]) { return fail('You have no ' + BOOSTERS[kind].name + 's.'); }
@@ -393,7 +674,7 @@
       var u = user(state, userId);
       var kind = u.placed[week];
       if (!kind) { return fail('No booster there.'); }
-      if (week < CFG.week) { return fail('Played games keep their booster.'); }
+      if (week < weekFor(careers(state)[userId].level)) { return fail('Played games keep their booster.'); }
       delete u.placed[week];
       u.boosters[kind] = (u.boosters[kind] || 0) + 1;
       save(state);
@@ -438,7 +719,12 @@
     getSponsors: function (userId) {
       var state = load();
       var u = user(state, userId);
-      var offers = offersFor(u, find(userId), state);
+      if (careers(state)[userId].stage.level !== 'nba') {
+        save(state);
+        return ok({ offers: [], deals: u.deals.slice(), max: X.MAX_DEALS,
+          closed: 'Sponsors are for pros. In ' + T.seasonLabel(CFG.year) + ' an amateur can\'t take endorsement money (NCAA rules), so offers start once you\'re in the NBA.' });
+      }
+      var offers = sponsorOffersFor(u, find(userId), state);
       save(state);
       return ok({ offers: offers.slice(), deals: u.deals.slice(), max: X.MAX_DEALS });
     },
@@ -447,7 +733,8 @@
     signSponsor: function (userId, sponsorId) {
       var state = load();
       var u = user(state, userId);
-      var offers = offersFor(u, find(userId), state);
+      if (careers(state)[userId].stage.level !== 'nba') { return fail('Sponsors are for pros only.'); }
+      var offers = sponsorOffersFor(u, find(userId), state);
       var offer = offers.filter(function (o) { return o.sponsorId === sponsorId; })[0];
       if (!offer) { return fail('That offer is gone.'); }
       if (u.deals.length >= X.MAX_DEALS) { return fail('You already have ' + X.MAX_DEALS + ' sponsors. A deal has to run out first.'); }
@@ -466,8 +753,146 @@
     declineSponsor: function (userId, sponsorId) {
       var state = load();
       var u = user(state, userId);
-      u.offers = offersFor(u, find(userId), state).filter(function (o) { return o.sponsorId !== sponsorId; });
+      u.offers = sponsorOffersFor(u, find(userId), state).filter(function (o) { return o.sponsorId !== sponsorId; });
       save(state);
+      return ok(true);
+    },
+
+    /* --- careers ---------------------------------------------------------- */
+
+    /* Neon: GET /careers?player_id=eq.<id> (+ recruiting offers, draft entries)
+       Everything about where he's been and what's next: the road season by
+       season, recruiting, and the draft (eligibility, stock, result). */
+    getCareer: function (id) {
+      var p = find(id);
+      if (!p) { return fail('No player with id ' + id); }
+      var state = load();
+      var c = careers(state)[id];
+      var hs = SCH.highSchoolOf(id);
+      var out = { id: id, stage: c.stage, level: c.level, team: c.team, highSchool: hs,
+        college: c.college ? Object.assign({ sample: c.sampleCollege }, SCH.college[c.college]) : null,
+        drafted: c.drafted ? { year: c.drafted.year, pick: c.drafted.pick, round: c.drafted.round, team: { id: c.drafted.team.id, full: c.drafted.team.full, abbr: c.drafted.team.abbr } } : null,
+        undrafted: c.undrafted || null };
+
+      /* the road: every season so far and the ones still planned */
+      var lastYear = Math.max(CFG.year, T.classOf + T.collegeYears - 1);
+      out.road = [];
+      for (var y = T.first; y <= lastYear + 1 && y <= T.last; y += 1) {
+        var st = T.stage(c, y);
+        var tm = teamOf(c, y);
+        if (y > CFG.year && (st.level === 'fa' || st.level === 'nba')) {
+          /* the future past college: the NBA, through whichever draft he enters */
+          var left = T.leftCollege(c);
+          var dy = (c.drafted && c.drafted.year) || left || T.classOf + T.collegeYears;
+          var label = c.drafted ? 'NBA, ' + tm.name : (left ? 'The NBA, through the ' + dy + ' draft'
+            : 'The NBA, by the ' + dy + ' draft at the latest (or earlier if he declares)');
+          var short = c.drafted ? tm.short : (left ? dy + ' draft' : dy + ' draft at the latest');
+          out.road.push({ year: y, season: T.seasonLabel(y) + ' →', future: true, team: tm,
+            stage: { level: 'future', label: label, short: short } });
+          break;
+        }
+        out.road.push({ year: y, season: T.seasonLabel(y), stage: st, team: tm, now: y === CFG.year, past: y < CFG.year, later: y > CFG.year,
+          ovr: y <= CFG.year ? A.overall(ratingsFor(p, state, y)) : null });
+      }
+
+      /* recruiting: the senior year */
+      var col = T.college(T.classOf - 1);
+      out.signing = { early: col.earlySigning, late: col.lateSigning, end: col.lateSigningEnd,
+        open: CFG.date >= col.earlySigning && CFG.date <= col.lateSigningEnd,
+        before: CFG.date < col.earlySigning };
+      if (CFG.year >= T.classOf - 1 && CFG.date <= col.lateSigningEnd) { out.offers = offersFor(p, state); }
+
+      /* the draft at the end of this season */
+      if (c.stage.level === 'college' || (c.stage.level === 'hs' && CFG.year === T.classOf - 1)) {
+        var dy = c.stage.level === 'college' ? CFG.year + 1 : T.firstDraft;
+        var el = T.eligibility(c, dy);
+        var n = T.nba(dy - 1).draft;
+        el.canDeclare = el.status === 'early' && c.stage.level === 'college' && CFG.date <= n.earlyEntry;
+        el.canWithdraw = el.status === 'declared' && el.canWithdraw && CFG.date <= n.withdraw;
+        el.draftDate = n.date;
+        out.draft = el;
+        if (c.stage.level === 'college') {
+          var klass = EGE.league.draftClass(dy, seed('draft-class:' + dy), n.picks + 2);
+          out.stock = EGE.draft.stock(prospect(p, state, dy), klass, dy);
+        }
+      }
+      return ok(out);
+    },
+
+    /* Neon: POST /rpc/commit_college { college } -> signing periods only */
+    commitCollege: function (userId, collegeId) {
+      var state = load();
+      var p = find(userId);
+      var col = T.college(T.classOf - 1);
+      if (CFG.date < col.earlySigning || CFG.date > col.lateSigningEnd) {
+        return fail('You can sign between ' + T.fmt(col.earlySigning) + ' and ' + T.fmt(col.lateSigningEnd) + '.');
+      }
+      var offer = offersFor(p, state).filter(function (o) { return o.id === collegeId; })[0];
+      if (!offer) { return fail('That school hasn\'t offered you a scholarship.'); }
+      var u = user(state, userId);
+      if ((u.career || {}).college) {
+        return fail('You already signed with ' + SCH.college[u.career.college].name + '. A letter of intent is binding.');
+      }
+      u.career = Object.assign({}, u.career, { college: collegeId });
+      log(u, 'career', 'Signed with ' + offer.name, offer.conf, 'good');
+      save(state);
+      return ok({ college: offer });
+    },
+
+    /* Neon: POST /rpc/declare_for_draft { year } */
+    declareForDraft: function (userId, draftYear) {
+      var state = load();
+      var c = careers(state)[userId];
+      var el = T.eligibility(c, draftYear);
+      var n = T.nba(draftYear - 1).draft;
+      if (c.stage.level !== 'college') { return fail('Only college players declare as early entrants.'); }
+      if (el.status !== 'early') { return fail(el.text); }
+      if (CFG.date > n.earlyEntry) { return fail('The early-entry deadline (' + T.fmt(n.earlyEntry) + ') has passed.'); }
+      var u = user(state, userId);
+      var declared = Object.assign({}, (u.career || {}).declared);
+      declared[draftYear] = true;
+      u.career = Object.assign({}, u.career, { declared: declared });
+      log(u, 'career', 'Declared for the ' + draftYear + ' draft', el.canReturn ? 'can withdraw by ' + T.fmt(n.withdraw) : 'for good', 'good');
+      save(state);
+      return ok(true);
+    },
+
+    /* Neon: POST /rpc/withdraw_from_draft { year } */
+    withdrawFromDraft: function (userId, draftYear) {
+      var state = load();
+      var c = careers(state)[userId];
+      var el = T.eligibility(c, draftYear);
+      var n = T.nba(draftYear - 1).draft;
+      if (el.status !== 'declared' || !el.canWithdraw) { return fail('You can\'t take your name out of this draft.'); }
+      if (CFG.date > n.withdraw) { return fail('The withdrawal deadline (' + T.fmt(n.withdraw) + ') has passed.'); }
+      var u = user(state, userId);
+      var declared = Object.assign({}, (u.career || {}).declared);
+      declared[draftYear] = 'withdrew';
+      var withdrew = ((u.career || {}).withdrew || []).concat([draftYear]);
+      u.career = Object.assign({}, u.career, { declared: declared, withdrew: withdrew });
+      log(u, 'career', 'Withdrew from the ' + draftYear + ' draft', 'back to school');
+      save(state);
+      return ok(true);
+    },
+
+    /* Neon: GET /drafts?year=eq.<year>&order=pick (once it has happened)
+       The whole draft with the six in it, plus the lottery. */
+    getDraft: function (draftYear) {
+      var state = load();
+      if (CFG.date < T.nba(draftYear - 1).draft.date) { return fail('The ' + draftYear + ' draft hasn\'t happened yet.'); }
+      var cs = careers(state);
+      var entrants = [];
+      S.players.forEach(function (p) {
+        var c = cs[p.id];
+        if ((c.drafted && c.drafted.year === draftYear) || c.undrafted === draftYear) { entrants.push(prospect(p, state, draftYear)); }
+      });
+      var res = draftFor(draftYear, entrants);
+      return ok({ year: draftYear, picks: res, lottery: res.lottery });
+    },
+
+    /* the preview date (until the league is live) */
+    setPreview: function (key) {
+      T.setPreview(key);
       return ok(true);
     },
 
