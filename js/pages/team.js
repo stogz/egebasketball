@@ -105,8 +105,10 @@
             '<td class="nowrap">' + contract(p.contract) + '</td><td class="num">' + Math.round(e.score) + '</td></tr>';
         }).join('') + '</tbody>';
     }, function () {
+      var early = CFG.year < EGE.timeline.nbaFirst;
       $('team').innerHTML = '<section class="window"><div class="titlebar">ERROR.EXE</div><div class="dialog__body"><p style="margin:0">' +
-        'There is no team called "' + ui.esc(arg) + '" this season. <a href="#teams/modes">See every team</a>.</p></div></section>';
+        (early ? 'The NBA side of the sim starts in ' + EGE.timeline.seasonLabel(EGE.timeline.nbaFirst) + '. <a href="#timeline">See the timeline</a>.'
+          : 'There is no team called "' + ui.esc(arg) + '" this season. <a href="#teams/modes">See every team</a>.') + '</p></div></section>';
     });
   } });
 }());

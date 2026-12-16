@@ -68,6 +68,8 @@
       opts += '<option value="' + y + '">' + y + '–' + String(y + 1).slice(2) + '</option>';
     }
     sel.innerHTML = opts;
+    var now = EGE.config.year;
+    sel.value = String(Math.max(I.seasons.first, Math.min(I.seasons.last, now)));
 
     function draw() {
       var year = Number(sel.value);
@@ -98,17 +100,31 @@
 
   EGE.view('teams', { title: 'Teams', tab: 'teams', mount: function (ctx, arg, signal) {
     frontOffices();
-    document.getElementById('as-of').textContent = 'AFTER WEEK ' + (ctx.season.week - 1);
     EGE.data.listStandings().then(function (st) {
+      if (st.note) {
+        document.getElementById('as-of').textContent = '';
+        document.getElementById('east').innerHTML = '<p class="note-95" style="margin:8px">' + ui.esc(st.note) + '</p>';
+        document.getElementById('west').innerHTML = '<p class="note-95" style="margin:8px"><a href="#timeline">See the timeline ▸</a></p>';
+        return;
+      }
+      document.getElementById('as-of').textContent = st.games === 0 ? 'BEFORE OPENING NIGHT' : (st.games >= st.of ? 'FINAL' : 'AFTER ' + st.games + ' OF ' + st.of + ' GAMES');
       document.getElementById('east').innerHTML = table(st.east, st);
       document.getElementById('west').innerHTML = table(st.west, st);
     });
-    EGE.data.listTeams().then(modes);
+    EGE.data.listTeams().then(function (teams) {
+      if (!teams.length) {
+        document.getElementById('fm-table').innerHTML = '<tbody><tr><td>Front offices pick their modes once the NBA side of the sim starts, in ' +
+          EGE.timeline.seasonLabel(EGE.timeline.nbaFirst) + '.</td></tr></tbody>';
+        return;
+      }
+      modes(teams);
+    });
     EGE.data.listPlayers().then(function (players) {
       document.getElementById('six-teams').innerHTML = players.map(function (p) {
-        return '<a class="cell pcard" style="background:var(--party-cell)" href="#' + p.id + '">' + EGE.icon('teams', 36) +
+        var link = p.teamId && p.phase === 'nba' ? '#team/' + p.teamId : '#' + p.id;
+        return '<a class="cell pcard" style="background:var(--party-cell)" href="' + link + '">' + EGE.icon('teams', 36) +
           '<span class="pcard__text"><span class="pcard__name">' + ui.esc(p.name.toUpperCase()) + '</span>' +
-          '<span class="pcard__meta">TEAM ' + p.team + ' · ' + p.conference + '</span></span></a>';
+          '<span class="pcard__meta">' + ui.esc(p.team) + ' · ' + ui.esc(p.conference) + '</span></span></a>';
       }).join('');
     });
   } });

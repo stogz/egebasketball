@@ -239,6 +239,7 @@
       <div class="addressbar"><a href="#players">◀ Back</a><span class="addressbar__path" id="path">C:\EGE\PLAYERS\</span></div>
       <div class="tabs-95" role="tablist" aria-label="Player sections">
         <button class="tab-95" type="button" role="tab" aria-selected="true" aria-controls="tab-overview" id="t-overview">Overview</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-career" id="t-career">Career</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-log" id="t-log">Game log</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-awards" id="t-awards">Awards</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-contract" id="t-contract">Contract</button>
@@ -275,6 +276,24 @@
         </div>
       </div>
 
+      <div role="tabpanel" id="tab-career" aria-labelledby="t-career" class="dialog__body" hidden>
+        <div class="facts" id="career-facts"></div>
+        <div class="stack" style="gap:8px" id="recruit-wrap" hidden>
+          <h2 class="lbl" style="margin:0;font-size:22px;color:#000">Recruiting</h2>
+          <p style="margin:0" id="recruit-note"></p>
+          <div class="sponsor-list" id="recruit-offers"></div>
+        </div>
+        <div class="stack" style="gap:8px" id="draft-wrap" hidden>
+          <h2 class="lbl" style="margin:0;font-size:22px;color:#000" id="draft-head">The draft</h2>
+          <p style="margin:0" id="draft-text"></p>
+          <div class="facts" id="draft-facts"></div>
+          <div class="row" style="gap:8px" id="draft-actions"></div>
+        </div>
+        <div class="stack" style="gap:8px">
+          <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">The road</h2><a href="#timeline/road">ALL SIX ▸</a></div>
+          <div class="well table-wrap"><table class="table-95 table-95--compact" id="career-road"></table></div>
+        </div>
+      </div>
       <div role="tabpanel" id="tab-log" aria-labelledby="t-log" hidden>
         <div class="well table-wrap" style="margin:8px"><table class="table-95 table-95--compact" id="log"></table></div>
         <p class="note-95" style="margin:0 8px 8px">Every game is graded against what this overall should produce in those minutes, so a 95 and a 72 having the same kind of night are paid the same. <a href="#ratings/xp">How XP works ▸</a></p>
@@ -283,6 +302,7 @@
         <div class="dialog__msg"><span id="awards-icon"></span><p>No awards yet. Weekly and season awards show up here once they're handed out.</p></div>
       </div>
       <div role="tabpanel" id="tab-contract" aria-labelledby="t-contract" class="dialog__body" hidden>
+        <p style="margin:0" id="contract-note" hidden></p>
         <div class="facts" id="contract-facts"></div>
         <div class="stack" style="gap:8px">
           <h2 class="lbl" style="margin:0;font-size:22px;color:#000">XP salary</h2>
@@ -294,6 +314,7 @@
         <div class="stack" style="gap:8px">
           <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">Deals</h2><span id="deal-count"></span></div>
           <div class="sponsor-list" id="deals"></div>
+          <p style="margin:0" id="sponsors-closed" hidden></p>
         </div>
         <div class="stack" style="gap:8px" id="offers-wrap" hidden>
           <h2 class="lbl" style="margin:0;font-size:22px;color:#000">Offers this season</h2>
@@ -313,6 +334,51 @@
       <div class="titlebar" id="drawer-title">BOOSTERS.EXE <span class="titlebar__controls"><button class="ctl" type="button" id="drawer-close" aria-label="Close">×</button></span></div>
       <div class="drawer__picks" id="drawer-picks"></div>
       <p class="note-95" id="drawer-note"></p>
+    </section>
+  </div>
+</template>
+
+<template id="view-timeline">
+  <div class="stack" id="timeline">
+    <section class="window" aria-labelledby="tl-title">
+      <div class="titlebar" id="tl-title">TIMELINE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="dialog__body">
+        <p style="margin:0">The sim starts in the six's junior year of high school, 1995-96. They graduate in 1997 and play their first college season in 1997-98. From there each one picks his own road: one-and-done in the 1998 draft, or another year or more in school. The NBA around them starts in 1997-98, and its front offices play the way that era played: slow, physical and through the post, with the three-point offenses only taking over as the league gets close to 2010.</p>
+        <div class="facts" id="tl-now"></div>
+      </div>
+    </section>
+
+    <section class="window" id="preview" aria-labelledby="pv-title">
+      <div class="titlebar" id="pv-title">PREVIEW.INI</div>
+      <p class="note-95" style="margin:8px">Until the league goes live, the site runs on a preview date. Pick another point on the timeline to see every page the way it would look then: the header, the player cards, standings and the shop. What you've bought and the choices you've made stay saved.</p>
+      <div class="preview-list" id="pv-list"></div>
+    </section>
+
+    <div class="section-head" id="road"><h2 class="section-title"><span class="br">[</span> THE ROAD <span class="br">]</span></h2><span class="muted" id="road-note"></span></div>
+    <section class="window" aria-label="Where each of the six plays, season by season">
+      <div class="titlebar">ROAD.DAT</div>
+      <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact road" id="road-table"></table></div>
+      <p class="soft-95" style="margin:8px">Each player's road is his own: he signs with a college in his senior year, then decides each spring whether to stay in school or declare for the draft. Do it from the Career tab on your player card.</p>
+    </section>
+
+    <div class="grid-2">
+      <section class="window" id="calendar" aria-labelledby="cal-title">
+        <div class="titlebar" id="cal-title">CALENDAR.TXT</div>
+        <div class="toolbar-95"><label>Season <select class="field-95" id="cal-season"></select></label><span class="ml-auto" id="cal-count"></span></div>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="cal-table"></table></div>
+      </section>
+      <section class="window" id="draft" aria-labelledby="dr-title">
+        <div class="titlebar" id="dr-title">DRAFT.TXT</div>
+        <div class="toolbar-95"><label>Draft <select class="field-95" id="dr-year"></select></label><span class="ml-auto" id="dr-count"></span></div>
+        <div id="dr-body"></div>
+      </section>
+    </div>
+
+    <div class="section-head" id="eras"><h2 class="section-title"><span class="br">[</span> THE NBA, SEASON BY SEASON <span class="br">]</span></h2><a href="#teams/offices">FRONT OFFICES ▸</a></div>
+    <section class="window" aria-labelledby="era-title">
+      <div class="titlebar" id="era-title">ERAS.DAT</div>
+      <p class="note-95" style="margin:8px">Front offices pick their schemes to fit the era. 3PT OFFENSES counts the teams built around high-volume three-point shooting; TWO-BIG counts the ones that still start two bigs. Almost no one shoots threes for a living in 1997, and it only ramps up as the league gets near 2010.</p>
+      <div class="well table-wrap"><table class="table-95 table-95--compact" id="era-table"></table></div>
     </section>
   </div>
 </template>
@@ -574,6 +640,7 @@
 <script src="js/config.js?v=dev"></script>
 <script src="js/icons.js?v=dev"></script>
 <script src="js/rng.js?v=dev"></script>
+<script src="js/timeline.js?v=dev"></script>
 <script src="js/attributes.js?v=dev"></script>
 <script src="js/franchises.js?v=dev"></script>
 <script src="js/identities.js?v=dev"></script>
@@ -581,6 +648,8 @@
 <script src="js/economy.js?v=dev"></script>
 <script src="js/management.js?v=dev"></script>
 <script src="js/league.js?v=dev"></script>
+<script src="js/schools.js?v=dev"></script>
+<script src="js/draft.js?v=dev"></script>
 <script src="js/sample-data.js?v=dev"></script>
 <script src="js/data.js?v=dev"></script>
 <script src="js/auth.js?v=dev"></script>
@@ -594,6 +663,7 @@
 <script src="js/pages/cards.js?v=dev"></script>
 <script src="js/pages/login.js?v=dev"></script>
 <script src="js/pages/ratings.js?v=dev"></script>
+<script src="js/pages/timeline.js?v=dev"></script>
 <script src="js/router.js?v=dev"></script>
 </body>
 </html>

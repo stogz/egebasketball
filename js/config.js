@@ -20,13 +20,14 @@
     /* the Neon Auth (Better Auth) URL from the Neon console */
     neonAuthUrl: '',
 
-    /* the sample season. The Timeline section will run real ones from
-       1995-96 (high-school juniors) on; year is the season's first year
-       and sets the salary cap and market values (js/economy.js). */
+    /* where the site is on the timeline. js/timeline.js sets these at load
+       from the preview date (#timeline): year is the season's first year
+       (1995 = 1995-96, the six's junior year of high school) and sets the
+       salary cap and market values (js/economy.js); date is the day. */
     season: '1999–00',
     year: 1999,
-    seasonLabel: 'ROOKIE SEASON',
-    week: 12,
+    date: null,
+    preview: null,
     boosterLimit: 5          /* stickers a player can place in one season */
   };
 
