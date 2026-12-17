@@ -1,0 +1,374 @@
+/* ==========================================================================
+   EGE in the NBA: the real league
+   The 29 real rosters of 1997-98 and the real draft classes from 1998,
+   rated from real stats by tools/build-real.js (the numbers live in
+   js/real-data.js). From there the league moves on season by season:
+   each June the real class is drafted by the sim's front offices, every
+   player grows toward his potential or ages, players retire when they
+   really did, draft-and-stash picks come over when they really did, and
+   rosters are filled from the free agents.
+
+   Hidden, never shown to front offices:
+   potential  the best he really became (his top two seasons)
+   career     his real prime (the ages he was near his potential), what he
+              lost a year after it, and his last real season
+   Together they drive his progression: he grows toward his potential
+   until his prime starts, holds it through the prime, then declines the
+   way he really did, with a point or two of luck each season.
+
+   What front offices see:
+   ceiling    for a prospect, what his real draft slot said about him;
+              they learn a little more of the truth every season he plays
+   scout      a prospect's overall as scouts saw it at the draft: mostly
+              the average rookie at his real slot, a little of what he was
+
+   EGE.real.season(year, games)  every team that season, like
+                                 EGE.league.sample: roster, identity,
+                                 strength, expected wins, mode, record
+   EGE.real.draft(year)          that June's draft: picks and the lottery
+   EGE.real.player(id)           a real player's bio
+
+   This is a stand-in for the Simulation section, which will play the
+   games, run free agency and trades, and save each season instead.
+   The six aren't in these drafts yet.
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  var EGE = window.EGE = window.EGE || {};
+  var D = EGE.realData;
+  if (!D) { EGE.real = { available: false }; return; }
+
+  var A = EGE.attributes;
+  var X = EGE.economy;
+  var F = EGE.franchises;
+  var I = EGE.identities;
+  var M = EGE.management;
+  var L = EGE.league;
+  var T = EGE.timeline;
+
+  var START = D.start;
+  var KEYS = D.keys;
+
+  function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+  function gauss(rnd) { return Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd()); }
+
+  function unpack(s) {
+    var r = {};
+    KEYS.forEach(function (k, i) { r[k] = Number(s.substr(i * 2, 2)); });
+    return r;
+  }
+
+  function bio(id) {
+    var b = D.players[id];
+    if (!b) { return null; }
+    return { name: b[0], height: b[1], weight: b[2], college: b[3], country: b[4], draftYear: b[5], pick: b[6], firstSeason: b[7] };
+  }
+  /* hidden, with potential: how his real career went (see progress) */
+  function careerOf(id) {
+    var b = D.players[id];
+    return { primeStart: b[8], primeEnd: b[9], decline: b[10], lastAge: b[11] };
+  }
+  function heightLabel(inches) { return inches ? Math.floor(inches / 12) + '-' + (inches % 12) : 'TBD'; }
+
+  function make(row, team, year, rnd, draftRow) {
+    var b = bio(row[0]);
+    var r = unpack(row[6]);
+    var p = {
+      id: row[0], name: b.name, age: row[1], ratings: r, ovr: A.overall(r), pos: A.bestPosition(r),
+      ceiling: row[3], potential: row[4], career: careerOf(row[0]), real: true,
+      height: heightLabel(b.height), weight: b.weight ? b.weight + ' lb' : 'TBD', college: b.college, country: b.country
+    };
+    p.arch = A.archetype(r).key;
+    if (draftRow) {
+      p.yearsInLeague = 0;
+      p.realPick = row[5];
+      p.scout = row[7];
+      p.arrives = row[8] || 0;
+    } else {
+      p.yearsInLeague = row[5];
+      /* first-round picks still on their rookie deal; everyone else a deal by worth */
+      if (b.pick && b.pick <= 29 && b.draftYear && year - b.draftYear <= 3) {
+        p.contract = { aav: M.rookieScale(b.pick, b.draftYear), years: Math.max(1, 3 - (year - b.draftYear)), rookie: true };
+      } else {
+        p.contract = L.vetContract(p, year, rnd);
+      }
+      p.team = team;
+    }
+    return p;
+  }
+
+  /* strength, expected wins, mode and a record after `games` games */
+  function finish(teams, year, games, rnd) {
+    teams.forEach(function (t) { t.strength = M.strength(t.roster); });
+    var avg = teams.reduce(function (s, t) { return s + t.strength; }, 0) / teams.length;
+    teams.forEach(function (t) {
+      t.wins = M.expectedWins(t.strength, avg);
+      t.modeWhy = M.modeFor(t, { wins: t.wins });
+      t.mode = t.modeWhy.key;
+      var w = 0;
+      for (var g = 0; g < games; g += 1) { if (rnd() < t.wins / 82) { w += 1; } }
+      t.w = w;
+      t.l = games - w;
+    });
+    return teams;
+  }
+
+  /* the opening rosters of 1997-98 */
+  function opening() {
+    var rnd = EGE.rng('real-league:' + START);
+    return F.forSeason(START).map(function (f) {
+      var t = Object.assign({}, f);
+      t.identity = I.identity(t.id, START);
+      t.roster = (D.league[t.id] || []).map(function (row) { return make(row, t.id, START, rnd); });
+      return t;
+    });
+  }
+
+  /* a draft class as fresh prospects */
+  function draftClass(year) {
+    var rnd = EGE.rng('real-class:' + year);
+    return (D.drafts[year] || []).map(function (row) { return make(row, null, year, rnd, true); });
+  }
+
+  /* --- one offseason ---------------------------------------------------------------- */
+
+  /* all ratings up or down until the overall is `ovr`, or the nearest it
+     can get (near the top one point on every rating can be two overall).
+     A jump first, then steps: L.shiftTo's one point at a time is too slow
+     for a whole league. */
+  function bump(r, d) {
+    var out = {};
+    A.list.forEach(function (a) { out[a.key] = A.clamp(r[a.key] + d); });
+    return out;
+  }
+  function shiftTo(r, ovr) {
+    var best = bump(r, ovr - A.overall(r));
+    var o = A.overall(best);
+    for (var guard = 0; guard < 6 && o !== ovr; guard += 1) {
+      var next = bump(best, o < ovr ? 1 : -1);
+      var n = A.overall(next);
+      if (Math.abs(n - ovr) > Math.abs(o - ovr) || (Math.abs(n - ovr) === Math.abs(o - ovr) && n > o)) { break; }
+      best = next;
+      o = n;
+    }
+    return best;
+  }
+
+  /* a year older. His potential and his real career steer it: he grows
+     toward his potential until his real prime starts (reaching it then),
+     holds it through the prime, then loses what he really lost a year
+     after it (the usual aging curve if his real career gives no sign).
+     Luck moves each season a point or two, but never carries over far,
+     since every season aims at the same path. */
+  function progress(p, rnd) {
+    var c = p.career || {};
+    var age = p.age;
+    var next = age + 1;
+    var pot = p.potential;
+    var target;
+    if (c.primeStart && next < c.primeStart) {
+      target = p.ovr + Math.max(0, pot - p.ovr) / (c.primeStart - age);
+    } else if (!c.primeEnd || next <= c.primeEnd) {
+      /* potential is his best two seasons: a typical prime season is a point under */
+      target = c.primeEnd ? p.ovr + 0.7 * (pot - 1 - p.ovr) : M.project(Object.assign({}, p, { ceiling: pot }), 1);
+    } else {
+      var usual = Math.max(1, p.ovr - M.project(Object.assign({}, p, { ceiling: p.ovr }), 1));
+      target = p.ovr - (typeof c.decline === 'number' ? c.decline : usual);
+    }
+    target = clamp(Math.round(target + clamp(gauss(rnd), -2.5, 2.5) * (age <= 23 ? 1.2 : 0.8)), A.min, A.max);
+    p.age = next;
+    p.yearsInLeague = (p.yearsInLeague || 0) + 1;
+    if (target !== p.ovr) {
+      p.ratings = shiftTo(p.ratings, target);
+      p.ovr = A.overall(p.ratings);
+      p.pos = A.bestPosition(p.ratings);
+    }
+    /* front offices see a little more of the truth every season he plays */
+    p.ceiling = p.age <= 27 ? Math.max(p.ovr, Math.round(p.ceiling + 0.35 * (pot - p.ceiling))) : p.ovr;
+  }
+  /* he retires when he really did (the six can't talk him out of it yet);
+     players still going in 2019-20 by the usual age and level */
+  function retires(p) {
+    var c = p.career || {};
+    if (typeof c.lastAge === 'number') { return p.age > c.lastAge; }
+    return p.age >= 40 || (p.age >= 35 && p.ovr < 74) || (p.age >= 32 && p.ovr < 66);
+  }
+
+  /* from the season `year` (finished) to `year + 1`: the draft, growth and
+     aging, retirements, expiring deals, full rosters */
+  function advance(teams, year, draft, rnd) {
+    var next = year + 1;
+    var pool = [];
+    var byId = {};
+    teams.forEach(function (t) { byId[t.id] = t; });
+    /* the draft: first-rounders on the rookie scale, second-rounders on the minimum */
+    function signRookie(p, pk, year) {
+      p.contract = pk.round === 1 ? { aav: M.rookieScale(pk.pick, year), years: 3, rookie: true }
+        : { aav: X.vetMinimum(year), years: 2 };
+    }
+    draft.forEach(function (pk) {
+      var t = byId[pk.team.id];
+      var p = pk.player;
+      p.team = t.id;
+      p.drafted = { year: draft.year, pick: pk.pick, round: pk.round };
+      /* a draft-and-stash stays abroad, his rights held, until his real first season */
+      if (p.arrives && p.arrives > next) { p.contract = null; t.stash = (t.stash || []).concat([p]); return; }
+      signRookie(p, pk, next);
+      t.roster.push(p);
+    });
+    teams.forEach(function (t) {
+      /* rights held abroad: a year older; he comes over when he really did */
+      var still = [];
+      (t.stash || []).forEach(function (p) {
+        if (p.drafted.year === draft.year) { still.push(p); return; }
+        progress(p, rnd);
+        if (retires(p)) { return; }
+        if (p.arrives > next) { still.push(p); return; }
+        signRookie(p, p.drafted, next);
+        p.arrived = next;
+        p.yearsInLeague = 0;
+        t.roster.push(p);
+      });
+      t.stash = still;
+    });
+    teams.forEach(function (t) {
+      var kept = [];
+      t.roster.forEach(function (p) {
+        /* just signed (drafted this June, or come over from abroad): his whole deal ahead */
+        if ((p.drafted && p.drafted.year === draft.year) || p.arrived === next) { kept.push(p); return; }
+        progress(p, rnd);
+        if (retires(p)) { return; }
+        p.contract.years -= 1;
+        if (p.contract.years <= 0) {
+          /* expiring: he stays if the team still has a place for him */
+          var keep = p.ovr >= 72 || p.age <= 26;
+          if (keep) { p.contract = L.vetContract(p, next, rnd); } else { p.team = null; pool.push(p); return; }
+        }
+        kept.push(p);
+      });
+      t.roster = kept;
+    });
+    /* undrafted rookies join the free agents */
+    (draft.undrafted || []).forEach(function (p) { pool.push(p); });
+    /* the expansion team (Charlotte, 2004) starts from the free agents and
+       one player off each roster's bottom */
+    var nextTeams = F.forSeason(next);
+    nextTeams.forEach(function (f) {
+      if (byId[f.id]) { return; }
+      var t = Object.assign({}, f, { roster: [], mode: 'rebuilding' });
+      teams.forEach(function (o) {
+        if (o.roster.length > 13) {
+          o.roster.sort(function (a, b) { return b.ovr - a.ovr; });
+          var p = o.roster.splice(9, 1)[0];
+          p.team = t.id;
+          t.roster.push(p);
+        }
+      });
+      teams.push(t);
+      byId[t.id] = t;
+    });
+    teams.forEach(function (t) {
+      t.identity = I.identity(t.id, next);
+      var f = nextTeams.filter(function (x) { return x.id === t.id; })[0];
+      if (f) { Object.assign(t, { abbr: f.abbr, full: f.full, city: f.city, name: f.name, conf: f.conf }); }
+    });
+    /* too many: the lowest overalls go; too few: the best free agents for them */
+    teams.forEach(function (t) {
+      t.roster.sort(function (a, b) { return b.ovr - a.ovr; });
+      while (t.roster.length > 15) { var cut = t.roster.pop(); cut.team = null; pool.push(cut); }
+    });
+    pool.sort(function (a, b) { return b.ovr - a.ovr; });
+    var needy = teams.filter(function (t) { return t.roster.length < 13; });
+    while (needy.length && pool.length) {
+      needy.sort(function (a, b) { return a.roster.length - b.roster.length || a.strength - b.strength; });
+      var t2 = needy[0];
+      var p2 = null;
+      var best = -Infinity;
+      pool.slice(0, 12).forEach(function (p) {
+        var sc = M.evaluate(p, t2, 'fa', { year: next, quick: true }).score;
+        if (sc > best) { best = sc; p2 = p; }
+      });
+      pool.splice(pool.indexOf(p2), 1);
+      p2.team = t2.id;
+      p2.contract = L.vetContract(p2, next, rnd);
+      t2.roster.push(p2);
+      needy = teams.filter(function (x) { return x.roster.length < 13; });
+    }
+    return teams;
+  }
+
+  /* --- seasons ------------------------------------------------------------------------ */
+
+  var states = {};     /* year -> teams after the regular season (full records) */
+  var drafts = {};     /* draft year -> picks */
+
+  function copyPlayer(p) {
+    return Object.assign({}, p, { ratings: Object.assign({}, p.ratings), contract: p.contract ? Object.assign({}, p.contract) : null });
+  }
+  function copyTeams(teams) {
+    return teams.map(function (t) {
+      return Object.assign({}, t, { roster: t.roster.map(copyPlayer), stash: (t.stash || []).map(copyPlayer) });
+    });
+  }
+
+  /* the league at the end of season `year`, every game played */
+  function state(year) {
+    if (states[year]) { return states[year]; }
+    var teams;
+    if (year <= START) {
+      teams = opening();
+    } else {
+      var before = state(year - 1);
+      var picks = draftFor(year);
+      teams = advance(copyTeams(before), year - 1, picks, EGE.rng('real-offseason:' + year));
+    }
+    finish(teams, year, T.nba(year).games, EGE.rng('real-season:' + year));
+    states[year] = teams;
+    return teams;
+  }
+
+  /* the June draft after season `draftYear - 1`, by that season's records.
+     Front offices pick from the scouting reports (p.scout, p.ceiling),
+     never from what the prospect really turned out to be. */
+  function draftFor(draftYear) {
+    if (drafts[draftYear]) { return drafts[draftYear]; }
+    var teams = state(draftYear - 1);
+    var klass = draftClass(draftYear);
+    var seen = klass.map(function (p) { return Object.assign({}, p, { ovr: p.scout }); });
+    var res = EGE.draft.run(draftYear, teams, seen, [], EGE.rng('real-draft:' + draftYear));
+    var taken = {};
+    res.forEach(function (pk) {
+      pk.player = klass[seen.indexOf(pk.player)];
+      taken[pk.player.id] = true;
+    });
+    res.year = draftYear;
+    res.undrafted = klass.filter(function (p) { return !taken[p.id]; });
+    drafts[draftYear] = res;
+    return res;
+  }
+
+  /* the league during season `year`, after `games` games (records by
+     expected wins, like the sample league) */
+  var views = {};
+  function season(year, games) {
+    var key = year + ':' + (games || 0);
+    if (views[key]) { return views[key]; }
+    var teams = copyTeams(state(year));
+    finish(teams, year, games || 0, EGE.rng('real-season:' + year));
+    views[key] = teams;
+    return teams;
+  }
+
+  EGE.real = {
+    available: true,
+    start: START,
+    season: season,
+    draft: draftFor,
+    draftClass: draftClass,
+    player: bio,
+    net: D.net,
+    progress: progress
+  };
+}());

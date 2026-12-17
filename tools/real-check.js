@@ -1,0 +1,178 @@
+/* ==========================================================================
+   EGE in the NBA: real league checks
+     node tools/real-check.js
+
+   Checks the real league (js/real-data.js from tools/build-real.js, run
+   by js/real.js) against what really happened:
+   - famous players of 1997-98 rate where a fan expects them;
+   - team strength on paper ranks the teams like their real net rating;
+   - first-round rookies average about a 73 (Sam's ladder);
+   - the sim's drafts look like the real ones: front offices pick from
+     scouting reports, so the real top picks still go early and no
+     undrafted player goes in the top ten (no hindsight);
+   - hidden potential and the real career steer progression: Dirk grows
+     into a star, Nash peaks in his thirties, LeBron is still great at 33;
+   - players retire when they really did (Jordan after 1997-98), and
+     draft-and-stash picks stay abroad until they really came over;
+   - the league keeps the real league's shape every season to 2018-19:
+     full rosters, nobody on two teams, the same spread of overalls;
+   - the same league every time (seeded).
+   ========================================================================== */
+
+'use strict';
+
+var fs = require('fs');
+var path = require('path');
+var vm = require('vm');
+
+var FILES = ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js',
+  'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js',
+  'js/real-data.js', 'js/real.js'];
+
+function boot() {
+  var sandbox = { window: {}, Math: Math, Date: Date, JSON: JSON, Promise: Promise, console: console };
+  vm.createContext(sandbox);
+  FILES.forEach(function (f) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), sandbox, { filename: f });
+  });
+  return sandbox.window.EGE;
+}
+
+var results = [];
+function check(label, pass, detail) { results.push({ label: label, pass: !!pass, detail: detail || '' }); }
+function mean(xs) { return xs.reduce(function (s, v) { return s + v; }, 0) / xs.length; }
+function everyone(teams) { return [].concat.apply([], teams.map(function (t) { return t.roster; })); }
+function find(teams, id) { return everyone(teams).filter(function (p) { return p.id === id; })[0] || null; }
+function spearman(xs, ys) {
+  function rank(v) {
+    var o = v.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return a[0] - b[0]; });
+    var r = [];
+    o.forEach(function (p, k) { r[p[1]] = k; });
+    return r;
+  }
+  var a = rank(xs);
+  var b = rank(ys);
+  var n = xs.length;
+  var d2 = a.reduce(function (s, v, i) { return s + (v - b[i]) * (v - b[i]); }, 0);
+  return 1 - 6 * d2 / (n * (n * n - 1));
+}
+
+var t0 = Date.now();
+var E = boot();
+var R = E.real;
+var D = E.realData;
+
+check('The real data loads (29 teams in 1997-98, 22 draft classes)', R.available && Object.keys(D.league).length === 29 && Object.keys(D.drafts).length === 22,
+  Object.keys(D.league).length + ' teams, ' + Object.keys(D.drafts).length + ' classes, ' + Object.keys(D.players).length + ' players');
+
+/* --- 1997-98 ------------------------------------------------------------------------- */
+var s97 = R.season(1997, 0);
+var EXPECT = [
+  ['jordami01', 94, 98], ['malonka01', 94, 98], ['onealsh01', 93, 98], ['robinda01', 93, 98], ['paytoga01', 92, 97],
+  ['stockjo01', 90, 96], ['duncati01', 88, 95], ['garneke01', 87, 94], ['hillgr01', 90, 96], ['iversal01', 87, 94],
+  ['bryanko01', 80, 89], ['nashst01', 75, 84], ['mcgratr01', 72, 82], ['rodmade01', 76, 86], ['ewingpa01', 84, 91]
+];
+var off = [];
+var seen = EXPECT.map(function (e) {
+  var p = find(s97, e[0]);
+  if (!p || p.ovr < e[1] || p.ovr > e[2]) { off.push((p ? p.name + ' ' + p.ovr : e[0] + ' missing') + ' (want ' + e[1] + '-' + e[2] + ')'); }
+  return p ? p.name.split(' ').pop() + ' ' + p.ovr : e[0] + ' -';
+});
+check('Famous players of 1997-98 rate where a fan expects them', !off.length, off.length ? off.join('; ') : seen.join(', '));
+
+var rho = spearman(s97.map(function (t) { return t.strength; }), s97.map(function (t) { return R.net[t.id]; }));
+check('Team strength on paper ranks teams like their real 1997-98 net rating (Spearman at least 0.9)', rho >= 0.9, 'Spearman ' + rho.toFixed(3));
+
+var firsts = [];
+Object.keys(D.drafts).forEach(function (y) { D.drafts[y].forEach(function (row) { if (row[5] && row[5] <= 30) { firsts.push(row[2]); } }); });
+var avgFirst = mean(firsts);
+check('First-round rookies average about a 73 (Sam\'s ladder), 71-75', avgFirst >= 71 && avgFirst <= 75, avgFirst.toFixed(1) + ' over ' + firsts.length + ' first-rounders');
+
+/* --- drafts ---------------------------------------------------------------------------- */
+var udTop10 = [];
+var realTop10Early = 0;
+var realTop10 = 0;
+var lastDraft = 2008;
+for (var dy = 1998; dy <= lastDraft; dy += 1) {
+  var dr = R.draft(dy);
+  dr.forEach(function (pk) {
+    if (pk.pick <= 10 && !pk.player.realPick) { udTop10.push(dy + ' ' + pk.player.name + ' No. ' + pk.pick); }
+    if (pk.player.realPick && pk.player.realPick <= 10) {
+      realTop10 += 1;
+      if (pk.pick <= 15) { realTop10Early += 1; }
+    }
+  });
+}
+check('Real top-ten picks still go early: at least 80% of them in the top 15 (1998-' + lastDraft + ')', realTop10Early / realTop10 >= 0.8,
+  realTop10Early + ' of ' + realTop10);
+check('Nobody undrafted goes in a top ten (front offices draft from scouting, not hindsight)', !udTop10.length, udTop10.join(', ') || 'none');
+var d98 = R.draft(1998);
+var dirk = d98.filter(function (pk) { return pk.player.id === 'nowitdi01'; })[0];
+check('Front offices never see potential: Dirk\'s scouted ceiling at the 1998 draft sits well under his real 96',
+  dirk && dirk.player.ceiling <= 88 && dirk.player.potential >= 94,
+  dirk ? 'No. ' + dirk.pick + ' ' + dirk.team.abbr + ': scouted ' + dirk.player.scout + ', ceiling ' + dirk.player.ceiling + ', hidden potential ' + dirk.player.potential : 'not drafted');
+
+/* --- careers --------------------------------------------------------------------------- */
+function at(id, year) { var p = find(R.season(year, 0), id); return p ? p.ovr : null; }
+var careers = [
+  ['Dirk grows into a star (at least 91 by 2002-03)', at('nowitdi01', 2002), function (v) { return v >= 91; }],
+  ['Nash peaks in his thirties (at least 91 in 2005-06, age 32)', at('nashst01', 2005), function (v) { return v >= 91; }],
+  ['LeBron is still great at 33 (at least 93 in 2017-18)', at('jamesle01', 2017), function (v) { return v >= 93; }],
+  ['Kobe is a star at 21 (at least 90 in 1999-00)', at('bryanko01', 1999), function (v) { return v >= 90; }],
+  ['Iverson fades after his prime (under 88 in 2009-10)', at('iversal01', 2009), function (v) { return v === null || v < 88; }]
+];
+careers.forEach(function (c) { check(c[0], c[1] !== null && c[2](c[1]), c[1] === null ? 'not in the league' : String(c[1])); });
+
+function plays(id, year) { return !!find(R.season(year, 0), id); }
+check('Players retire when they really did: Jordan after 1997-98, Stockton after 2002-03, Malone after 2003-04',
+  !plays('jordami01', 1998) && plays('stockjo01', 2002) && !plays('stockjo01', 2003) && plays('malonka01', 2003) && !plays('malonka01', 2004),
+  'Jordan 1998-99: ' + plays('jordami01', 1998) + '; Stockton 2002-03/2003-04: ' + plays('stockjo01', 2002) + '/' + plays('stockjo01', 2003) +
+  '; Malone 2003-04/2004-05: ' + plays('malonka01', 2003) + '/' + plays('malonka01', 2004));
+
+function stashed(id, year) {
+  return R.season(year, 0).filter(function (t) { return (t.stash || []).some(function (p) { return p.id === id; }); })[0] || null;
+}
+var ak = stashed('kirilan01', 1999);
+var mg = stashed('ginobma01', 2000);
+check('Draft-and-stash picks stay abroad until they really came over (Kirilenko 2001-02, Ginobili 2002-03)',
+  ak && !plays('kirilan01', 1999) && plays('kirilan01', 2001) && mg && !plays('ginobma01', 2001) && plays('ginobma01', 2002),
+  'Kirilenko: rights with ' + (ak ? ak.abbr : 'nobody') + ' in 1999-00, plays 2001-02: ' + plays('kirilan01', 2001) +
+  '; Ginobili: rights with ' + (mg ? mg.abbr : 'nobody') + ' in 2000-01, plays 2002-03: ' + plays('ginobma01', 2002));
+
+/* --- the league's shape ---------------------------------------------------------------- */
+var bad = [];
+var shape = [];
+for (var y = 1997; y <= 2018; y += 1) {
+  var s = R.season(y, 0);
+  var all = everyone(s);
+  var ids = {};
+  var dup = 0;
+  all.forEach(function (p) { if (ids[p.id]) { dup += 1; } ids[p.id] = true; });
+  var ovrs = all.map(function (p) { return p.ovr; }).sort(function (a, b) { return b - a; });
+  var sizes = s.map(function (t) { return t.roster.length; });
+  var teams = y >= 2004 ? 30 : 29;
+  var problems = [];
+  if (s.length !== teams) { problems.push(s.length + ' teams'); }
+  if (dup) { problems.push(dup + ' on two teams'); }
+  if (Math.min.apply(null, sizes) < 13 || Math.max.apply(null, sizes) > 15) { problems.push('rosters ' + Math.min.apply(null, sizes) + '-' + Math.max.apply(null, sizes)); }
+  if (ovrs[29] < 86 || ovrs[29] > 91) { problems.push('30th best ' + ovrs[29]); }
+  if (ovrs[299] < 67 || ovrs[299] > 75) { problems.push('300th ' + ovrs[299]); }
+  if (ovrs[0] > 99) { problems.push('top ' + ovrs[0]); }
+  if (problems.length) { bad.push(y + ': ' + problems.join(', ')); }
+  if (y % 7 === 0 || y === 2018) { shape.push(y + ' best ' + ovrs[0] + ', 30th ' + ovrs[29] + ', 100th ' + ovrs[99] + ', 300th ' + ovrs[299]); }
+}
+check('Every season to 2018-19 keeps the real league\'s shape: 29/30 teams of 13-15, nobody on two teams, 30th best 86-91, 300th 67-75',
+  !bad.length, bad.length ? bad.join('; ') : shape.join('; '));
+
+var again = boot().real;
+var a = R.season(2005, 0).map(function (t) { return t.id + t.roster.map(function (p) { return p.id + p.ovr; }).join(''); }).join('|');
+var b = again.season(2005, 0).map(function (t) { return t.id + t.roster.map(function (p) { return p.id + p.ovr; }).join(''); }).join('|');
+check('The same league every time (seeded): 2005-06 identical on a second run', a === b);
+
+var failed = results.filter(function (r) { return !r.pass; });
+results.forEach(function (r) {
+  console.log((r.pass ? '  ok   ' : '  FAIL ') + r.label);
+  if (r.detail) { console.log('         ' + r.detail); }
+});
+console.log('\n' + (failed.length ? failed.length + ' off target.' : 'All on target.') + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)');
+process.exitCode = failed.length ? 1 : 0;

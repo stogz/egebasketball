@@ -133,6 +133,13 @@
     };
   }
 
+  /* the league in a season: the real one from 1997-98 on (js/real.js), the
+     made-up sample before it or if the real data isn't loaded */
+  function leagueAt(year, games) {
+    if (EGE.real && EGE.real.available && year >= EGE.real.start) { return EGE.real.season(year, games); }
+    return EGE.league.sample(year, games);
+  }
+
   /* --- careers: where each of the six is on the timeline ------------------
      Saved choices (this browser for now): the college he signed with and
      the drafts he declared for. Until a choice is made the sample fills
@@ -449,7 +456,7 @@
         return ok({ east: [], west: [], playoffLine: 8, playInLine: 0, games: 0,
           note: 'The NBA side of the sim starts with the ' + T.seasonLabel(T.nbaFirst) + ' season, when the six are in college.' });
       }
-      var league = EGE.league.sample(CFG.year, gamesPlayed(CFG.year));
+      var league = leagueAt(CFG.year, gamesPlayed(CFG.year));
       /* two teams in one city (the Lakers and Clippers): "LA Lakers" */
       function label(t) {
         var shared = league.filter(function (o) { return o.city === t.city; }).length > 1;
@@ -476,7 +483,7 @@
     listTeams: function () {
       var M = EGE.management;
       if (CFG.year < T.nbaFirst) { return ok([]); }
-      var league = EGE.league.sample(CFG.year, gamesPlayed(CFG.year));
+      var league = leagueAt(CFG.year, gamesPlayed(CFG.year));
       return ok(league.map(function (t) {
         return { id: t.id, full: t.full, city: t.city, abbr: t.abbr, conf: t.conf, w: t.w, l: t.l, mode: t.mode,
           why: t.modeWhy.text, wins: Math.round(t.wins), coreAge: t.modeWhy.coreAge, needs: M.needs(t).slice(0, 3) };
@@ -487,7 +494,7 @@
        Resolves to { team, league }: league is every team, for trade targets */
     getTeam: function (id) {
       if (CFG.year < T.nbaFirst) { return fail('The NBA side of the sim starts in ' + T.seasonLabel(T.nbaFirst) + '.'); }
-      var league = EGE.league.sample(CFG.year, gamesPlayed(CFG.year));
+      var league = leagueAt(CFG.year, gamesPlayed(CFG.year));
       var team = league.filter(function (t) { return t.id === id; })[0];
       return team ? ok({ team: team, league: league }) : fail('No team ' + id);
     },
@@ -881,6 +888,15 @@
       var state = load();
       if (CFG.date < T.nba(draftYear - 1).draft.date) { return fail('The ' + draftYear + ' draft hasn\'t happened yet.'); }
       var cs = careers(state);
+      /* the six's own spots (a placeholder draft until they join the real ones) */
+      var six = S.players.filter(function (p) { return cs[p.id].drafted && cs[p.id].drafted.year === draftYear; }).map(function (p) {
+        var d = cs[p.id].drafted;
+        return { id: p.id, name: p.first + ' ' + p.last, pick: d.pick, round: d.round, team: d.team };
+      });
+      if (EGE.real && EGE.real.available) {
+        var real = EGE.real.draft(draftYear);
+        return ok({ year: draftYear, picks: real, lottery: real.lottery, real: true, six: six });
+      }
       var entrants = [];
       S.players.forEach(function (p) {
         var c = cs[p.id];
