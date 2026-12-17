@@ -50,7 +50,8 @@
      [period, clock (tenths of a second left), side (0 home, 1 away), type, ...]
      'tip'   winner side
      'shot'  player, zone ('rim','paint','mid','three','heave'), made (1/0),
-             style, feet, assister (or -1), blocker (or -1), and-one (1/0)
+             style, feet, assister (or -1), blocker (or -1), fouled (1/0:
+             made, an and-one; missed, free throws and no shot taken)
      'ft'    player, made, n, of
      'reb'   player (-1: a team rebound), offensive (1/0)
      'tov'   player, kind ('bad pass','lost ball','travel','offensive foul',
@@ -601,6 +602,8 @@
           ast = mates[pick(mates.map(function (k) { return off.pr[k].ast; }))];
           off.box[ast].ast += 1;
         }
+      } else if (fouled) {
+        /* fouled on the way up: no block */
       } else if (zone !== 'three' && zone !== 'heave') {
         var pBlk = du.blk * (zone === 'rim' ? 1.55 : (zone === 'paint' ? 1.3 : 0.4)) * TUNE.blockOfMiss / Math.max(0.15, 1 - p);
         if (rnd() < clamp(pBlk, 0, 0.6)) {
@@ -618,8 +621,8 @@
         b.fga += 1;
         if (threeTry) { b.tpa += 1; }
       }
+      ev(off.s, 'shot', i, zone, made ? 1 : 0, style(pr, zone, kind, me, ast, rnd), feet(zone, rnd), ast, blk, fouled ? 1 : 0);
       if (fouled) { foulOn(def, 'shooting'); }
-      ev(off.s, 'shot', i, zone, made ? 1 : 0, style(pr, zone, kind, me, ast, rnd), feet(zone, rnd), ast, blk, fouled && made ? 1 : 0);
       if (made) {
         b.fgm += 1;
         var n = threeTry ? 3 : 2;
@@ -843,6 +846,7 @@
           (a !== -1 ? ' (' + who(side, a) + ' assists)' : '') + (evt[11] ? ' and draws the foul!' : '.');
       }
       if (b !== -1) { return who(1 - side, b) + ' blocks ' + shooter + '\'s ' + styleName + '!'; }
+      if (evt[11]) { return shooter + ' is fouled on the ' + what + '.'; }
       return shooter + ' misses the ' + what + '.';
     }
     return '';
