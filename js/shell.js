@@ -183,7 +183,7 @@
   function footerHtml(season) {
     return '<a class="btn-95 taskbar__start" href="#home">Start</a>' +
       '<span class="taskbar__task">EGE_NBA.EXE</span>' +
-      '<span class="taskbar__links"><a href="#timeline">Timeline</a><a href="#teams/standings">League</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' +
+      '<span class="taskbar__links"><a href="#timeline">Timeline</a><a href="#teams/standings">League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a><a href="#sim" title="Play the season two weeks at a time (admins)">Sim</a>' +
       (EGE.config.demo ? '<a href="#" data-reset title="Clears purchases, boosters and cards saved in this browser">Reset sample data</a>' : '') +
       '</span><a class="taskbar__tray" href="#timeline" title="' + ui.esc((EGE.config.demo ? 'Preview: ' + season.preview + '. ' : '') + 'See the timeline') + '">' +
         ui.esc(season.dateLabel.toUpperCase() + ' · ' + (season.inSeason ? 'WK ' + season.week : season.phase)) + '</a>';

@@ -27,6 +27,8 @@
                                  strength, expected wins, mode, record
    EGE.real.draft(year)          that June's draft: picks and the lottery
    EGE.real.player(id)           a real player's bio
+   EGE.real.setRecords(year, r)  a season the sim played: its real records
+                                 (the lottery and later seasons follow them)
 
    This is a stand-in for the Simulation section, which will play the
    games, run free agency and trades, and save each season instead.
@@ -111,8 +113,22 @@
       for (var g = 0; g < games; g += 1) { if (rnd() < t.wins / 82) { w += 1; } }
       t.w = w;
       t.l = games - w;
+      /* a season the sim has played to the end: its real records */
+      var rec = RECORDS[year] && RECORDS[year][t.id];
+      if (rec && games >= T.nba(year).games) { t.w = rec[0]; t.l = rec[1]; }
     });
     return teams;
+  }
+
+  /* records from seasons the sim played (EGE.season), by year:
+     { lal: [61, 21], ... }. Later seasons and drafts are worked out again. */
+  var RECORDS = {};
+  function setRecords(year, records) {
+    if (JSON.stringify(RECORDS[year] || null) === JSON.stringify(records || null)) { return; }
+    if (records) { RECORDS[year] = records; } else { delete RECORDS[year]; }
+    Object.keys(states).forEach(function (y) { if (Number(y) >= year) { delete states[y]; } });
+    Object.keys(drafts).forEach(function (y) { if (Number(y) > year) { delete drafts[y]; } });
+    views = {};
   }
 
   /* the opening rosters of 1997-98 */
@@ -369,6 +385,7 @@
     draftClass: draftClass,
     player: bio,
     net: D.net,
-    progress: progress
+    progress: progress,
+    setRecords: setRecords
   };
 }());

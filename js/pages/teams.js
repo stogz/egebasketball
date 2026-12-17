@@ -107,7 +107,9 @@
         document.getElementById('west').innerHTML = '<p class="note-95" style="margin:8px"><a href="#timeline">See the timeline ▸</a></p>';
         return;
       }
-      document.getElementById('as-of').textContent = st.games === 0 ? 'BEFORE OPENING NIGHT' : (st.games >= st.of ? 'FINAL' : 'AFTER ' + st.games + ' OF ' + st.of + ' GAMES');
+      document.getElementById('as-of').innerHTML = (st.sim ? '<a href="#scores">SCORES ▸</a> ' : '') +
+        (st.games === 0 ? 'BEFORE OPENING NIGHT' : (st.games >= st.of ? 'FINAL' : 'AFTER ' + st.games + ' OF ' + st.of + ' GAMES')) +
+        (st.sim ? '' : ' · ESTIMATED');
       document.getElementById('east').innerHTML = table(st.east, st);
       document.getElementById('west').innerHTML = table(st.west, st);
     });

@@ -232,6 +232,135 @@
   </div>
 </template>
 
+<template id="view-scores">
+  <div class="stack" id="scores">
+    <div class="section-head"><h1 class="section-title"><span class="br">[</span> SCORES <span class="br">]</span></h1><a href="#teams/standings">STANDINGS ▸</a></div>
+    <section class="window" aria-labelledby="sc-title">
+      <div class="titlebar" id="sc-title">SCORES.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="toolbar-95">
+        <label>Two weeks <select class="field-95" id="sc-batch"></select></label>
+        <span class="ml-auto" id="sc-count" aria-live="polite"></span>
+      </div>
+      <p class="note-95" id="sc-note">Every game the sim has published, two weeks at a time. Click a score for its box score and play-by-play.</p>
+      <div id="sc-champ"></div>
+      <div id="sc-days"></div>
+    </section>
+    <section class="window" id="sc-bracket-win" aria-labelledby="br-title" hidden>
+      <div class="titlebar" id="br-title">PLAYOFFS.DAT</div>
+      <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact" id="sc-bracket"></table></div>
+    </section>
+  </div>
+</template>
+
+<template id="view-game">
+  <div class="stack" id="game">
+    <section class="window" aria-labelledby="gm-title">
+      <div class="titlebar" id="gm-title">BOXSCORE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="addressbar"><a href="#scores" id="gm-back">◀ Scores</a><span class="addressbar__path" id="gm-path">C:\EGE\GAMES\</span></div>
+      <div class="dialog__body">
+        <div class="scoreboard" id="gm-board"></div>
+        <div class="well table-wrap" id="gm-periods"></div>
+        <p class="soft-95" style="margin:0" id="gm-note"></p>
+      </div>
+    </section>
+    <div class="grid-2" id="gm-boxes"></div>
+    <section class="window" aria-labelledby="pbp-title" id="gm-pbp-win">
+      <div class="titlebar" id="pbp-title">PLAY_BY_PLAY.TXT</div>
+      <div class="tabs-95" role="tablist" id="gm-tabs"></div>
+      <div class="well" style="margin:0 8px 8px"><ol class="pbp" id="gm-pbp"></ol></div>
+    </section>
+  </div>
+</template>
+
+<template id="view-live">
+  <div class="stack" id="live">
+    <section class="window" aria-labelledby="lv-title">
+      <div class="titlebar" id="lv-title">LIVE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="addressbar"><a href="#scores">◀ Scores</a><span class="addressbar__path" id="lv-path">C:\EGE\LIVE\</span></div>
+      <div class="dialog__body">
+        <div class="scoreboard scoreboard--live" id="lv-board"></div>
+        <div class="live-bar" aria-hidden="true"><span id="lv-bar"></span></div>
+        <div class="toolbar-95" style="padding:0" id="lv-tools"></div>
+        <p class="soft-95" style="margin:0" id="lv-note"></p>
+      </div>
+    </section>
+    <div class="grid-2">
+      <section class="window" aria-labelledby="lvf-title">
+        <div class="titlebar" id="lvf-title">FEED.TXT</div>
+        <div class="well" style="margin-top:3px"><ol class="pbp pbp--live" id="lv-feed" aria-live="polite"></ol></div>
+      </section>
+      <section class="window" aria-labelledby="lvl-title">
+        <div class="titlebar" id="lvl-title">LEADERS.DAT</div>
+        <div class="well table-wrap" style="margin-top:3px" id="lv-leaders"></div>
+      </section>
+    </div>
+  </div>
+</template>
+
+<template id="view-sim">
+  <div class="stack" id="sim">
+    <section class="window" aria-labelledby="sim-title">
+      <div class="titlebar" id="sim-title">SIM_ADMIN.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="dialog__body">
+        <p style="margin:0">Play the next two weeks, look them over, play any game (or all of them) again, then publish. Nobody else sees a game until it's published. Every game is played possession by possession from the real rosters; the six join once they're on NBA rosters.</p>
+        <div class="facts" id="sim-facts"></div>
+        <div class="row" style="flex-wrap:wrap;gap:8px" id="sim-actions">
+          <button class="btn-95 btn-95--default" type="button" data-act="next">Play the next two weeks</button>
+          <button class="btn-95" type="button" data-act="reroll">Play them all again</button>
+          <button class="btn-95" type="button" data-act="publish">Publish</button>
+          <button class="btn-95" type="button" data-act="discard">Throw away</button>
+          <button class="btn-95 ml-auto" type="button" data-act="reset">Start the season over</button>
+        </div>
+        <p class="soft-95" style="margin:0" id="sim-msg" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="window" aria-labelledby="sb-title">
+      <div class="titlebar" id="sb-title">SEASON.DAT</div>
+      <div class="batch-strip" id="sim-batches"></div>
+    </section>
+
+    <section class="window" id="sim-preview-win" aria-labelledby="pvw-title" hidden>
+      <div class="titlebar" id="pvw-title">WAITING_ON_YOU.TXT</div>
+      <p class="note-95" style="margin:8px" id="sim-pv-note"></p>
+      <div class="well table-wrap"><table class="table-95 table-95--compact" id="sim-games"></table></div>
+      <div class="grid-2" style="margin-top:8px">
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="sim-top"></table></div>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="sim-six"></table></div>
+      </div>
+    </section>
+
+    <section class="window" id="sim-post-win" aria-labelledby="post-title" hidden>
+      <div class="titlebar" id="post-title">DISCORD_POST.TXT</div>
+      <p class="note-95" style="margin:8px">What the bot posts when you publish, split under Discord's 2,000 characters a message. LIVES are listed as coming, never their scores. Until the bot is set up for this site, copy it in yourself.</p>
+      <div id="sim-post"></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="window" aria-labelledby="bt-title">
+        <div class="titlebar" id="bt-title">BOOSTER_TEST.EXE</div>
+        <p class="note-95" style="margin:8px">Boosters work like EGE Football's: the game is played again until the boosted player has the night his booster asks for, which happens about 80% of the time. The six aren't on NBA rosters yet, so try it on anyone here: pick a game in the next two weeks.</p>
+        <div class="toolbar-95">
+          <label>Game <select class="field-95" id="bt-game"></select></label>
+          <label>Player <select class="field-95" id="bt-player"></select></label>
+          <label>Booster <select class="field-95" id="bt-kind"><option value="holo">Holo 2.5x</option><option value="gold">Gold 2.0x</option><option value="silver">Silver 1.5x</option></select></label>
+          <button class="btn-95" type="button" id="bt-place">Place</button>
+        </div>
+        <ul class="plain" style="margin:0 8px 8px" id="bt-list"></ul>
+      </section>
+      <section class="window" aria-labelledby="lt-title">
+        <div class="titlebar" id="lt-title">LIVES.EXE</div>
+        <p class="note-95" style="margin:8px">As soon as a season's schedule is out, each of the six gets five games to premiere LIVE: one in each fifth of his team's season, the biggest game in it. A published LIVE keeps its score to itself until you start it; then everyone watches it in real time (a quarter in about six minutes, two minutes at halftime). To try it now, make any game in the next two weeks a LIVE, publish, and start it from its page.</p>
+        <div class="toolbar-95">
+          <label>Game <select class="field-95" id="lt-game"></select></label>
+          <button class="btn-95" type="button" id="lt-make">Make it a LIVE</button>
+        </div>
+        <ul class="plain" style="margin:0 8px 8px" id="lt-list"></ul>
+      </section>
+    </div>
+  </div>
+</template>
+
 <template id="view-player">
   <div class="stack" id="player">
     <section class="window" aria-labelledby="pc-title">
@@ -652,8 +781,12 @@
 <script src="js/draft.js?v=dev"></script>
 <script src="js/real-data.js?v=dev"></script>
 <script src="js/real.js?v=dev"></script>
+<script src="js/sim-model.js?v=dev"></script>
+<script src="js/game.js?v=dev"></script>
+<script src="js/season.js?v=dev"></script>
 <script src="js/sample-data.js?v=dev"></script>
 <script src="js/data.js?v=dev"></script>
+<script src="js/sim-data.js?v=dev"></script>
 <script src="js/auth.js?v=dev"></script>
 <script src="js/shell.js?v=dev"></script>
 <script src="js/pages/home.js?v=dev"></script>
@@ -666,6 +799,10 @@
 <script src="js/pages/login.js?v=dev"></script>
 <script src="js/pages/ratings.js?v=dev"></script>
 <script src="js/pages/timeline.js?v=dev"></script>
+<script src="js/pages/scores.js?v=dev"></script>
+<script src="js/pages/game.js?v=dev"></script>
+<script src="js/pages/live.js?v=dev"></script>
+<script src="js/pages/sim.js?v=dev"></script>
 <script src="js/router.js?v=dev"></script>
 </body>
 </html>
