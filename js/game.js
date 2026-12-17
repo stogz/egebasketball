@@ -164,6 +164,22 @@
     });
   }
 
+  /* a hot streak (js/streaks.js) rides on top of the level's ratings: a
+     player's streak { rating: plus } is added after the high-school shift
+     and past its cap, so a streak on a skill that's already near the top
+     still shows. A team with no streak is passed through untouched. */
+  function heat(t) {
+    if (!t.roster.some(function (p) { return p.streak; })) { return t; }
+    return Object.assign({}, t, {
+      roster: t.roster.map(function (p) {
+        if (!p.streak) { return p; }
+        var r = Object.assign({}, p.ratings);
+        Object.keys(p.streak).forEach(function (k) { if (r[k] != null) { r[k] += p.streak[k]; } });
+        return Object.assign({}, p, { ratings: r });
+      })
+    });
+  }
+
   /* --- the era ------------------------------------------------------------- */
   function era(year) {
     var y = clamp(year || 1999, 1997, 2018);
@@ -314,6 +330,8 @@
     var rnd = EGE.rng('game:' + VERSION + ':' + (L.shift ? L.key + ':' : '') + (opts.seed || home.id + away.id + year));
     var log = opts.log ? [] : null;
     if (L.shift) { home = lift(home, L.shift); away = lift(away, L.shift); }
+    home = heat(home);
+    away = heat(away);
 
     var sides = [home, away].map(function (t, s) {
       var order = rotation(t.roster);

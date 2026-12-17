@@ -24,6 +24,7 @@
   var S = EGE.sample;
   var T = EGE.timeline;
   var SCH = EGE.schools;
+  var ST = EGE.streaks;
   var CFG = EGE.config;
 
   /* v2: XP and cash replaced credits and diamonds, so v1 saves are ignored */
@@ -101,7 +102,54 @@
         cards: [{ player: id, tier: 'basic', serial: 1 }, { player: 'stewart', tier: 'silver', serial: 2 }]
       };
     }
-    return state.users[id];
+    var u = state.users[id];
+    /* hot streaks (saves from before them get the sample set) */
+    if (!u.streaks) { u.streaks = sampleStreaks(id); }
+    if (!u.lit) { u.lit = []; }
+    return u;
+  }
+
+  /* --- hot streaks (js/streaks.js) ------------------------------------------------
+     Yours (u.streaks, not lit yet) and the ones you've lit (u.lit: skill,
+     tier, the season and level, the game it starts with and how many it
+     lasts). Until the training camps hand them out (the next part), each
+     of the six starts with a SAMPLE set: one of each tier, in skills his
+     position uses. Neon: hot_streaks (id, player_id, skill, tier, source,
+     lit_at, season, level, from_game, games), lit through an RPC that
+     checks the rules on the server. */
+  function sampleStreaks(id) {
+    var p = find(id);
+    if (!p) { return []; }
+    var rnd = seed('streaks:' + id);
+    var used = {};
+    return ST.order.map(function (tier, i) {
+      var skill = ST.drawSkill(rnd, p.lean);
+      for (var k = 0; used[skill] && k < 20; k += 1) { skill = ST.drawSkill(rnd, p.lean); }
+      used[skill] = true;
+      return { id: 'sample-' + (i + 1), skill: skill, tier: tier, source: 'Sample' };
+    });
+  }
+  function litFor(state, id) { return ((state.users[id] || {}).lit) || []; }
+
+  /* his next game in high school: { year, n }, or null once it's over.
+     The summer after the junior year, that's the senior opener. */
+  function nextHsGame(p, state) {
+    var c = careers(state)[p.id];
+    if (c.level !== 'hs') { return null; }
+    var n = hsPlayed(CFG.year) + 1;
+    if (n <= HS_GAMES) { return { year: CFG.year, n: n }; }
+    return CFG.year + 1 <= T.classOf - 1 ? { year: CFG.year + 1, n: 1 } : null;
+  }
+  /* what a lit streak is doing at the site's date */
+  function litStatus(l, next) {
+    var end = l.from + l.games;
+    var out = Object.assign({}, l, { label: ST.label(l), text: ST.text(l), season: T.seasonLabel(l.year) });
+    if (!next || next.year > l.year || (next.year === l.year && next.n >= end)) {
+      var played = Math.max(0, Math.min(l.games, HS_GAMES - l.from + 1));
+      return Object.assign(out, { status: 'done', left: 0, played: played, lost: l.games - played });
+    }
+    if (next.year < l.year || next.n < l.from) { return Object.assign(out, { status: 'ahead', left: l.games }); }
+    return Object.assign(out, { status: 'burning', left: Math.min(end, HS_GAMES + 1) - next.n, cut: end > HS_GAMES + 1 });
   }
 
   function ratingsFor(p, state, year) {
@@ -129,7 +177,7 @@
       injury: CFG.preview === 'rookie' ? p.injury || '' : '',
       bestPos: A.bestPosition(r), archetype: A.archetype(r).label,
       age: CFG.year - p.born, yearsInLeague: st.level === 'nba' ? st.seasonsInNba - 1 : 0, phase: c.level, stage: st.label,
-      stats: statsAt(p, c.level)
+      stats: statsAt(p, c.level, state)
     };
   }
 
@@ -193,8 +241,43 @@
       })
     };
     store[key] = out;
-    try { window.localStorage.setItem(HS_KEY, JSON.stringify(store)); } catch (e) { /* this visit only */ }
+    hsSave();
     return out;
+  }
+  function hsSave() {
+    try { window.localStorage.setItem(HS_KEY, JSON.stringify(hsStore())); } catch (e) { /* this visit only */ }
+  }
+  /* his season with his hot streaks: every game a streak covers is played
+     again (same opponent, same seed) with the boosted ratings; the rest
+     stay as they were. Replays are kept with the season. */
+  function hsSeasonFor(p, year, state) {
+    var base = hsSeason(p, year);
+    var lit = litFor(state, p.id).filter(function (l) { return l.year === year && l.level === 'hs'; });
+    if (!lit.length) { return base; }
+    var store = hsStore();
+    var baseKey = p.id + ':' + year + ':' + EGE.game.VERSION + ':' + SAMPLE_PROGRAM;
+    var team = null;
+    var fresh = false;
+    var games = base.games.map(function (g) {
+      var on = ST.burningAt(lit, year, 'hs', g.n);
+      if (!on.length) { return g; }
+      var b = ST.boosts(on);
+      var key = baseKey + '|g' + g.n + '|' + Object.keys(b).sort().map(function (k) { return k + b[k]; }).join(',');
+      if (!store[key]) {
+        if (!team) {
+          var r = baseRatings(p, baseAt(p, year));
+          var me = { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean };
+          team = { me: me, us: EGE.hs.team(SAMPLE_PROGRAM, 'six:' + p.id + ':' + year, { with: [me], name: SCH.highSchoolOf(p.id).short }) };
+        }
+        var res = EGE.hs.playGame(EGE.hs.withStreak(team.us, p.id, b), 'six:' + p.id + ':' + year, g.n - 1, null, { year: year });
+        var line = res.lines.filter(function (x) { return x.id === p.id; })[0];
+        store[key] = { n: g.n, home: res.home, us: res.us, them: res.them, won: res.won, opp: Math.round(res.opp * 10) / 10, box: slimBox(line) };
+        fresh = true;
+      }
+      return Object.assign({}, store[key], { streaks: on.map(function (l) { return { skill: l.skill, tier: l.tier }; }) });
+    });
+    if (fresh) { hsSave(); }
+    return Object.assign({}, base, { games: games });
   }
   /* games of a high-school season played by the site's date (one a week, as the game log shows them) */
   function hsPlayed(year) {
@@ -213,7 +296,7 @@
     var senior = T.classOf - 1;
     if (CFG.year < junior) { return null; }
     var eye = function (year) { return year < CFG.year ? A.overall(baseRatings(p, baseAt(p, year))) : A.overall(ratingsFor(p, state, year)); };
-    var js = hsSeason(p, junior);
+    var js = hsSeasonFor(p, junior, state);
     var jn = hsPlayed(junior);
     var lines = js.games.slice(0, jn).map(function (g) { return repLine(js, g); });
     var b = EGE.hs.rep.base(lines, SAMPLE_PROGRAM, eye(junior));
@@ -221,11 +304,11 @@
     var history = [{ year: junior, n: jn, rep: rep, label: jn < HS_GAMES ? 'Junior year so far' : 'Junior year' }];
     var sn = hsPlayed(senior);
     if (sn > 0) {
-      var ss = hsSeason(p, senior);
+      var ss = hsSeasonFor(p, senior, state);
       var ovr = eye(senior);
       ss.games.slice(0, sn).forEach(function (g) {
         rep = EGE.hs.rep.afterGame(rep, repLine(ss, g), SAMPLE_PROGRAM, ovr);
-        history.push({ year: senior, n: g.n, rep: rep, won: g.won, score: g.us + '–' + g.them, pts: g.box.pts, opp: g.opp });
+        history.push({ year: senior, n: g.n, rep: rep, won: g.won, score: g.us + '–' + g.them, pts: g.box.pts, opp: g.opp, streaks: g.streaks || null });
       });
     }
     var jl = lines.filter(function (l) { return l.box.sec > 0; });
@@ -280,7 +363,7 @@
   /* every one of the six at the site's date: stage, team, draft */
   var careerCache = { key: null, value: null };
   function careers(state) {
-    var key = JSON.stringify(Object.keys(state.users).map(function (id) { return [id, savedCareer(state, id), (state.users[id] || {}).bumps]; })) + CFG.preview;
+    var key = JSON.stringify(Object.keys(state.users).map(function (id) { return [id, savedCareer(state, id), (state.users[id] || {}).bumps, (state.users[id] || {}).lit]; })) + CFG.preview;
     if (careerCache.key === key) { return careerCache.value; }
     var now = CFG.date;
     var signingOver = now > T.college(T.classOf - 1).lateSigningEnd;
@@ -348,8 +431,8 @@
 
   /* sample season averages by level (the sample stats are NBA numbers) */
   var LEVEL_STATS = { college: { min: 29, pts: 1.05, reb: 1.05, ast: 1, gp: 0.7 } };
-  function statsAt(p, level) {
-    if (level === 'hs') { return hsStats(p); }
+  function statsAt(p, level, state) {
+    if (level === 'hs') { return hsStats(p, state); }
     var m = LEVEL_STATS[level];
     if (!m) { return p.stats; }
     var s = Object.assign({}, p.stats);
@@ -363,11 +446,11 @@
 
   /* high school: his sample season's averages so far (before the season
      opens, last season's) */
-  function hsStats(p) {
+  function hsStats(p, state) {
     var year = CFG.year;
     var n = hsPlayed(year);
     if (!n && year > T.classOf - 2) { year -= 1; n = HS_GAMES; }
-    var games = hsSeason(p, year).games.slice(0, n).filter(function (g) { return g.box.sec > 0; });
+    var games = hsSeasonFor(p, year, state).games.slice(0, n).filter(function (g) { return g.box.sec > 0; });
     var sum = function (k) { return games.reduce(function (s, g) { return s + g.box[k]; }, 0); };
     var per = function (k) { return games.length ? Math.round(sum(k) / games.length * 10) / 10 : 0; };
     var pct = function (m, a) { return sum(a) ? Math.round(sum(m) / sum(a) * 1000) / 10 : 0; };
@@ -524,6 +607,11 @@
       }
       /* Neon: sponsor_deals?player_id=eq.<id>&active=is.true */
       out.deals = ((state.users[id] || {}).deals || []).slice();
+      /* Neon: hot_streaks?player_id=eq.<id>&lit_at=not.is.null (anyone can
+         see a streak that's burning: it's on the schedule) */
+      var next = nextHsGame(p, state);
+      var burning = litFor(state, id).map(function (l) { return litStatus(l, next); }).filter(function (l) { return l.status === 'burning'; });
+      out.streaks = { burning: burning, boosts: next ? ST.boosts(ST.burningAt(litFor(state, id), next.year, 'hs', next.n)) : {} };
       return ok(out);
     },
 
@@ -533,7 +621,7 @@
       var rnd = seed('games:' + p.id + ':' + CFG.year);
       var placed = placedFor(p.id, state);
       var now = weekFor(level);
-      var stats = statsAt(p, level);
+      var stats = statsAt(p, level, state);
       p = Object.assign({}, p, { stats: stats });
       /* final scores by level: high school in the 50s and 60s, college 70s, the NBA of 1999 in the 90s */
       var base = level === 'hs' ? 50 : (level === 'college' ? 64 : 88);
@@ -541,11 +629,11 @@
       var ovr = baseAt(p, CFG.year);
       /* high school: his sample season, played by the engine (js/highschool.js) */
       if (level === 'hs') {
-        var hsYear = hsSeason(p, CFG.year);
+        var hsYear = hsSeasonFor(p, CFG.year, state);
         var names = opponentsFor(p, c);
         var hsDone = hsPlayed(CFG.year);
         return hsYear.games.map(function (hg, i) {
-          var g = { week: i + 1, opp: names[i % names.length], home: hg.home, played: i < hsDone, booster: placed[i + 1] || '' };
+          var g = { week: i + 1, opp: names[i % names.length], home: hg.home, played: i < hsDone, booster: placed[i + 1] || '', streaks: hg.streaks || null };
           if (g.played) {
             var min = hg.box.sec / 60;
             g.result = hg.won ? 'W' : 'L';
@@ -720,7 +808,7 @@
       var state = load();
       var u = user(state, userId);
       save(state);
-      return ok({ boosters: Object.assign({}, u.boosters), log: u.log.slice(), training: u.training,
+      return ok({ boosters: Object.assign({}, u.boosters), streaks: u.streaks.slice(), log: u.log.slice(), training: u.training,
         trainingPrice: X.trainingCost(u.training) });
     },
 
@@ -743,6 +831,66 @@
       save(state);
       var after = ratingsFor(p, state);
       return ok({ cost: cost, rating: after[key], ovrBefore: ovrBefore, ovr: A.overall(after), xp: u.xp });
+    },
+
+    /* Neon: GET /hot_streaks?player_id=eq.<me>
+       Your hot streaks: the ones you have, the ones you've lit, and
+       whether you can light one now (and if not, why). */
+    getStreaks: function (userId) {
+      var p = find(userId);
+      if (!p) { return fail('No player with id ' + userId); }
+      var state = load();
+      var u = user(state, userId);
+      save(state);
+      var next = nextHsGame(p, state);
+      var lit = u.lit.map(function (l) { return litStatus(l, next); });
+      var burning = lit.filter(function (l) { return l.status === 'burning'; });
+      var level = careers(state)[userId].level;
+      var why = '';
+      if (level !== 'hs') {
+        why = 'Streaks count in high-school games for now. College and NBA games will use them once the six play in the sim.';
+      } else if (!next) {
+        why = 'High school is over. Save them for college.';
+      } else if (burning.length >= ST.MAX_LIT) {
+        why = 'Two streaks are already burning. Light another when one cools off.';
+      }
+      var left = next ? HS_GAMES - next.n + 1 : 0;
+      return ok({
+        owned: u.streaks.map(function (s) {
+          var same = burning.filter(function (l) { return l.skill === s.skill; })[0];
+          return Object.assign({}, s, { label: ST.label(s), text: ST.text(s),
+            blocked: same ? 'Your ' + ST.skill[s.skill].label.toLowerCase() + ' streak is still burning.' : '',
+            short: next && ST.tiers[s.tier].games > left ? left : 0 });
+        }),
+        lit: lit.slice().reverse(), burning: burning, max: ST.MAX_LIT, level: level,
+        next: next ? { year: next.year, n: next.n, season: T.seasonLabel(next.year), left: left } : null,
+        canLight: !why, why: why
+      });
+    },
+
+    /* Neon: POST /rpc/light_streak { streak_id } -> the rules are checked
+       in Postgres: high school only for now, a next game to start on, two
+       burning at most, never two of the same skill */
+    lightStreak: function (userId, streakId) {
+      var p = find(userId);
+      if (!p) { return fail('No player with id ' + userId); }
+      var state = load();
+      var u = user(state, userId);
+      var s = u.streaks.filter(function (x) { return x.id === streakId; })[0];
+      if (!s) { return fail('You don\'t have that streak.'); }
+      if (careers(state)[userId].level !== 'hs') { return fail('Streaks count in high-school games for now.'); }
+      var next = nextHsGame(p, state);
+      if (!next) { return fail('High school is over. Save it for college.'); }
+      var burning = u.lit.map(function (l) { return litStatus(l, next); }).filter(function (l) { return l.status === 'burning'; });
+      if (burning.length >= ST.MAX_LIT) { return fail('Two streaks are already burning. Light another when one cools off.'); }
+      if (burning.some(function (l) { return l.skill === s.skill; })) { return fail('Your ' + ST.skill[s.skill].label.toLowerCase() + ' streak is still burning.'); }
+      var t = ST.tiers[s.tier];
+      var l = { id: s.id, skill: s.skill, tier: s.tier, source: s.source, year: next.year, level: 'hs', from: next.n, games: t.games, lit: T.iso(CFG.date) };
+      u.streaks = u.streaks.filter(function (x) { return x.id !== streakId; });
+      u.lit.push(l);
+      log(u, 'streak', ST.label(s), '+' + t.plus + ' for ' + t.games + ' games, from game ' + next.n, 'good');
+      save(state);
+      return ok(litStatus(l, next));
     },
 
     /* Neon: POST /rpc/buy_booster { kind } -> boosters are the one thing

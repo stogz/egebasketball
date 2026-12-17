@@ -189,6 +189,11 @@
         return '<span class="stack" style="align-items:center;gap:6px"><span class="sticker sticker--md sticker--' + k + '">' +
           data.boosters[k].mult + '</span><span class="count-chip">× ' + (inv.boosters[k] || 0) + '</span></span>';
       }).join('');
+      var tiers = EGE.streaks.order;
+      $('inv-streaks').innerHTML = tiers.map(function (t) {
+        var n = (inv.streaks || []).filter(function (s) { return s.tier === t; }).length;
+        return '<span class="stack" style="align-items:center;gap:6px">' + ui.flame(t, 36) + '<span class="count-chip">' + EGE.streaks.tiers[t].label.toUpperCase() + ' × ' + n + '</span></span>';
+      }).join('');
       $('inv-log').innerHTML = inv.log.length ? inv.log.map(function (l) {
         return '<div class="inventory__row"><span class="inventory__tag inventory__tag--' + l.tag + '">' + l.tag.toUpperCase() + '</span>' +
           '<span class="inventory__label">' + ui.esc(l.label) + '</span>' +

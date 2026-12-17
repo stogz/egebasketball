@@ -974,3 +974,32 @@ a.taskbar__tray:hover { text-decoration: underline; }
 .rep-box { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .rep-box .rep-num { text-shadow: 3px 3px 0 #5a2a00; }
 .rep-parts { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+
+/* --- hot streaks (js/streaks.js): hot, flaming, blazing (blue fire) ------------ */
+.flame { display: inline-flex; vertical-align: middle; line-height: 0; }
+.flame--hot { color: #ff8a1f; }
+.flame--flaming { color: #ff3b1f; filter: drop-shadow(0 0 2px #ffd23a); }
+.flame--blazing { color: #2fb8ff; filter: drop-shadow(0 0 3px #7fdcff); animation: flame-flicker .5s steps(2) infinite; }
+@keyframes flame-flicker { 50% { transform: translateY(-1px) scaleY(1.1); filter: drop-shadow(0 0 5px #a8e8ff); } }
+.streak-line { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #ffffff; box-shadow: var(--sunken); color: #000000; }
+.streak-line--hot { background: linear-gradient(90deg, #ffe7cc, #ffffff 45%); }
+.streak-line--flaming { background: linear-gradient(90deg, #ffd6c8, #ffffff 45%); }
+.streak-line--blazing { background: linear-gradient(90deg, #d2f0ff, #ffffff 45%); }
+.streak-line__text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.streak-line__text span { font-size: 14px; color: #444444; }
+.streak-line__left { font-family: var(--font-pixel); font-size: 11px; letter-spacing: 1px; text-align: right; }
+.panel .streak-line { background: #070b18; color: var(--ink); box-shadow: none; border: 1px solid var(--panel-line); padding: 6px 8px; }
+.panel .streak-line__text span { color: var(--ink-dim); }
+.streak-list { display: flex; flex-direction: column; gap: 6px; }
+.streak-card { gap: 6px; }
+.streak-card--hot { border-top: 4px solid #ff8a1f; }
+.streak-card--flaming { border-top: 4px solid #ff3b1f; }
+.streak-card--blazing { border-top: 4px solid #2fb8ff; }
+.streak-card__head { display: flex; align-items: center; gap: 8px; }
+.streak-card__tier { font-family: var(--font-pixel); font-size: 11px; letter-spacing: 1px; }
+.streak-card .soft-95 b { color: #8a2a00; }
+.streak-cell { display: inline-flex; gap: 2px; }
+.rating-boost { display: inline-flex; align-items: center; gap: 2px; }
+.inventory__tag--streak { background: #b03a00; }
+@media (prefers-reduced-motion: reduce) { .flame--blazing { animation: none; } }
+.flame .icon, .panel__head .flame .icon, .titlebar .flame .icon { color: inherit; }

@@ -24,12 +24,12 @@ reloading the site, and back/forward work.
 | `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
 | `#teams` | Where the six play, full East/West standings, every front office's mode (`#teams/modes`) and identity |
 | `#team/lal` | One team through its front office's eyes: mode and why, roster needs by archetype, its draft/trade/FA weights, identity, trade targets, roster |
-| `#stogsdill` | A player's card (any player's id): ratings, career (the road, recruiting and signing a college, declaring for the draft, draft stock), game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own, pros only), booster schedule on your own |
+| `#stogsdill` | A player's card (any player's id): ratings, career (the road, recruiting and signing a college, declaring for the draft, draft stock), game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own, pros only), hot streaks (lighting them on your own), booster schedule on your own |
 | `#timeline` | Where the site is on the timeline and the preview switcher (`#timeline/preview`), the six's road season by season (`/road`), any season's calendar (`/calendar`), the drafts with the lottery (`/draft`), the NBA season by season (`/eras`) |
 | `#shop`, `#shop/boosters`, `#shop/training` | Rating points, boosters, offseason training, all in XP (log in first) |
 | `#cards` | Open packs with cash, browse your collection (log in first) |
 | `#login`, `#login/shop` | Pick yourself, then your password; goes back to the shop after |
-| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`), the front-office AI (`#ratings/ai`), Rep (`#ratings/rep`) |
+| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`), the front-office AI (`#ratings/ai`), Rep (`#ratings/rep`), hot streaks (`#ratings/streaks`) |
 | `#teams/offices` | Every team's front-office theme and its five philosophies, season by season |
 | `#scores`, `#scores/3` | The season's published scores, two weeks at a time, and the playoff bracket |
 | `#game/1999-0004` | One game: the score by quarter, both box scores and the play-by-play |
@@ -72,6 +72,7 @@ js/season.js         a season: schedule, two-week batches, standings, playoffs,
                      boosters, LIVES
 js/sim-data.js       the season's data (EGE.data.sim*): preview, publish, games, LIVES
 js/highschool.js     high school: program levels, made-up teams, generic seasons, Rep
+js/streaks.js        hot streaks: tiers, skills, what a camp hands out
 js/schools.js        the six's high schools and ~100 D-I programs (1996-97 conferences), recruiting offers
 js/draft.js          the lottery and draft order, a prospect's stock, the draft itself
 js/sample-data.js    SAMPLE players, scores and schedule (made-up numbers)
@@ -90,6 +91,7 @@ tools/fit-sim.js     fits the game engine to the real players and writes js/sim-
 tools/sim-check.js   plays whole 1997-98 seasons and checks them against the real ones (node tools/sim-check.js)
 tools/season-check.js checks schedules, batches, playoffs, boosters and LIVES (node tools/season-check.js)
 tools/hs-check.js    checks high-school games, Rep, offers and game grades (node tools/hs-check.js)
+tools/streak-check.js checks hot streaks in the rules, the game and the data (node tools/streak-check.js)
 ```
 
 ## Ratings and overall
@@ -338,6 +340,48 @@ A tougher schedule grades a little lower and pays a little less, and a
 small school's a little higher: the price of being seen.
 `node tools/hs-check.js` checks the games, Rep, offers and grades, and that
 the NBA plays exactly as before.
+
+## Hot streaks
+
+A hot streak (`js/streaks.js`) is a short boost to one skill: light it and,
+from your next game, that skill's ratings go up for a set number of games,
+then back. Three tiers:
+
+| Tier | Boost | Games |
+| --- | --- | --- |
+| Hot | +5 | 6 (the spec's example) |
+| Flaming | +8 | 8 |
+| Blazing (blue fire) | +12 | 10 |
+
+- **A skill is the ratings that make it**, raised together (three-point
+  shooting: Three-point, Spot-up and Off-screen), because one rating on its
+  own barely changes a game. Nine skills: three-point shooting, finishing
+  at the rim, post scoring, free throws, playmaking, ball handling,
+  rebounding, rim protection and lockdown defense. Athletics stay out
+  (training only), and so do Pass vision and the mid-range ratings, which
+  would do nothing or hurt in the sim.
+- **Two can burn at once**, never two of the same skill, and a streak ends
+  with the season (the page warns you before you light one late).
+- **The overall doesn't move**, so a streak shows up as better game grades
+  (more XP) and better numbers for Rep. Your ratings show the boost while it
+  burns, and flames mark the games on the schedule and the game log.
+- **In a game** the boost rides on top of the level's ratings (`heat()` in
+  `js/game.js`), so the high-school shift's 99 cap doesn't swallow it.
+  Covered games are played again from their own seeds with the boost; the
+  rest stay exactly as they were.
+- **For now they count in high-school games only.** College and NBA games
+  will use them once the six play in the sim.
+- **Where they come from:** the training camps (next), by each camp's Hot
+  Streaks score out of five: that many streaks, in skills your position
+  uses, with better odds of the big ones at a higher score. Until then each
+  of the six has a sample set, one of each tier.
+
+On average a streak lifts a game's grade by about 0.06 (hot), 0.08 (flaming)
+and 0.12 (blazing): over the whole streak, close to what a silver, gold or
+holo booster adds to one game. Its own number moves a lot more: a blazing free-throw streak is
+about +9 FT%. `node tools/streak-check.js` checks the rules, measures every
+skill and tier in the engine against the table the help page shows, and
+plays a sample senior year with streaks lit.
 
 ## The data is a stub for now
 

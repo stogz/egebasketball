@@ -81,6 +81,11 @@
         <div class="panel__body" id="rep-body"></div>
       </section>
 
+      <section class="panel" id="streak-panel" aria-labelledby="streak-title" hidden>
+        <div class="panel__head"><span id="streak-icon"></span><h2 class="panel__title" id="streak-title">HOT STREAKS</h2></div>
+        <div class="panel__body" id="streak-body"></div>
+      </section>
+
       <section class="panel" aria-labelledby="leaders-title">
         <div class="panel__head"><h2 class="panel__title" id="leaders-title">LEADERS · THE SIX</h2></div>
         <div class="panel__body" id="leaders"></div>
@@ -462,6 +467,16 @@
       </div>
     </section>
 
+    <div class="section-head" id="streaks-head" hidden><h2 class="section-title"><span class="br">[</span> HOT STREAKS <span class="br">]</span></h2><a href="#ratings/streaks">HOW STREAKS WORK ▸</a></div>
+    <section class="window" id="streaks-win" aria-label="Hot streaks" hidden>
+      <div class="titlebar">STREAKS.EXE</div>
+      <div class="dialog__body" style="gap:10px">
+        <div class="streak-list" id="streaks-burning"></div>
+        <p style="margin:0" id="streaks-note"></p>
+        <div class="sponsor-list" id="streaks-owned"></div>
+      </div>
+    </section>
+
     <div class="section-head"><h2 class="section-title"><span class="br">[</span> SCHEDULE <span class="br">]</span></h2><span class="muted" id="booster-count"></span></div>
     <section class="window" aria-label="Schedule and boosters">
       <div class="titlebar">SCHEDULE.TXT</div>
@@ -536,6 +551,7 @@
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-xp" id="t-xp">XP &amp; cash</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-ai" id="t-ai">Front-office AI</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-rep" id="t-rep">Rep</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-streaks" id="t-streaks">Hot streaks</button>
       </div>
 
       <div role="tabpanel" id="tab-scale" aria-labelledby="t-scale" class="window__body" style="gap:12px">
@@ -646,6 +662,19 @@
         <p style="margin:0">Your Rep after an ordinary junior year (a .500 team, numbers right at your overall), by your overall and your program:</p>
         <div class="well table-wrap"><table class="table-95 table-95--compact" id="rep-expect"></table></div>
       </div>
+
+      <div role="tabpanel" id="tab-streaks" aria-labelledby="t-streaks" class="window__body" style="gap:12px" hidden>
+        <p style="margin:0"><b>Hot streaks</b> are a short boost to one skill: light one and, from your next game, that skill's ratings go up for a set number of games. Then they go back to normal. They come in three forms: <b>hot</b>, <b>flaming</b> and <b>blazing</b> (blue fire).</p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="streak-tiers"></table></div>
+        <h2 class="lbl help-head">How they work</h2>
+        <ul class="guide-list" id="streak-rules"></ul>
+        <h2 class="lbl help-head">The skills</h2>
+        <p style="margin:0">A skill is the ratings that make it, all raised together: one rating on its own barely changes a game. What each one did in the sim, on average, for a good senior (overall 57) at the positions that get it:</p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="streak-skills"></table></div>
+        <h2 class="lbl help-head">Where they come from</h2>
+        <p style="margin:0" id="streak-source"></p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="streak-camps"></table></div>
+      </div>
     </section>
   </div>
 </template>
@@ -673,6 +702,7 @@
       <section class="window" aria-labelledby="inv-title">
         <div class="titlebar" id="inv-title">INVENTORY.EXE</div>
         <div class="row" style="justify-content:space-around;padding:12px 6px" id="inv-boosters"></div>
+        <div class="row" style="justify-content:space-around;padding:0 6px 12px" id="inv-streaks"></div>
         <div class="well inventory" id="inv-log"></div>
       </section>
     </aside>
@@ -813,6 +843,7 @@
 <script src="js/game.js?v=dev"></script>
 <script src="js/season.js?v=dev"></script>
 <script src="js/highschool.js?v=dev"></script>
+<script src="js/streaks.js?v=dev"></script>
 <script src="js/sample-data.js?v=dev"></script>
 <script src="js/data.js?v=dev"></script>
 <script src="js/sim-data.js?v=dev"></script>
