@@ -1,6 +1,6 @@
 /* ==========================================================================
    EGE in the NBA: game sim checks
-     node tools/sim-check.js [--seasons N] [--year 1997] [--players]
+     node tools/sim-check.js [--seasons N (default 5)] [--year 1997] [--players]
 
    Plays the real 1997-98 league (the league the sim starts from) through
    whole seasons, everyone against everyone three times, and holds the
@@ -24,7 +24,7 @@ var vm = require('vm');
 
 var args = process.argv.slice(2);
 function arg(name, def) { var i = args.indexOf(name); return i === -1 ? def : args[i + 1]; }
-var SEASONS = Number(arg('--seasons', 2));
+var SEASONS = Number(arg('--seasons', 5));
 var YEAR = Number(arg('--year', 1997));
 var SHOW_PLAYERS = args.indexOf('--players') !== -1;
 

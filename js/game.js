@@ -90,7 +90,8 @@
     offFoulShare: 0.11,      /* share of turnovers that are offensive fouls */
     stealCap: 0.8,
     blockOfMiss: 1.0,
-    fg2Shift: -0.011,        /* the busiest scorers finish best, so the league's two-point rate needs a nudge down */
+    fg2Shift: -0.018,
+    fg3Shift: 0.008,         /* threes are taken against a set defense, late and tired: a nudge back up */        /* the busiest scorers finish best, so the league's two-point rate needs a nudge down */
     zone: {                  /* base make rates by zone, 2000s, and their share of 2PA (era 1997) */
       rim: { make: 0.585, share: 0.36 },
       paint: { make: 0.41, share: 0.17 },
@@ -98,10 +99,10 @@
     },
     assisted: { rim: 0.62, paint: 0.4, mid: 0.52, three: 0.86 },
     astScale: 1.2,
-    defense: { perim: 0.013, interior: 0.013, disrupt: 0.022 },
+    defense: { perim: 0.016, interior: 0.016, disrupt: 0.027 },
     defRef: { perim: 74, interior: 80.5, disrupt: 73 },
     home: 0.02,              /* make-rate edge at home (half for the home team, half against the visitors) */
-    lead: 0.0015,            /* make-rate change a point of lead: teams ahead let up, teams behind press */
+    lead: 0.0016,            /* make-rate change a point of lead: teams ahead let up, teams behind press */
     teamReb: 0.12,           /* misses that go out of bounds or die: a team rebound, nobody's */
     fatigue: 0.06,           /* make-rate loss at empty legs */
     possSeconds: 16.0,       /* average half-court trip before the shot, scaled by pace */
@@ -176,7 +177,7 @@
       usg: clamp(link('usg', p), 0.08, 0.38),
       tpar: clamp(onScale('tpar', p, e), 0, 0.8),
       ftr: clamp(onScale('ftr', p, e), 0.05, 0.9),
-      fg3: clamp(onScale('fg3', p, e), 0.12, 0.47),
+      fg3: clamp(onScale('fg3', p, e) + TUNE.fg3Shift, 0.12, 0.48),
       ft: clamp(onScale('ft', p, e), 0.35, 0.95),
       ast: clamp(onScale('ast', p, e), 0.02, 0.55),
       tov: clamp(onScale('tov', p, e), 0.04, 0.25),
@@ -265,11 +266,12 @@
       var order = rotation(t.roster);
       var profs = order.map(function (p) { return profile(p, year); });
       var tend = I.tendencies(t.identity, year);
-      var threeTilt = tend.three / Math.max(0.05, e.tpar) * 0.6 + 0.4;
+      /* the style leans on his habits, it doesn't replace them */
+      var threeTilt = 0.7 + 0.3 * tend.three / Math.max(0.05, e.tpar);
       /* the team's style moves where his twos come from (a post-up team posts
          him up more), not how good a scorer he is: his rates are shifted so
          the new mix still comes out at his own two-point percentage */
-      var zt = { rim: tend.rim / 0.3, paint: tend.post / 0.14 * 0.5 + 0.5, mid: tend.mid / 0.54 };
+      var zt = { rim: 0.6 + 0.4 * tend.rim / 0.3, paint: 0.75 + 0.25 * tend.post / 0.14, mid: 0.6 + 0.4 * tend.mid / 0.54 };
       profs.forEach(function (pr) {
         var w = { rim: pr.mix.rim * zt.rim, paint: pr.mix.paint * zt.paint, mid: pr.mix.mid * zt.mid };
         var tw = w.rim + w.paint + w.mid;
@@ -505,13 +507,13 @@
       var late = kind === 'late';
       var heave = kind === 'heave';
       /* who: by usage, the stars more than their share */
-      var weights = off.on.map(function (i, k) {
+      var weights = off.on.map(function (i) {
         var pr = off.pr[i];
         var w = Math.pow(pr.usg, TUNE.usagePower);
         if (tend.post > 0.15 && pr.group === 'B') { w *= 1 + (tend.post - 0.14) * clamp((pr.c.interior - 60) / 30, 0, 1); }
         if (tend.iso > 0.12 && pr.c.creation > 70) { w *= 1 + (tend.iso - 0.12) * clamp((pr.c.creation - 70) / 20, 0, 1); }
         if (late && pr.ovr >= 85) { w *= 1.6; }
-        return w * (0.85 + 0.15 * off.energy[i]) * (k >= 0 ? 1 : 1);
+        return w * (0.85 + 0.15 * off.energy[i]);
       });
       var slot = pick(weights);
       var i = off.on[slot];
@@ -748,7 +750,9 @@
 
     /* the opening tip, then the quarters (the loser of the tip starts the
        second and third), then overtime until somebody wins */
-    var tip = rnd() < 0.5 + (context(sides[0]).players.length ? 0 : 0) ? 0 : 1;
+    /* the jump ball: the centers' reach and spring */
+    var jumper = function (sd) { var c = sd.pr[4].p.ratings; return c.vertical + (sd.pr[4].p.height || 80) / 2; };
+    var tip = rnd() < clamp(0.5 + (jumper(sides[0]) - jumper(sides[1])) / 120, 0.25, 0.75) ? 0 : 1;
     period = 0;
     clock = 720;
     ev(tip, 'tip');
