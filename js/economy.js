@@ -136,13 +136,18 @@
       0.4 * (b.pf || 0) - (b.tov || 0);
   }
 
-  /* what a player of this overall should put up over these minutes:
-     per 36 minutes, 73 (average rookie) 12, 80 15.5, 90 20.5, 99 25 */
-  function expectedGameScore(ovr, minutes) {
-    var per36 = Math.max(2, 3 + 0.5 * (ovr - 55));
+  /* what a player of this overall should put up over these minutes.
+     NBA: measured on the game sim (js/game.js, tools/sim-check.js), which
+     plays the real league to its real numbers: per 36 minutes, 73 (average
+     rookie) 8.5, 80 11, 90 14, 99 17 (Shaq's real 1997-98 was about 21, a
+     99 season). High school and college: the sample's curve until those
+     games are simulated too. */
+  function expectedGameScore(ovr, minutes, phase) {
+    var per36 = !phase || phase === 'nba' ? Math.max(2, 0.336 * (ovr - 47.8)) : Math.max(2, 3 + 0.5 * (ovr - 55));
     return per36 * (minutes || 0) / 36;
   }
-  function gameScoreSpread(minutes) { return Math.max(2.5, 7 * Math.sqrt((minutes || 0) / 36)); }
+  /* how much one night swings around that (the sim's: about 6 a 36 minutes) */
+  function gameScoreSpread(minutes, phase) { return Math.max(2.5, (!phase || phase === 'nba' ? 6 : 7) * Math.sqrt((minutes || 0) / 36)); }
 
   /* grade bands on z = (game score - expected) / spread */
   var GRADES = [
@@ -169,8 +174,8 @@
     var minutes = game.minutes || 0;
     if (minutes <= 0) { return { xp: 0, cash: 0, z: 0, grade: null, gameScore: 0, expected: 0 }; }
     var gs = gameScore(game.box || {});
-    var expected = expectedGameScore(game.ovr, minutes);
-    var z = (gs - expected) / gameScoreSpread(minutes);
+    var expected = expectedGameScore(game.ovr, minutes, game.phase);
+    var z = (gs - expected) / gameScoreSpread(minutes, game.phase);
     var g = gradeFor(z);
     var time = 0.6 + 0.4 * Math.min(1, minutes / 36);
     var playoff = game.playoff ? 1.25 : 1;
