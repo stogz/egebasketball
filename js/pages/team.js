@@ -3,7 +3,8 @@
    Its mode and why, what its rotation is missing (roster needs by
    archetype), the weights it uses in the draft, trades and free agency,
    its identity, who it would trade for, and its roster as it values it.
-   Everything comes from js/management.js on the sample league.
+   Everything comes from js/management.js on the league that season (the
+   real one from 1997-98, js/real.js).
    ========================================================================== */
 
 (function () {
@@ -33,7 +34,8 @@
       document.title = t.full + ' · EGE in the NBA';
       $('tm-path').textContent = 'C:\\EGE\\TEAMS\\' + t.abbr + '.EXE';
       $('tm-name').textContent = t.full.toUpperCase();
-      $('tm-sub').textContent = t.conf + 'ern Conference · ' + CFG.season + ' · sample league';
+      var real = t.roster.some(function (p) { return p.real; });
+      $('tm-sub').textContent = t.conf + 'ern Conference · ' + CFG.season + (real ? '' : ' · sample league');
       $('tm-mode').innerHTML = ui.modeChip(t.mode);
       $('tm-why').innerHTML = '<b>' + ui.esc(M.mode[t.mode].label) + ':</b> ' + ui.esc(M.mode[t.mode].blurb) + ' ' + ui.esc(t.modeWhy.text);
       var facts = [
@@ -94,16 +96,32 @@
 
       /* the roster, as this front office sees it */
       var roster = t.roster.slice().sort(function (a, b) { return b.ovr - a.ovr; });
-      $('tm-roster').innerHTML = '<thead><tr><th scope="col">PLAYER</th><th scope="col">POS</th><th scope="col">ARCHETYPE</th>' +
+      /* real players: height and where he came from (college, or country) */
+      function from(p) {
+        if (p.college) { return ui.esc(p.college); }
+        return p.country && p.country !== 'USA' ? ui.esc(p.country) : '<span class="muted">—</span>';
+      }
+      $('tm-roster').innerHTML = '<thead><tr><th scope="col">PLAYER</th><th scope="col">POS</th>' +
+        (real ? '<th scope="col" class="num">HT</th><th scope="col">FROM</th>' : '') + '<th scope="col">ARCHETYPE</th>' +
         '<th scope="col" class="num">AGE</th><th scope="col" class="num">OVR</th><th scope="col" class="num">IN 3 YRS</th>' +
         '<th scope="col">CONTRACT</th><th scope="col" class="num">VALUE</th></tr></thead><tbody>' + roster.map(function (p) {
           var later = Math.round(M.project(p, 3));
           var trend = later > p.ovr ? ' ▲' : (later < p.ovr ? ' ▼' : '');
           var e = M.evaluate(p, t, 'trade', { year: year });
-          return '<tr><th scope="row">' + ui.esc(p.name) + '</th><td>' + p.pos + '</td><td>' + ui.esc(archLabel(p)) + '</td>' +
+          return '<tr><th scope="row" class="nowrap">' + ui.esc(p.name) + '</th><td>' + p.pos + '</td>' +
+            (real ? '<td class="num nowrap">' + ui.esc(p.height || '') + '</td><td class="nowrap">' + from(p) + '</td>' : '') +
+            '<td>' + ui.esc(archLabel(p)) + '</td>' +
             '<td class="num">' + p.age + '</td><td class="num">' + p.ovr + '</td><td class="num nowrap">' + later + trend + '</td>' +
             '<td class="nowrap">' + contract(p.contract) + '</td><td class="num">' + Math.round(e.score) + '</td></tr>';
         }).join('') + '</tbody>';
+      /* draft rights held while a pick plays abroad */
+      var stash = t.stash || [];
+      if (stash.length) {
+        $('tm-roster').insertAdjacentHTML('afterend', '<p class="soft-95" style="margin:6px 4px 0">Draft rights held, still playing abroad: ' + stash.map(function (p) {
+          return '<b>' + ui.esc(p.name) + '</b> (' + ui.esc(p.country || 'overseas') + ', No. ' + p.drafted.pick + ' in ' + p.drafted.year +
+            ', comes over for ' + EGE.timeline.seasonLabel(p.arrives) + ')';
+        }).join(', ') + '.</p>');
+      }
     }, function () {
       var early = CFG.year < EGE.timeline.nbaFirst;
       $('team').innerHTML = '<section class="window"><div class="titlebar">ERROR.EXE</div><div class="dialog__body"><p style="margin:0">' +

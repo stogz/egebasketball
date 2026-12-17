@@ -139,11 +139,17 @@
         (n.draft.ageRule ? ' From 2006 a player has to be 19 and a year out of high school.' : '') + '</p>';
     }
 
-    function pickRow(r) {
+    /* REAL: where a real prospect really went (UD: undrafted) */
+    function pickRow(r, real) {
       var p = r.player;
       var name = r.six ? '<a href="#' + p.six + '"><b>' + ui.esc(p.name) + '</b></a>' : ui.esc(p.name);
+      var was = '';
+      if (real) {
+        var moved = !p.realPick ? '' : (r.pick < p.realPick ? ' class="num win"' : (r.pick > p.realPick ? ' class="num loss"' : ' class="num"'));
+        was = '<td' + (moved || ' class="num"') + '>' + (p.realPick || '<span class="muted">UD</span>') + '</td>';
+      }
       return '<tr' + (r.six ? ' class="is-picking"' : '') + '><td class="num">' + r.pick + '</td><td class="nowrap" title="' + ui.esc(r.team.full) + '">' + ui.esc(r.team.abbr) +
-        '</td><td class="nowrap">' + name + '</td><td>' + ui.esc(p.pos) + '</td><td class="num">' + p.age + '</td><td class="num">' + p.ovr + '</td></tr>';
+        '</td><td class="nowrap">' + name + '</td><td>' + ui.esc(p.pos) + '</td><td class="num">' + p.age + '</td><td class="num">' + p.ovr + '</td>' + was + '</tr>';
     }
 
     function drawDraft() {
@@ -153,10 +159,19 @@
       data.getDraft(d).then(function (res) {
         var r1 = res.picks.filter(function (r) { return r.round === 1; });
         var r2 = res.picks.filter(function (r) { return r.round === 2; });
-        var six = res.picks.filter(function (r) { return r.six; });
-        $('dr-count').textContent = six.length ? six.length + ' OF THE SIX' : 'NONE OF THE SIX';
+        var real = !!res.real;
+        var six = real ? res.six : res.picks.filter(function (r) { return r.six; });
+        var row = function (r) { return pickRow(r, real); };
+        $('dr-count').textContent = real ? 'REAL CLASS' : (six.length ? six.length + ' OF THE SIX' : 'NONE OF THE SIX');
         var head = '<thead><tr><th scope="col" class="num">NO.</th><th scope="col">TEAM</th><th scope="col">PLAYER</th><th scope="col">POS</th>' +
-          '<th scope="col" class="num">AGE</th><th scope="col" class="num">OVR</th></tr></thead>';
+          '<th scope="col" class="num">AGE</th><th scope="col" class="num">OVR</th>' +
+          (real ? '<th scope="col" class="num" title="Where he really went (UD: undrafted)">REAL</th>' : '') + '</tr></thead>';
+        var note = real
+          ? 'The real ' + d + ' class, rated from their real rookie seasons. Front offices pick from scouting reports (mostly where each player really went, a little of what he was), never from how his career turned out, and each still picks by its own mode and needs. REAL is where he really went: green if he went higher here, red if lower.' +
+            (six.length ? ' The six aren\'t in the real drafts yet. Their placeholder spots: ' + six.map(function (x) {
+              return '<a href="#' + x.id + '">' + ui.esc(x.name) + '</a> No. ' + x.pick + ' ' + ui.esc(x.team.abbr);
+            }).join(', ') + '.' : '')
+          : 'Sample draft class: made-up prospects until the real ' + d + ' class is loaded. Every pick is made by that front office, with its own mode and needs.';
         $('dr-body').innerHTML =
           '<h3 class="lbl" style="margin:4px 8px;font-size:20px">Lottery · ' + T.fmt(T.nba(d - 1).lottery.date) + '</h3>' +
           '<div class="well table-wrap"><table class="table-95 table-95--compact"><thead><tr><th scope="col" class="num">SEED</th><th scope="col">TEAM</th>' +
@@ -167,10 +182,10 @@
               '</td><td class="num">' + (l.odds / 10).toFixed(1) + '%</td><td class="num"' + moved + '>' + l.pick + '</td></tr>';
           }).join('') + '</tbody></table></div>' +
           '<h3 class="lbl" style="margin:8px 8px 4px;font-size:20px">First round · ' + T.fmt(T.nba(d - 1).draft.date) + '</h3>' +
-          '<div class="well table-wrap"><table class="table-95 table-95--compact">' + head + '<tbody>' + r1.map(pickRow).join('') + '</tbody></table></div>' +
+          '<div class="well table-wrap"><table class="table-95 table-95--compact">' + head + '<tbody>' + r1.map(row).join('') + '</tbody></table></div>' +
           '<details style="margin:8px"><summary style="cursor:pointer">Second round</summary><div class="well table-wrap"><table class="table-95 table-95--compact">' +
-          head + '<tbody>' + r2.map(pickRow).join('') + '</tbody></table></div></details>' +
-          '<p class="soft-95" style="margin:8px">Sample draft class: made-up prospects until the real ' + d + ' class is loaded. Every pick is made by that front office, with its own mode and needs.</p>';
+          head + '<tbody>' + r2.map(row).join('') + '</tbody></table></div></details>' +
+          '<p class="soft-95" style="margin:8px">' + note + '</p>';
       }, function (err) {
         $('dr-body').innerHTML = '<p style="margin:8px">' + ui.esc(err.message) + '</p>';
       });
