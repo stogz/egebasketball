@@ -43,7 +43,9 @@ var path = require('path');
 var vm = require('vm');
 
 var args = process.argv.slice(2);
-var DIR = args.filter(function (a) { return a.indexOf('--') !== 0; })[0] || '/mnt/project-files/nba-data/';
+/* required by another tool: the folder comes from EGE_NBA_DATA (or the default) */
+var DIR = (require.main === module ? args.filter(function (a) { return a.indexOf('--') !== 0; })[0] : process.env.EGE_NBA_DATA) ||
+  '/mnt/project-files/nba-data/';
 var REPORT = args.indexOf('--report') !== -1;
 var OUT = path.join(__dirname, '..', 'js', 'real-data.js');
 
@@ -106,7 +108,7 @@ var TEAM = { ATL: 'atl', BOS: 'bos', CHH: 'nop', NOH: 'nop', NOK: 'nop', NOP: 'n
 /* --- player-seasons ---------------------------------------------------------------
    One row per player per season (a traded player's rows combined, rates
    weighted by minutes). year = the season's first year (538's year_id - 1). */
-var RATES = ['P/36', 'TS%', 'A/36', 'R/36', 'TO/36', 'USG%', 'AST%', 'TOV%', 'ORB%', 'DRB%', 'TRB%', 'STL%', 'BLK%',
+var RATES = ['P/36', 'TS%', 'A/36', 'R/36', 'TO/36', 'SB/36', 'USG%', 'AST%', 'TOV%', 'ORB%', 'DRB%', 'TRB%', 'STL%', 'BLK%',
   '2P%', '3P%', 'FT%', '3PAr', 'FTAr', 'Raptor+/-', 'Raptor O', 'Raptor D'];
 var seasons = {};
 var byPlayer = {};
@@ -546,6 +548,13 @@ Object.keys(DRAFTS).forEach(function (y) {
     p.ceiling = Math.round(clamp(SLOT.at(slot) + (20 - p.age) * 0.8, p.scout, 97));
   });
 });
+
+/* required by another tool (tools/fit-sim.js): hand over the rated
+   seasons and stop here */
+if (require.main !== module) {
+  module.exports = { seasons: seasons, byPlayer: byPlayer, rated: rated, BIO: BIO, A: A, M: M, EGE: EGE };
+  return;
+}
 
 /* --- report ------------------------------------------------------------------------------------ */
 function line(p) { return p.name + ' ' + p.ovr + (p.potential > p.ovr ? '→' + p.potential : '') + ' ' + p.pos + ' ' + p.age; }
