@@ -2,7 +2,7 @@
    EGE in the NBA: how ratings work. #ratings
    Tabs: #ratings (the scale), #ratings/overall, #ratings/attributes,
    #ratings/archetypes, #ratings/lineup, #ratings/identities, #ratings/xp,
-   #ratings/ai. Everything here is drawn from js/attributes.js,
+   #ratings/ai, #ratings/rep. Everything here is drawn from js/attributes.js,
    js/lineup.js, js/identities.js, js/economy.js and js/management.js, so
    the help can't drift from the real numbers.
    ========================================================================== */
@@ -297,5 +297,38 @@
       $('ai-example-note').innerHTML = '<span>' + lines.join(' ') + '</span>';
     }
     drawAI();
+
+    /* --- Rep (js/highschool.js) ------------------------------------------- */
+    function drawRep() {
+      var H = EGE.hs;
+      var R = H.REP;
+      var SCH = EGE.schools;
+      var sign = function (x) { return (x > 0 ? '+' : '') + x; };
+      $('rep-programs').innerHTML = '<thead><tr><th scope="col">PROGRAM</th><th scope="col" class="num">TEAM</th><th scope="col" class="num">OPPONENTS</th><th scope="col" class="num">REP</th><th scope="col">WHAT IT IS</th></tr></thead><tbody>' +
+        H.programs.map(function (p) {
+          return '<tr><th scope="row" class="nowrap">' + ui.esc(p.label) + '</th><td class="num">' + p.team + '</td><td class="num">' + p.opp + '</td><td class="num">' + sign(p.exposure) + '</td><td>' + ui.esc(p.blurb) + '</td></tr>';
+        }).join('') + '</tbody>';
+      $('rep-games').innerHTML = 'After that, every game pulls your Rep ' + Math.round(R.game * 100) + '% of the way toward what that game showed (the same reading as the junior year, one game at a time), by at most ' + R.gameCap +
+        ' a game. A game against a better team than yours counts ' + R.bigGame + 'x. So a great senior year moves you up steadily, and so does getting better: the scouts\' eye sees your new overall. Choices move it too: the training camps come next.';
+      var offerAt = function (rep) {
+        var ok = Object.keys(SCH.minRep).filter(function (k) { return rep >= SCH.minRep[k]; }).map(Number);
+        if (ok.length) { return 'Programs up to ' + '★★★★★'.slice(0, Math.max.apply(null, ok)); }
+        return rep >= SCH.minRep[1] - 6 ? 'Nearby ★ programs' : 'None yet';
+      };
+      $('rep-tiers').innerHTML = '<thead><tr><th scope="col" class="num">REP</th><th scope="col">ON THE LADDER</th><th scope="col">OFFERS FROM</th><th scope="col">WHAT IT MEANS</th></tr></thead><tbody>' +
+        H.rep.tiers.map(function (t, i) {
+          var top = i === 0 ? 100 : H.rep.tiers[i - 1].min - 1;
+          return '<tr' + (t.min === H.NIKE_REP ? ' class="row-mark"' : '') + '><td class="num nowrap">' + t.min + (t.min === top ? '' : '–' + top) + '</td><th scope="row">' + ui.esc(t.label) + '</th><td class="nowrap">' + offerAt(t.min) + '</td><td>' + ui.esc(t.note) + '</td></tr>';
+        }).join('') + '</tbody>';
+      var ovrs = [44, 48, 52, 56, 60, 64, 68, 72, 76];
+      $('rep-expect').innerHTML = '<thead><tr><th scope="col">PROGRAM</th>' + ovrs.map(function (o) { return '<th scope="col" class="num">' + o + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        H.programs.map(function (p) {
+          return '<tr><th scope="row" class="nowrap">' + ui.esc(p.label) + '</th>' + ovrs.map(function (o) {
+            var r = Math.round(H.rep.expected(o, p.key));
+            return '<td class="num"' + (r >= H.NIKE_REP ? ' style="font-weight:700"' : '') + '>' + r + '</td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody>';
+    }
+    drawRep();
   } });
 }());

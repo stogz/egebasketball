@@ -32,6 +32,33 @@
         '<span class="tier__value">' + ovr + '</span></span>';
     },
 
+    /* Rep (js/highschool.js) on a bar to 100, with the Nike camp's line */
+    repMeter: function (rep, mark) {
+      var w = Math.max(0, Math.min(100, rep));
+      return '<div class="rep-meter" role="img" aria-label="Rep ' + Math.round(rep) + ' of 100">' +
+        '<span class="rep-meter__fill" style="width:' + w + '%"></span>' +
+        (mark ? '<span class="rep-meter__mark" style="left:' + mark + '%" title="Nike All-American Camp invite: ' + mark + '"></span>' : '') + '</div>' +
+        (mark ? '<div class="rep-meter__scale"><span>0</span><span style="left:' + mark + '%">NIKE ' + mark + '</span><span>100</span></div>' : '');
+    },
+
+    /* what a Rep result says, in a sentence (data.getRep) */
+    repNote: function (r) {
+      var j = r.junior;
+      var line = j.gp ? j.pts + ' pts, ' + j.reb + ' reb, ' + j.ast + ' ast in ' + j.min + ' min a game' : '';
+      var where = r.program.label.toLowerCase() + (r.program.sample ? ' (a sample season: nobody has picked a school yet)' : '');
+      if (r.status === 'junior') {
+        return j.gp ? 'Your junior year so far, ' + j.gp + ' of ' + j.games + ' games at a ' + where + ': ' + line + '. Your base Rep is set when the season ends.'
+          : 'Before your first junior-year game the scouts only have their eye. Your junior year at a ' + where + ' sets your base Rep.';
+      }
+      var base = 'Set by your junior year at a ' + where + ': ' + line + '.';
+      var senior = r.history.filter(function (h) { return h.n && h.year === r.history[0].year + 1; });
+      if (senior.length) {
+        var d = r.exact - r.base.rep;
+        base += ' ' + (d >= 0 ? '+' : '') + d.toFixed(1) + ' over ' + senior.length + ' senior-year game' + (senior.length === 1 ? '' : 's') + '.';
+      }
+      return base;
+    },
+
     /* a front office's mode (js/management.js): ui.modeChip('contending') */
     modeChip: function (key) {
       var m = EGE.management.mode[key];

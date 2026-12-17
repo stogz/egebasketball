@@ -76,6 +76,11 @@
     </div>
 
     <aside class="rail">
+      <section class="panel" id="rep-panel" aria-labelledby="rep-title" hidden>
+        <div class="panel__head"><h2 class="panel__title" id="rep-title">YOUR REP</h2><span class="panel__aside">ONLY YOU SEE THIS</span></div>
+        <div class="panel__body" id="rep-body"></div>
+      </section>
+
       <section class="panel" aria-labelledby="leaders-title">
         <div class="panel__head"><h2 class="panel__title" id="leaders-title">LEADERS · THE SIX</h2></div>
         <div class="panel__body" id="leaders"></div>
@@ -407,6 +412,10 @@
 
       <div role="tabpanel" id="tab-career" aria-labelledby="t-career" class="dialog__body" hidden>
         <div class="facts" id="career-facts"></div>
+        <div class="stack" style="gap:8px" id="rep-wrap" hidden>
+          <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">Your Rep</h2><span class="soft-95">Only you see this · <a href="#ratings/rep">How Rep works ▸</a></span></div>
+          <div class="rep-box" id="rep-box"></div>
+        </div>
         <div class="stack" style="gap:8px" id="recruit-wrap" hidden>
           <h2 class="lbl" style="margin:0;font-size:22px;color:#000">Recruiting</h2>
           <p style="margin:0" id="recruit-note"></p>
@@ -526,6 +535,7 @@
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-identities" id="t-identities">Team identities</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-xp" id="t-xp">XP &amp; cash</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-ai" id="t-ai">Front-office AI</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-rep" id="t-rep">Rep</button>
       </div>
 
       <div role="tabpanel" id="tab-scale" aria-labelledby="t-scale" class="window__body" style="gap:12px">
@@ -617,6 +627,24 @@
         <p style="margin:0" id="ai-example-intro"></p>
         <div class="well table-wrap"><table class="table-95 table-95--compact" id="ai-example"></table></div>
         <div class="note-95" style="margin:0" id="ai-example-note"></div>
+      </div>
+
+      <div role="tabpanel" id="tab-rep" aria-labelledby="t-rep" class="window__body" style="gap:12px" hidden>
+        <p style="margin:0"><b>Rep</b> (1 to 100) is what college recruiters think of you, and it only lasts through high school. 100 is a once-in-a-lifetime prospect (think LeBron James). It decides your college offers, and 70 gets you an invitation to the Nike All-American Camp. Only you can see your own, on your dashboard.</p>
+        <h2 class="lbl help-head">Your base Rep: the junior year</h2>
+        <ul class="guide-list">
+          <li><b>The numbers</b>: your game score per 32 minutes, read against how good the teams you played were and who you played next to. Twenty a night against a small-school schedule doesn't count like twenty against national powers. That gives the overall your junior year says you are.</li>
+          <li><b>The scouts' eye</b>: your overall. The numbers and the eye count half each; a bench player is judged mostly by the eye, and so is a star at a small program, whose numbers recruiters only half believe.</li>
+          <li><b>Where you play</b>: bigger programs get you seen (below), and winning helps a little (up to 4 either way). Near 100 a bonus counts less: the top has to be earned on the court.</li>
+        </ul>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="rep-programs"></table></div>
+        <h2 class="lbl help-head">Then every game, and your choices</h2>
+        <p style="margin:0" id="rep-games"></p>
+        <h2 class="lbl help-head">What you need for what</h2>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="rep-tiers"></table></div>
+        <h2 class="lbl help-head">If you play to your rating</h2>
+        <p style="margin:0">Your Rep after an ordinary junior year (a .500 team, numbers right at your overall), by your overall and your program:</p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="rep-expect"></table></div>
       </div>
     </section>
   </div>
@@ -784,6 +812,7 @@
 <script src="js/sim-model.js?v=dev"></script>
 <script src="js/game.js?v=dev"></script>
 <script src="js/season.js?v=dev"></script>
+<script src="js/highschool.js?v=dev"></script>
 <script src="js/sample-data.js?v=dev"></script>
 <script src="js/data.js?v=dev"></script>
 <script src="js/sim-data.js?v=dev"></script>

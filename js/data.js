@@ -149,12 +149,107 @@
 
   function savedCareer(state, id) { return ((state.users[id] || {}).career) || {}; }
 
-  /* recruiting offers, made at the start of the senior year from the
-     overall then */
+  /* --- high school: the six's sample seasons and Rep -------------------------------
+     Nobody has picked a high school yet, so each of the six plays a SAMPLE
+     season (js/highschool.js: made-up teammates and opponents at one
+     program level, SAMPLE_PROGRAM, under his placeholder school's name),
+     by the game engine at high-school level. Rep reads it. The games use
+     his ratings that season before any points he buys, so a game already
+     played never changes; they're kept in this browser (`ege.hs.v1`)
+     because they take a moment to play.
+     Neon: hs_games (player_id, season, n, home, us, them, opp_strength,
+     line) once the admin sims the real ones, and player_rep (player_id,
+     rep, base, history), readable by its own player only (RLS on
+     auth.user_id()). */
+  var SAMPLE_PROGRAM = 'big';
+  var HS_GAMES = 16;
+  var HS_KEY = 'ege.hs.v1';
+  var hsMemo = null;
+  function hsStore() {
+    if (!hsMemo) {
+      try { hsMemo = JSON.parse(window.localStorage.getItem(HS_KEY)) || {}; } catch (e) { hsMemo = {}; }
+    }
+    return hsMemo;
+  }
+  function slimBox(b) {
+    return { sec: Math.round(b.sec), starter: b.starter, pts: b.pts, fgm: b.fgm, fga: b.fga, tpm: b.tpm, tpa: b.tpa, ftm: b.ftm, fta: b.fta,
+      oreb: b.oreb, dreb: b.dreb, ast: b.ast, stl: b.stl, blk: b.blk, tov: b.tov, pf: b.pf };
+  }
+  function hsSeason(p, year) {
+    var key = p.id + ':' + year + ':' + EGE.game.VERSION + ':' + SAMPLE_PROGRAM;
+    var store = hsStore();
+    if (store[key]) { return store[key]; }
+    var r = baseRatings(p, baseAt(p, year));
+    var me = { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean };
+    var school = SCH.highSchoolOf(p.id);
+    var us = EGE.hs.team(SAMPLE_PROGRAM, 'six:' + p.id + ':' + year, { with: [me], name: school.short });
+    var games = EGE.hs.playSeason(us, 'six:' + p.id + ':' + year, { games: HS_GAMES, year: year });
+    var lines = EGE.hs.repLines(games, us, p.id);
+    var out = {
+      year: year, ovr: me.ovr, program: SAMPLE_PROGRAM, strength: Math.round(us.strength * 10) / 10,
+      mates: Math.round(lines[0].mates * 10) / 10,
+      games: games.map(function (g, i) {
+        return { n: i + 1, home: g.home, us: g.us, them: g.them, won: g.won, opp: Math.round(g.opp * 10) / 10, box: slimBox(lines[i].box) };
+      })
+    };
+    store[key] = out;
+    try { window.localStorage.setItem(HS_KEY, JSON.stringify(store)); } catch (e) { /* this visit only */ }
+    return out;
+  }
+  /* games of a high-school season played by the site's date (one a week, as the game log shows them) */
+  function hsPlayed(year) {
+    if (year < CFG.year) { return HS_GAMES; }
+    if (year > CFG.year) { return 0; }
+    return Math.max(0, Math.min(HS_GAMES, weekFor('hs') - 1));
+  }
+  function repLine(season, g) { return { box: g.box, opp: g.opp, mates: season.mates, us: season.strength, won: g.won }; }
+
+  /* Rep at the site's date: the base from the junior year (an estimate
+     while it's still going), then every senior-year game. The scouts' eye
+     reads his overall: as it was for a season that's over, with the
+     points he's bought for the one going on. */
+  function repFor(p, state) {
+    var junior = T.classOf - 2;
+    var senior = T.classOf - 1;
+    if (CFG.year < junior) { return null; }
+    var eye = function (year) { return year < CFG.year ? A.overall(baseRatings(p, baseAt(p, year))) : A.overall(ratingsFor(p, state, year)); };
+    var js = hsSeason(p, junior);
+    var jn = hsPlayed(junior);
+    var lines = js.games.slice(0, jn).map(function (g) { return repLine(js, g); });
+    var b = EGE.hs.rep.base(lines, SAMPLE_PROGRAM, eye(junior));
+    var rep = b.rep;
+    var history = [{ year: junior, n: jn, rep: rep, label: jn < HS_GAMES ? 'Junior year so far' : 'Junior year' }];
+    var sn = hsPlayed(senior);
+    if (sn > 0) {
+      var ss = hsSeason(p, senior);
+      var ovr = eye(senior);
+      ss.games.slice(0, sn).forEach(function (g) {
+        rep = EGE.hs.rep.afterGame(rep, repLine(ss, g), SAMPLE_PROGRAM, ovr);
+        history.push({ year: senior, n: g.n, rep: rep, won: g.won, score: g.us + '–' + g.them, pts: g.box.pts, opp: g.opp });
+      });
+    }
+    var jl = lines.filter(function (l) { return l.box.sec > 0; });
+    var avg = function (k) { return jl.length ? Math.round(jl.reduce(function (s, l) { return s + l.box[k]; }, 0) / jl.length * 10) / 10 : 0; };
+    return {
+      rep: Math.round(rep), exact: rep, tier: EGE.hs.rep.tier(rep), base: b, history: history,
+      status: jn < HS_GAMES ? 'junior' : (CFG.year >= T.classOf ? 'final' : (sn > 0 ? 'senior' : 'base')),
+      junior: { gp: jl.length, games: HS_GAMES, pts: avg('pts'), reb: Math.round((avg('oreb') + avg('dreb')) * 10) / 10, ast: avg('ast'),
+        min: jl.length ? Math.round(jl.reduce(function (s, l) { return s + l.box.sec; }, 0) / jl.length / 6) / 10 : 0 },
+      program: Object.assign({ sample: true }, EGE.hs.program[SAMPLE_PROGRAM]),
+      nike: EGE.hs.NIKE_REP
+    };
+  }
+
+  /* recruiting offers: what Rep says about him (the overall too, a little)
+     at the site's date, final once the senior year is over */
   function offersFor(p, state) {
     var hs = SCH.highSchoolOf(p.id);
-    var ovr = A.overall(ratingsFor(p, state, 1996));
-    return SCH.offers({ ovr: ovr, state: hs.state }, seed('offers:' + p.id), 6);
+    var r = repFor(p, state);
+    var ovr = A.overall(ratingsFor(p, state, T.classOf - 1));
+    var list = SCH.offers({ rep: r ? r.exact : null, ovr: ovr, state: hs.state }, seed('offers:' + p.id), 6);
+    /* the timeline has all six in college in 1997: a Rep too low for any
+       offer still finds a program that takes him on his overall */
+    return list.length ? list : SCH.offers({ ovr: Math.max(ovr, 47), state: hs.state }, seed('offers:' + p.id), 2);
   }
 
   /* a sample prospect for the draft: the six at the end of a college season */
@@ -252,8 +347,9 @@
   }
 
   /* sample season averages by level (the sample stats are NBA numbers) */
-  var LEVEL_STATS = { hs: { min: 31, pts: 1.3, reb: 1.2, ast: 1.1, gp: 0.55 }, college: { min: 29, pts: 1.05, reb: 1.05, ast: 1, gp: 0.7 } };
+  var LEVEL_STATS = { college: { min: 29, pts: 1.05, reb: 1.05, ast: 1, gp: 0.7 } };
   function statsAt(p, level) {
+    if (level === 'hs') { return hsStats(p); }
     var m = LEVEL_STATS[level];
     if (!m) { return p.stats; }
     var s = Object.assign({}, p.stats);
@@ -263,6 +359,21 @@
     s.ast = Math.round(s.ast * m.ast * 10) / 10;
     s.gp = Math.round(s.gp * m.gp);
     return s;
+  }
+
+  /* high school: his sample season's averages so far (before the season
+     opens, last season's) */
+  function hsStats(p) {
+    var year = CFG.year;
+    var n = hsPlayed(year);
+    if (!n && year > T.classOf - 2) { year -= 1; n = HS_GAMES; }
+    var games = hsSeason(p, year).games.slice(0, n).filter(function (g) { return g.box.sec > 0; });
+    var sum = function (k) { return games.reduce(function (s, g) { return s + g.box[k]; }, 0); };
+    var per = function (k) { return games.length ? Math.round(sum(k) / games.length * 10) / 10 : 0; };
+    var pct = function (m, a) { return sum(a) ? Math.round(sum(m) / sum(a) * 1000) / 10 : 0; };
+    return { gp: games.length, min: games.length ? Math.round(sum('sec') / games.length / 6) / 10 : 0, pts: per('pts'),
+      reb: Math.round((per('oreb') + per('dreb')) * 10) / 10, ast: per('ast'), stl: per('stl'), blk: per('blk'),
+      fg: pct('fgm', 'fga'), tp: pct('tpm', 'tpa') };
   }
 
   /* boosters stuck on games; Stogsdill starts with a gold one on week 9 */
@@ -428,6 +539,26 @@
       var base = level === 'hs' ? 50 : (level === 'college' ? 64 : 88);
       var injured = p.injury && CFG.preview === 'rookie';
       var ovr = baseAt(p, CFG.year);
+      /* high school: his sample season, played by the engine (js/highschool.js) */
+      if (level === 'hs') {
+        var hsYear = hsSeason(p, CFG.year);
+        var names = opponentsFor(p, c);
+        var hsDone = hsPlayed(CFG.year);
+        return hsYear.games.map(function (hg, i) {
+          var g = { week: i + 1, opp: names[i % names.length], home: hg.home, played: i < hsDone, booster: placed[i + 1] || '' };
+          if (g.played) {
+            var min = hg.box.sec / 60;
+            g.result = hg.won ? 'W' : 'L';
+            g.score = hg.us + '–' + hg.them;
+            g.pts = hg.box.pts;
+            g.reb = hg.box.oreb + hg.box.dreb;
+            g.ast = hg.box.ast;
+            g.box = Object.assign({}, hg.box, { min: Math.round(min) });
+            g.pay = X.gamePay({ phase: 'hs', ovr: hsYear.ovr, minutes: min, box: g.box });
+          }
+          return g;
+        });
+      }
       return opponentsFor(p, c).map(function (opp, i) {
         var week = i + 1;
         var played = week < now;
@@ -824,6 +955,17 @@
         }
       }
       return ok(out);
+    },
+
+    /* Neon: GET /player_rep?player_id=eq.<me> (RLS: only its own player reads it)
+       Rep: what college recruiters think of you, in high school only. */
+    getRep: function (userId) {
+      var me = EGE.auth && EGE.auth.current();
+      if (!userId || me !== userId) { return fail('Only you can see your own Rep.'); }
+      var p = find(userId);
+      if (!p) { return fail('No player with id ' + userId); }
+      if (CFG.year > T.classOf - 1) { return ok(null); }
+      return ok(repFor(p, load()));
     },
 
     /* Neon: POST /rpc/commit_college { college } -> signing periods only */

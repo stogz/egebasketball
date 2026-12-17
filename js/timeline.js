@@ -347,7 +347,9 @@
   var PREVIEW_KEY = 'ege.timeline.preview';
   var PREVIEWS = [
     { key: 'hs-junior', label: 'Junior year of high school', date: '1996-01-15' },
+    { key: 'hs-summer', label: 'Summer 1996: after the junior year', date: '1996-06-15' },
     { key: 'signing', label: 'Senior year: signing day', date: '1996-11-13' },
+    { key: 'hs-senior', label: 'Senior year: February', date: '1997-02-24' },
     { key: 'college-fr', label: 'Freshman season in college', date: '1998-01-26' },
     { key: 'declare', label: 'One-and-done: the 1998 early-entry window', date: '1998-04-10' },
     { key: 'rookie', label: 'NBA rookie season, week 12', date: '2000-01-17' }

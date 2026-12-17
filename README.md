@@ -29,7 +29,7 @@ reloading the site, and back/forward work.
 | `#shop`, `#shop/boosters`, `#shop/training` | Rating points, boosters, offseason training, all in XP (log in first) |
 | `#cards` | Open packs with cash, browse your collection (log in first) |
 | `#login`, `#login/shop` | Pick yourself, then your password; goes back to the shop after |
-| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`), the front-office AI (`#ratings/ai`) |
+| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`), the front-office AI (`#ratings/ai`), Rep (`#ratings/rep`) |
 | `#teams/offices` | Every team's front-office theme and its five philosophies, season by season |
 | `#scores`, `#scores/3` | The season's published scores, two weeks at a time, and the playoff bracket |
 | `#game/1999-0004` | One game: the score by quarter, both box scores and the play-by-play |
@@ -71,6 +71,7 @@ js/game.js           the game engine: one game, possession by possession, from a
 js/season.js         a season: schedule, two-week batches, standings, playoffs,
                      boosters, LIVES
 js/sim-data.js       the season's data (EGE.data.sim*): preview, publish, games, LIVES
+js/highschool.js     high school: program levels, made-up teams, generic seasons, Rep
 js/schools.js        the six's high schools and ~100 D-I programs (1996-97 conferences), recruiting offers
 js/draft.js          the lottery and draft order, a prospect's stock, the draft itself
 js/sample-data.js    SAMPLE players, scores and schedule (made-up numbers)
@@ -88,6 +89,7 @@ tools/real-check.js  checks the real league against what really happened (node t
 tools/fit-sim.js     fits the game engine to the real players and writes js/sim-model.js
 tools/sim-check.js   plays whole 1997-98 seasons and checks them against the real ones (node tools/sim-check.js)
 tools/season-check.js checks schedules, batches, playoffs, boosters and LIVES (node tools/season-check.js)
+tools/hs-check.js    checks high-school games, Rep, offers and game grades (node tools/hs-check.js)
 ```
 
 ## Ratings and overall
@@ -178,7 +180,8 @@ by 2016, post scoring the other way. `node tools/timeline-check.js` checks
 all of it.
 
 Until the league is live the site runs on a **preview date** (`#timeline`):
-junior year, signing day, the freshman season, the 1998 early-entry window,
+junior year, the summer after it, signing day, February of the senior year,
+the freshman season, the 1998 early-entry window,
 or the rookie season (the default). Every page follows it.
 
 ## Real players
@@ -285,12 +288,56 @@ someone opens a game, and checked against the published score. Stored, a
 game's play-by-play is about 500 plays (16 KB); all 1,300 games a season for
 20 years would be over 400 MB, most of the free database. So only the six's
 games keep theirs in the database; the rest keep the score, box lines and
-take. Change `js/game.js` only between seasons, and bump `VERSION` when you
+take. The engine is version 2: a player who fouls out now leaves the floor
+at once. Change `js/game.js` only between seasons, and bump `VERSION` when you
 do: the game page says so if a replay no longer matches.
 
 `node tools/season-check.js` checks the schedules of every era, that two
 weeks at a time plays the same as a whole season, that a re-roll changes
 only its game, the playoffs, boosters and LIVES.
+
+## High school and Rep
+
+**Nobody has picked a high school yet**, so the schools on the site (the
+ones from EGE Football) are placeholders, and there are no high-school
+schedules. A program is a level of competition instead (`js/highschool.js`):
+a national power, a state power, a big-school program, an average program
+or a small school. Each sets how good the team around you is, how good the
+teams you play are, and how many scouts see you. When the six pick schools,
+each school gets a level.
+
+**High-school games** are played by the same engine at high-school level
+(`LEVELS.hs` in `js/game.js`), by the mid-90s rules: 8-minute quarters,
+4-minute overtime, no shot clock (Illinois, North Carolina, California and
+Florida had none), out on the fifth foul, and the one-and-one from the
+seventh team foul of a half. A team scores about 54, shoots 42% (32% from
+three) and turns it over 14 times. Those are estimates from typical 1990s
+varsity box scores, since no national numbers exist. Until the admin sims
+real ones, each of the six plays a sample season at a big-school program,
+which is what his game log, his averages and his Rep show.
+
+**Rep** (1 to 100) is what college recruiters think of you, and it's only
+shown to you, on your dashboard and your Career tab (`#ratings/rep`
+explains it). Your junior year sets the base:
+- your numbers (game score per 32 minutes), read against the competition
+  and your teammates;
+- the scouts' eye (your overall), half and half;
+- your program (+8 at a national power down to -8 at a small school, whose
+  numbers recruiters only half believe);
+- winning, a little.
+
+The result lands on a recruiting ladder: about 30 for an ordinary varsity
+starter, 70 for a top-150 national recruit (the Nike All-American Camp's
+line), 100 for a LeBron. After that, every game pulls it 4% of the way
+toward what that game showed. Getting better raises it too, because the
+eye sees your new overall. College offers follow it: the blue bloods want
+80+, and a ★ program will take a 30 from nearby.
+
+High-school game grades (and so XP and cash) are measured on these games.
+A tougher schedule grades a little lower and pays a little less, and a
+small school's a little higher: the price of being seen.
+`node tools/hs-check.js` checks the games, Rep, offers and grades, and that
+the NBA plays exactly as before.
 
 ## The data is a stub for now
 

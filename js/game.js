@@ -57,7 +57,7 @@
      'tov'   player, kind ('bad pass','lost ball','travel','offensive foul',
              'shot clock'), stealer (or -1)
      'foul'  fouler, kind ('shooting','personal','offensive','intentional')
-     'sub'   in, out
+     'sub'   in, out, fouled out (1, only when he did)
      'end'   (end of a period)
    Players are indexes into that side's box score. Scores are not kept per
    event: EGE.game.replay() walks the log and adds them up. describe()
@@ -72,7 +72,9 @@
   var MODEL = EGE.simModel;
   var I = EGE.identities;
 
-  var VERSION = 1;
+  /* 2: a player who fouls out leaves the floor at once (in version 1 he
+     could stay on until the next substitution) */
+  var VERSION = 2;
 
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
   function mean(xs) { return xs.reduce(function (s, v) { return s + v; }, 0) / xs.length; }
@@ -122,6 +124,46 @@
   /* how often a shot is fouled, by where it's from (a three: TUNE.threeFoul) */
   var FOUL_AT = { rim: 1.35, paint: 1.1, mid: 0.55, three: TUNE.threeFoul };
 
+  /* --- the level: the NBA, or high school --------------------------------------------
+     High school in the mid-90s, by the NFHS rules of the time: 8-minute
+     quarters, 4-minute overtimes, no shot clock (Illinois, North Carolina,
+     California and Florida had none then), out on the fifth foul, and team
+     fouls counted by the half: the seventh gives a one-and-one, the tenth
+     two shots.
+     A high schooler's ratings sit on the same 25-99 ladder as an NBA
+     player's, far below them (a varsity player is about a 50), so the
+     engine plays them lifted by `shift` against the high-school game's own
+     averages (`era`): a good varsity player stands out from the rest of the
+     floor the way a good NBA player does from his. Those averages are
+     estimates from typical 1990s varsity box scores (no national numbers
+     exist): about 56 points a team, 42% from the field, 32% from three,
+     a 64% free-throw line, 15 turnovers. tools/hs-check.js holds the
+     engine to them. Every null here means "the NBA's, from TUNE". */
+  var LEVELS = {
+    nba: {
+      key: 'nba', quarter: 720, ot: 300, shotClock: 24, foulOut: 6, trouble: [2, 3, 4, 5], late: 360, halfFouls: false,
+      shift: 0, era: null, home: null, trip: 1, maxTrip: 22.5, hold: 24, stall: [16, 6], hack: 1, fouls: 1, assist: 1,
+      starters: null, bench: null
+    },
+    hs: {
+      key: 'hs', quarter: 480, ot: 240, shotClock: 0, foulOut: 5, trouble: [2, 2, 3, 4], late: 240, halfFouls: true,
+      shift: 26,
+      era: { pace: 90, pts: 93, fga: 82, tpar: 0.22, fg3: 0.30, fg2: 0.455, ftr: 0.36, ft: 0.66, ast: 18, tov: 23, reb: 50,
+        orb: 0.068, drb: 0.132, stl: 0.031, blk: 0.016, astp: 0.11, tovp: 0.25 },
+      home: 0.035, trip: 1, maxTrip: 60, hold: 35, stall: [30, 30], hack: 1.5, fouls: 1.3, assist: 0.85,
+      starters: [30, 28, 26, 25, 23], bench: [12, 8, 5, 2, 1]
+    }
+  };
+  function lift(t, d) {
+    return Object.assign({}, t, {
+      roster: t.roster.map(function (p) {
+        var r = {};
+        Object.keys(p.ratings).forEach(function (k) { r[k] = clamp(p.ratings[k] + d, 25, 99); });
+        return Object.assign({}, p, { ratings: r, ovr: p.ovr + d });
+      })
+    });
+  }
+
   /* --- the era ------------------------------------------------------------- */
   function era(year) {
     var y = clamp(year || 1999, 1997, 2018);
@@ -144,8 +186,8 @@
     return v;
   }
   var BIG = { C: 1.5, PF: 1.3, SF: 1.0, SG: 0.88, PG: 0.8 };
-  function profile(p, year) {
-    var e = era(year);
+  function profile(p, year, eraIn) {
+    var e = eraIn || era(year);
     var r = p.ratings;
     var c = A.composites(r);
     var pos = p.pos || A.bestPosition(r);
@@ -244,31 +286,42 @@
 
   /* minutes for each spot in the rotation (seconds): the best starter the
      most, stars a bit more, starters more in the playoffs */
-  function minutesPlan(order, rnd, playoff) {
+  function minutesPlan(order, rnd, playoff, L) {
+    L = L || LEVELS.nba;
+    var starters = L.starters || TUNE.starters;
+    var benchMin = L.bench || TUNE.bench;
+    var q = L.quarter / 720;
     var rank = [0, 1, 2, 3, 4].sort(function (a, b) { return order[b].ovr - order[a].ovr || a - b; });
-    var plan = order.map(function (p, i) { return i < 5 ? 0 : (TUNE.bench[i - 5] || 0) * 60; });
-    rank.forEach(function (i, k) { plan[i] = TUNE.starters[k] * 60; });
+    var plan = order.map(function (p, i) { return i < 5 ? 0 : (benchMin[i - 5] || 0) * 60; });
+    rank.forEach(function (i, k) { plan[i] = starters[k] * 60; });
     order.forEach(function (p, i) {
-      if (i < 5 && p.ovr >= 92) { plan[i] += 120; plan[8] = Math.max(0, (plan[8] || 0) - 120); }
-      if (playoff && i < 5) { plan[i] += 150; plan[7 + (i % 3)] = Math.max(0, (plan[7 + (i % 3)] || 0) - 150); }
+      if (i < 5 && p.ovr >= 92) { plan[i] += 120 * q; plan[8] = Math.max(0, (plan[8] || 0) - 120 * q); }
+      if (playoff && i < 5) { plan[i] += 150 * q; plan[7 + (i % 3)] = Math.max(0, (plan[7 + (i % 3)] || 0) - 150 * q); }
     });
-    return plan.map(function (s, i) { return i < 10 ? Math.max(0, s + (rnd() - 0.5) * 180) : s; });
+    return plan.map(function (s, i) { return i < 10 ? Math.max(0, s + (rnd() - 0.5) * 180 * q) : s; });
   }
 
   /* --- one game -------------------------------------------------------------------- */
   function play(home, away, opts) {
     opts = opts || {};
     var year = opts.year || 1999;
-    var e = era(year);
-    var rnd = EGE.rng('game:' + VERSION + ':' + (opts.seed || home.id + away.id + year));
+    var L = LEVELS[opts.level] || LEVELS.nba;
+    var e = L.era || era(year);
+    var Q = L.quarter;
+    var OT = L.ot;
+    var qs = Q / 720;
+    var homeEdgeAll = L.home == null ? TUNE.home : L.home;
+    var rnd = EGE.rng('game:' + VERSION + ':' + (L.shift ? L.key + ':' : '') + (opts.seed || home.id + away.id + year));
     var log = opts.log ? [] : null;
+    if (L.shift) { home = lift(home, L.shift); away = lift(away, L.shift); }
 
     var sides = [home, away].map(function (t, s) {
       var order = rotation(t.roster);
-      var profs = order.map(function (p) { return profile(p, year); });
+      var profs = order.map(function (p) { return profile(p, year, e); });
       var tend = I.tendencies(t.identity, year);
       /* the style leans on his habits, it doesn't replace them */
-      var threeTilt = 0.7 + 0.3 * tend.three / Math.max(0.05, e.tpar);
+      var threeTilt = L.era ? 0.7 + 0.3 * tend.three / I.era('three', year)
+        : 0.7 + 0.3 * tend.three / Math.max(0.05, e.tpar);
       /* the team's style moves where his twos come from (a post-up team posts
          him up more), not how good a scorer he is: his rates are shifted so
          the new mix still comes out at his own two-point percentage */
@@ -296,7 +349,7 @@
         pr.make = { rim: clamp(pr.make.rim + d, 0.3, 0.85), paint: clamp(pr.make.paint + d, 0.18, 0.65), mid: clamp(pr.make.mid + d, 0.18, 0.58) };
       });
       return {
-        t: t, s: s, order: order, pr: profs, plan: minutesPlan(order, rnd, opts.playoff),
+        t: t, s: s, order: order, pr: profs, plan: minutesPlan(order, rnd, opts.playoff, L),
         tend: tend,
         threeTilt: threeTilt,
         pace: tend.pace,
@@ -377,23 +430,24 @@
       });
     }
     function elapsed() {
-      var full = period <= 4 ? (period - 1) * 720 : 2880 + (period - 5) * 300;
-      return full + ((period <= 4 ? 720 : 300) - clock);
+      var full = period <= 4 ? (period - 1) * Q : 4 * Q + (period - 5) * OT;
+      return full + ((period <= 4 ? Q : OT) - clock);
     }
     function foulLimit(sd, i) {
       var f = sd.fouls[i];
-      if (f >= 6) { return true; }
-      if (period >= 4 && clock < 360) { return false; }
-      return (period === 1 && f >= 2) || (period === 2 && f >= 3) || (period === 3 && f >= 4) || (period === 4 && f >= 5);
+      if (f >= L.foulOut) { return true; }
+      if (period >= 4 && clock < L.late) { return false; }
+      var t = L.trouble;
+      return (period === 1 && f >= t[0]) || (period === 2 && f >= t[1]) || (period === 3 && f >= t[2]) || (period === 4 && f >= t[3]);
     }
-    function closing() { return period >= 4 && clock <= 240 && Math.abs(score[0] - score[1]) <= 10; }
+    function closing() { return period >= 4 && clock <= 240 * qs && Math.abs(score[0] - score[1]) <= 10; }
     function garbage() {
       var m = Math.abs(score[0] - score[1]);
-      return period >= 4 && ((m >= 20 && clock <= 300) || (m >= 26 && clock <= 600) || (m >= 32 && clock <= 720));
+      return period >= 4 && ((m >= 20 && clock <= 300 * qs) || (m >= 26 && clock <= 600 * qs) || (m >= 32 && clock <= 720 * qs));
     }
     function substitute(sd, quarterStart) {
       var n = sd.pr.length;
-      var eligible = function (i) { return sd.fouls[i] < 6; };
+      var eligible = function (i) { return sd.fouls[i] < L.foulOut; };
       var want;
       if (garbage()) {
         /* the deep bench finishes it */
@@ -419,7 +473,7 @@
       /* playing time: whoever is furthest ahead of his minutes comes out
          for whoever is furthest behind, guard for guard, big for big */
       var t = elapsed();
-      var total = 2880;
+      var total = 4 * Q;
       for (var round = 0; round < 2; round += 1) {
         var outBest = -1;
         var outScore = TUNE.subGap;
@@ -452,27 +506,46 @@
       off.on.forEach(function (j) { off.box[j].pm += n; });
       def.on.forEach(function (j) { def.box[j].pm -= n; });
     }
-    function freeThrows(off, i, n, andOne) {
+    /* oneAndOne (high school): the second only if the first goes in */
+    function freeThrows(off, i, n, andOne, oneAndOne) {
       var pr = off.pr[i];
       var made = 0;
       var last = false;
       for (var k = 1; k <= n; k += 1) {
+        if (oneAndOne && k === 2 && !last) { break; }
         var hit = rnd() < pr.ft * (1 - 0.015 * (1 - off.energy[i]));
         off.box[i].fta += 1;
         if (hit) { off.box[i].ftm += 1; made += 1; points(off, i, 1); }
-        ev(off.s, 'ft', i, hit ? 1 : 0, k, n);
+        if (oneAndOne) { ev(off.s, 'ft', i, hit ? 1 : 0, k, n, 1); } else { ev(off.s, 'ft', i, hit ? 1 : 0, k, n); }
         last = hit;
       }
       return { made: made, lastMade: last, andOne: andOne };
     }
     function foulOn(def, kind) {
-      var weights = def.on.map(function (j) { return def.pr[j].foul * (def.fouls[j] >= 5 ? 0.5 : 1); });
+      var weights = def.on.map(function (j) { return def.pr[j].foul * (def.fouls[j] >= L.foulOut - 1 ? 0.5 : 1); });
       var j = def.on[pick(weights)];
       def.fouls[j] += 1;
       def.box[j].pf += 1;
       def.teamFouls += 1;
       ev(def.s, 'foul', j, kind);
+      if (def.fouls[j] >= L.foulOut) { foulOut(def, j); }
       return j;
+    }
+    /* out on his last foul: the coach sends in whoever is furthest behind
+       his minutes, a guard for a guard, a big for a big if he can */
+    function foulOut(sd, j) {
+      var at = sd.on.indexOf(j);
+      if (at === -1) { return; }
+      var best = -1;
+      var bestScore = -Infinity;
+      for (var k = 0; k < sd.pr.length; k += 1) {
+        if (sd.on.indexOf(k) !== -1 || sd.fouls[k] >= L.foulOut) { continue; }
+        var sc = sd.plan[k] - sd.sec[k] + (sd.pr[k].group === sd.pr[j].group ? 600 : 0) + sd.energy[k] * 100;
+        if (sc > bestScore) { bestScore = sc; best = k; }
+      }
+      if (best === -1) { return; }
+      sd.on[at] = best;
+      ev(sd.s, 'sub', best, j, 1);
     }
     function rebound(off, def, ftMiss) {
       var octx = context(off).unit;
@@ -503,7 +576,7 @@
       var octx = context(off);
       var dctx = context(def);
       var du = dctx.unit;
-      var homeEdge = opts.neutral ? 0 : (off.s === 0 ? TUNE.home : -TUNE.home) / 2;
+      var homeEdge = opts.neutral ? 0 : (off.s === 0 ? homeEdgeAll : -homeEdgeAll) / 2;
       var tend = off.tend;
       var late = kind === 'late';
       var heave = kind === 'heave';
@@ -531,6 +604,7 @@
           off.fouls[i] += 1;
           b.pf += 1;
           ev(off.s, 'tov', i, 'offensive foul', -1);
+          if (off.fouls[i] >= L.foulOut) { foulOut(off, i); }
           return 'tov';
         }
         if (rnd() < stealChance) {
@@ -595,7 +669,7 @@
       var ast = -1;
       var blk = -1;
       if (made) {
-        var aShare = (TUNE.assisted[zone] || 0) * TUNE.astScale * (kind === 'break' ? 1.15 : 1) * (kind === 'putback' ? 0.15 : 1) *
+        var aShare = (TUNE.assisted[zone] || 0) * TUNE.astScale * L.assist * (kind === 'break' ? 1.15 : 1) * (kind === 'putback' ? 0.15 : 1) *
           (1 - clamp((pr.c.creation - 65) / 120, -0.2, 0.3));
         if (rnd() < aShare) {
           var mates = off.on.filter(function (k) { return k !== i; });
@@ -644,12 +718,22 @@
       return rebound(off, def, false).offense ? 'oreb' : 'dreb';
     }
 
+    /* free throws for a foul away from the shot: 2, 1 (high school's
+       one-and-one) or 0 (not in the bonus yet: the ball out of bounds) */
+    function bonusShots(def) {
+      if (L.halfFouls) { return def.teamFouls >= 10 ? 2 : (def.teamFouls >= 7 ? 1 : 0); }
+      return def.teamFouls > 4 || (clock < 120 && def.teamFouls > 1) ? 2 : 0;
+    }
+
     /* intentional foul late: the trailing team fouls whoever catches it */
     function hack(off, def) {
       var i = rnd() < 0.7 ? off.on[pick(off.on.map(function (k) { return Math.pow(off.pr[k].ft, 4); }))]
         : off.on[pick(off.on.map(function (k) { return Math.pow(1 - off.pr[k].ft, 2); }))];
       foulOn(def, 'intentional');
-      var r = freeThrows(off, i, 2, false);
+      /* the NBA's late fouls always come in the bonus; high school's may not */
+      var shots = L.halfFouls ? bonusShots(def) : 2;
+      if (!shots) { return 'side'; }
+      var r = freeThrows(off, i, 2, false, shots === 1);
       if (r.lastMade) { return 'ft'; }
       return rebound(off, def, true).offense ? 'oreb' : 'dreb';
     }
@@ -657,23 +741,24 @@
     /* --- a period ---------------------------------------------------------------- */
     function playPeriod(first) {
       period += 1;
-      clock = period <= 4 ? 720 : 300;
-      sides.forEach(function (sd) { sd.teamFouls = 0; });
+      clock = period <= 4 ? Q : OT;
+      /* team fouls: by the quarter (NBA), by the half (high school; overtime counts as the second half) */
+      if (!L.halfFouls || period === 1 || period === 3) { sides.forEach(function (sd) { sd.teamFouls = 0; }); }
       sides.forEach(function (sd) { substitute(sd, true); });
       var poss = first;
       var kind = 'set';
       var pace = (sides[0].pace + sides[1].pace) / 2;
-      var trip = TUNE.possSeconds * 90.3 / pace;
+      var trip = TUNE.possSeconds * 90.3 / pace * L.trip;
       while (clock > 0) {
         var off = sides[poss];
         var def = sides[1 - poss];
         var lead = score[off.s] - score[def.s];
         var lateGame = period >= 4 && clock <= 120;
         /* the trailing team fouls to stop the clock */
-        if (lateGame && lead >= 3 && lead <= 10 && clock <= 50 + 6 * (lead - 3)) {
+        if (lateGame && lead >= 3 && lead <= 10 && clock <= (50 + 6 * (lead - 3)) * L.hack) {
           run(1 + rnd() * 3);
           var hr = hack(off, def);
-          if (hr === 'oreb') { kind = 'set'; continue; }
+          if (hr === 'oreb' || hr === 'side') { kind = 'set'; continue; }
           poss = 1 - poss;
           kind = 'set';
           off.poss += 1;
@@ -690,21 +775,22 @@
           secs = 4 + rnd() * 10;
           thisKind = 'set';
         } else {
-          secs = Math.min(22.5, trip * (0.45 + rnd() * 1.1));
-          if (lateGame && lead > 0) { secs = 16 + rnd() * 6; }
-          if (rnd() < TUNE.shotClock) { secs = 24; }
+          secs = Math.min(L.maxTrip, trip * (0.45 + rnd() * 1.1));
+          /* ahead late: run clock (with no shot clock, hold it) */
+          if (lateGame && lead > 0) { secs = L.stall[0] + rnd() * L.stall[1]; }
+          if (L.shotClock && rnd() < TUNE.shotClock) { secs = L.shotClock; }
         }
         if (lateGame && lead < 0 && lead >= -3 && clock < 30) { thisKind = lead === -3 ? 'three' : 'late'; }
         /* the end of a period: hold for the last shot, or heave it */
-        if (clock <= 24 && secs >= clock - 1) {
+        if (clock <= L.hold && secs >= clock - 1) {
           if (clock < 2.5) {
             if (rnd() > TUNE.heave) { run(clock); break; }
             thisKind = 'heave';
             secs = clock;
           } else { secs = Math.max(0, clock - 1 - rnd() * 2.5); thisKind = thisKind === 'three' ? 'three' : 'late'; }
         }
-        if (secs >= 24 && thisKind === 'set') {
-          run(24);
+        if (L.shotClock && secs >= L.shotClock && thisKind === 'set') {
+          run(L.shotClock);
           var sc = off.on[pick(off.on.map(function (k) { return off.pr[k].usg; }))];
           off.box[sc].tov += 1;
           ev(off.s, 'tov', sc, 'shot clock', -1);
@@ -715,11 +801,12 @@
         }
         run(secs);
         /* a reach-in or a hold away from the shot: free throws in the bonus */
-        if (thisKind === 'set' && rnd() < TUNE.bonusFoulRate) {
+        if (thisKind === 'set' && rnd() < TUNE.bonusFoulRate * L.fouls) {
           foulOn(def, 'personal');
-          if (def.teamFouls > 4 || (clock < 120 && def.teamFouls > 1)) {
+          var bs = bonusShots(def);
+          if (bs) {
             var fi = off.on[pick(off.on.map(function (k) { return off.pr[k].usg; }))];
-            var br = freeThrows(off, fi, 2, false);
+            var br = freeThrows(off, fi, 2, false, bs === 1);
             if (br.lastMade) { poss = 1 - poss; kind = 'set'; off.poss += 1; continue; }
             var rb = rebound(off, def, true);
             if (rb.offense) { kind = 'reset'; continue; }
@@ -757,7 +844,7 @@
     var jumper = function (sd) { var c = sd.pr[4].p.ratings; return c.vertical + (sd.pr[4].p.height || 80) / 2; };
     var tip = rnd() < clamp(0.5 + (jumper(sides[0]) - jumper(sides[1])) / 120, 0.25, 0.75) ? 0 : 1;
     period = 0;
-    clock = 720;
+    clock = Q;
     ev(tip, 'tip');
     playPeriod(tip);
     playPeriod(1 - tip);
@@ -817,9 +904,15 @@
     var who = function (s, i) { return i === -1 || i === undefined ? '' : (names[s][i] || '?'); };
     if (type === 'tip') { return who(side, 0) ? 'Tip-off.' : 'Tip-off.'; }
     if (type === 'end') { return 'End of ' + periodLabel(evt[0]) + '.'; }
-    if (type === 'sub') { return who(side, evt[4]) + ' checks in for ' + who(side, evt[5]) + '.'; }
+    if (type === 'sub') {
+      if (evt[6]) { return who(side, evt[5]) + ' has fouled out. ' + who(side, evt[4]) + ' checks in.'; }
+      return who(side, evt[4]) + ' checks in for ' + who(side, evt[5]) + '.';
+    }
     if (type === 'reb') { return evt[4] === -1 ? 'Team rebound.' : (evt[5] ? 'Offensive' : 'Defensive') + ' rebound, ' + who(side, evt[4]) + '.'; }
-    if (type === 'ft') { return who(side, evt[4]) + (evt[5] ? ' makes' : ' misses') + ' free throw ' + evt[6] + ' of ' + evt[7] + '.'; }
+    if (type === 'ft') {
+      if (evt[8]) { return who(side, evt[4]) + (evt[5] ? ' makes' : ' misses') + (evt[6] === 1 ? ' the front end of the one-and-one.' : ' the second of the one-and-one.'); }
+      return who(side, evt[4]) + (evt[5] ? ' makes' : ' misses') + ' free throw ' + evt[6] + ' of ' + evt[7] + '.';
+    }
     if (type === 'foul') {
       var k = evt[5];
       return (k === 'shooting' ? 'Shooting foul' : (k === 'intentional' ? 'Intentional foul' : 'Foul')) + ' on ' + who(side, evt[4]) + '.';
@@ -868,6 +961,7 @@
   EGE.game = {
     VERSION: VERSION,
     TUNE: TUNE,
+    LEVELS: LEVELS,
     play: play,
     profile: profile,
     rotation: rotation,
