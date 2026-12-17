@@ -2,7 +2,7 @@
    EGE in the NBA: how ratings work. #ratings
    Tabs: #ratings (the scale), #ratings/overall, #ratings/attributes,
    #ratings/archetypes, #ratings/lineup, #ratings/identities, #ratings/xp,
-   #ratings/ai, #ratings/rep, #ratings/streaks. Everything here is drawn from js/attributes.js,
+   #ratings/ai, #ratings/rep, #ratings/streaks, #ratings/camps. Everything here is drawn from js/attributes.js,
    js/lineup.js, js/identities.js, js/economy.js and js/management.js, so
    the help can't drift from the real numbers.
    ========================================================================== */
@@ -368,14 +368,63 @@
               return '<td class="num nowrap">' + (m ? sign(m.stat) + (w.pct ? '' : '') : '—') + '</td>';
             }).join('') + '</tr>';
         }).join('') + '</tbody>';
-      $('streak-source').innerHTML = 'The high-school training camps (the next part) hand them out. Each camp has a Hot Streaks score out of five (the spec: Nike All-American 2, Adidas ABCD, Five-Star and University 3, Regional Skills 5), and you leave with that many, in skills your position uses. The better the score, the better the odds of the big ones. Until the camps are in, each of the six has a sample set (one of each) to try them out.';
-      $('streak-camps').innerHTML = '<thead><tr><th scope="col" class="num">SCORE</th><th scope="col" class="num">STREAKS</th>' +
+      $('streak-source').innerHTML = 'The <a href="#ratings/camps">summer camps</a> after the junior year hand them out. Each camp has a Hot Streaks score out of five, and you leave with that many, in skills your position uses. Five-Star and Regional Skills hand out the same tiers every time; at the others a better week makes them hotter (a dominant week draws as if the score were about two higher).';
+      $('streak-camps').innerHTML = '<thead><tr><th scope="col">CAMP</th><th scope="col" class="num">SCORE</th><th scope="col" class="num">STREAKS</th>' +
         ST.order.map(function (t) { return '<th scope="col" class="num">' + ui.flame(t, 12, false) + ' ' + ST.tiers[t].label.toUpperCase() + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        [1, 2, 3, 4, 5].map(function (sc) {
-          var o = ST.tierOdds(sc);
-          return '<tr><td class="num">' + sc + ' / 5</td><td class="num">' + sc + '</td>' + ST.order.map(function (t) { return '<td class="num">' + Math.round(o[t] * 100) + '%</td>'; }).join('') + '</tr>';
+        EGE.camps.list.map(function (c) {
+          var n = c.score.streaks;
+          var cells;
+          if (c.tiers) {
+            cells = ST.order.map(function (t) { return '<td class="num">' + c.tiers.filter(function (x) { return x === t; }).length + '</td>'; }).join('');
+          } else {
+            var o = ST.tierOdds(n);
+            cells = ST.order.map(function (t) { return '<td class="num">' + Math.round(o[t] * 100) + '%</td>'; }).join('');
+          }
+          return '<tr><th scope="row" class="nowrap">' + ui.esc(c.short) + '</th><td class="num">' + n + ' / 5</td><td class="num">' + n + '</td>' + cells + '</tr>';
         }).join('') + '</tbody>';
+      $('streak-camps').insertAdjacentHTML('afterend', '<p class="soft-95" style="margin:6px 4px 2px">Flat camps: how many of each. The others: the odds of each tier for a solid week.</p>');
     }
     drawStreaks();
+
+    /* --- summer camps (js/camps.js) ------------------------------------------- */
+    function drawCamps() {
+      var CP = EGE.camps;
+      var T = EGE.timeline;
+      var sign = function (x) { return (x > 0 ? '+' : (x < 0 ? '−' : '±')) + Math.abs(x); };
+      $('camp-table').innerHTML = '<thead><tr><th scope="col">CAMP</th><th scope="col">WHEN, WHERE</th><th scope="col" class="num">XP</th><th scope="col" class="num">REP</th>' +
+        '<th scope="col" class="num">STREAKS</th><th scope="col">OFFERS</th></tr></thead><tbody>' +
+        CP.list.map(function (c) {
+          var o = CP.outlook(c);
+          var d = CP.dates(c);
+          var xp = o.xp.length > 1 ? o.xp[0] + '–' + o.xp[2] + ' <span class="muted">(' + o.xp[1] + ')</span>' : String(o.xp[0]);
+          var rep = o.rep.length > 1 ? sign(o.rep[0]) + ' to ' + sign(o.rep[2]) + ' <span class="muted">(' + sign(o.rep[1]) + ')</span>' : sign(o.rep[0]);
+          return '<tr><th scope="row">' + ui.esc(c.name) + (c.invite ? '<br><span class="soft-95">Invite only: ' + c.invite + ' Rep</span>' : '') + '</th>' +
+            '<td>' + ui.esc(T.fmt(d.start, false)) + '–' + ui.esc(T.fmt(d.end, false)) + '<br><span class="soft-95">' + ui.esc(c.where) + '</span></td>' +
+            '<td class="num nowrap">' + c.score.xp + '/5<br>' + xp + '</td><td class="num nowrap">' + c.score.rep + '/5<br>' + rep + '</td>' +
+            '<td class="num nowrap">' + c.score.streaks + '/5<br>' + o.streaks + '</td><td>' + ui.esc(c.offersText) + '</td></tr>';
+        }).join('') + '</tbody>';
+      $('camp-table').insertAdjacentHTML('afterend', '<p class="soft-95" style="margin:6px 4px 2px">Scores out of 5 are the spec\'s. Under them: what the camp pays, worst to best (typical in brackets). One flat number means it pays that every time, however you play.</p>');
+      $('camp-grading').innerHTML = 'Camp games are high-school games on made-up camp teams drawn from the camp\'s field (the Nike field is the best in the country), and the coaches play everyone about the same minutes. Your week is graded against what <b>your</b> overall usually does against <b>that</b> field (game score per 32 minutes), so a grade means the same at every camp: a 50 can dominate ABCD and a 65 can have a rough week at Nike. The grade moves XP, Rep and the streaks at Nike and ABCD, and the offers everywhere but Regional.';
+      $('camp-grades').innerHTML = '<thead><tr><th scope="col">WEEK</th><th scope="col" class="num">HOW OFTEN</th><th scope="col" class="num">NIKE REP</th><th scope="col" class="num">ABCD REP</th><th scope="col" class="num">NIKE XP</th><th scope="col">OFFERS</th></tr></thead><tbody>' +
+        [['dominant', 1.6, '10%'], ['standout', 0.85, '20%'], ['solid', 0, '40%'], ['quiet', -0.85, '20%'], ['rough', -1.6, '10%']].map(function (r) {
+          var g = CP.grades.filter(function (x) { return x.key === r[0]; })[0];
+          var offers = { dominant: 'Nike 3, ABCD 2, Five-Star sometimes 1, University: Duke or Kentucky (+1)', standout: 'Nike 2, ABCD 1, University: a top program (+1)',
+            solid: 'Nike 1, University: a decent Division I school', quiet: 'University: a decent Division I school', rough: 'University: a decent Division I school' }[r[0]];
+          return '<tr><th scope="row"><span class="grade camp-grade camp-grade--' + g.key + '">' + g.label.toUpperCase() + '</span></th><td class="num">' + r[2] + '</td>' +
+            '<td class="num">' + sign(Math.round(CP.repMove(CP.camp.nike, r[1]) * 10) / 10) + '</td><td class="num">' + sign(Math.round(CP.repMove(CP.camp.abcd, r[1]) * 10) / 10) + '</td>' +
+            '<td class="num">' + CP.xpFor(CP.camp.nike, r[1]) + '</td><td>' + offers + '</td></tr>';
+        }).join('') + '</tbody>';
+      $('camp-grades').insertAdjacentHTML('afterend', '<p class="soft-95" style="margin:6px 4px 2px">Typical numbers for each grade (Nike and ABCD move smoothly with how far above or below your level the week was).</p>');
+      $('camp-rules').innerHTML = [
+        '<b>One camp a summer.</b> Sign-ups open the day after the junior season\'s state finals (' + T.fmt(CP.season().opens) + ') and close the day before each camp. Switch as often as you like until yours starts.',
+        '<b>Nike is invite only:</b> ' + CP.camp.nike.invite + ' Rep after your junior year. Nike and ABCD are the same week, so they\'re one or the other anyway.',
+        '<b>Your ratings the day you sign up</b> are the ones the camp plays with. Buy points first, then sign up (again) to bring them.',
+        '<b>Rep:</b> a gain counts for less the nearer you are to 100 (a 70 can gain the full 15, an 85 half of it). A loss counts in full.',
+        '<b>Offers from a camp are for keeps.</b> They stay on your list through the senior year, whatever your Rep does next, next to the ones your Rep brings in.',
+        '<b>XP and streaks</b> are paid when the camp ends. The streaks wait on your player card for the senior season.',
+        '<b>The camp report</b> (who went where, how they played, the offers) is public. Your Rep change only you see.'
+      ].map(function (x) { return '<li>' + x + '</li>'; }).join('');
+    }
+    drawCamps();
   } });
 }());

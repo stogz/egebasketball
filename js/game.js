@@ -154,6 +154,9 @@
       starters: [30, 28, 26, 25, 23], bench: [12, 8, 5, 2, 1]
     }
   };
+  /* a summer camp game (js/camps.js): high-school rules, but camp coaches
+     play all ten about the same minutes, so everyone gets seen */
+  LEVELS.camp = Object.assign({}, LEVELS.hs, { key: 'camp', starters: [17, 17, 16, 16, 16], bench: [16, 16, 16, 15, 15] });
   function lift(t, d) {
     return Object.assign({}, t, {
       roster: t.roster.map(function (p) {

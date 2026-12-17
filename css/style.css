@@ -1003,3 +1003,36 @@ a.taskbar__tray:hover { text-decoration: underline; }
 .inventory__tag--streak { background: #b03a00; }
 @media (prefers-reduced-motion: reduce) { .flame--blazing { animation: none; } }
 .flame .icon, .panel__head .flame .icon, .titlebar .flame .icon { color: inherit; }
+
+/* --- summer camps (js/camps.js): the five camps, your week, the report ----------- */
+.camp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 10px; }
+.camp-card { gap: 8px; border-top: 4px solid #6b6b6b; }
+.camp-card--nike { border-top-color: #b00000; }
+.camp-card--abcd { border-top-color: #00366b; }
+.camp-card--fivestar { border-top-color: #8a5d00; }
+.camp-card--university { border-top-color: #005a16; }
+.camp-card--regional { border-top-color: #5b00a8; }
+.camp-card__head { display: flex; align-items: center; gap: 8px; }
+.camp-card__head .icon { flex: none; color: #000000; }
+.camp-card__tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.camp-chip { display: inline-block; padding: 2px 6px; font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; border: 1px solid #000000; background: #efefef; color: #000000; white-space: nowrap; }
+.camp-chip--invite { background: #ffe08a; }
+.camp-chip--open { background: #b8f0c4; }
+.camp-chip--on { background: #b00000; color: #ffffff; }
+.camp-chip--done { background: #6b6b6b; color: #ffffff; }
+.camp-scores { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #f4f4f4; box-shadow: var(--sunken); }
+.camp-score { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.camp-score__k { flex: none; width: 62px; font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; }
+.camp-score .pips { flex: none; }
+.camp-score__v { flex: 1 1 100%; font-size: 14px; color: #333333; }
+.pips { display: inline-flex; gap: 2px; }
+.pip { width: 10px; height: 10px; background: #ffffff; box-shadow: inset 0 0 0 1px #9a9a9a; }
+.pips--xp .pip--on { background: #8a5d00; box-shadow: none; }
+.pips--rep .pip--on { background: #c04a00; box-shadow: none; }
+.pips--streaks .pip--on { background: #ff3b1f; box-shadow: none; }
+.camp-grade--dominant { background: #5b00a8; color: #ffffff; }
+.camp-grade--standout { background: #005a16; color: #ffffff; }
+.camp-grade--solid { background: #e0e0e0; }
+.camp-grade--quiet { background: #ffe0b0; }
+.camp-grade--rough { background: #ffc4c4; }
+.inventory__tag--camp { background: #00366b; }

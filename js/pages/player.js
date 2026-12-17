@@ -166,7 +166,7 @@
         var b = r.base;
         var parts = b.parts || {};
         var sign = function (x) { return (x >= 0 ? '+' : '') + (Math.round(x * 10) / 10); };
-        var senior = r.history.filter(function (h) { return h.year === r.history[0].year + 1; });
+        var senior = r.history.filter(function (h) { return h.n && h.year === r.history[0].year + 1; });
         $('rep-wrap').hidden = false;
         $('rep-box').innerHTML =
           '<div class="rep-top"><span class="rep-num">' + r.rep + '</span><span class="rep-of">/ 100</span>' +
@@ -189,6 +189,28 @@
       }, function () { /* not yours */ });
     }
 
+    /* the summer camp after the junior year: anyone sees where he went and
+       how he played; the Rep it moved is on the Rep box, yours only */
+    function drawCamp(c) {
+      var cm = c.camp;
+      var show = c.campOpens && (mine ? CFG.date >= c.campOpens : !!(cm && cm.grade));
+      $('camp-wrap').hidden = !show;
+      if (!show) { return; }
+      var who = mine ? 'You' : player.first;
+      var text;
+      if (cm && cm.grade) {
+        var a = cm.avg;
+        text = (cm.sample ? 'The sample sent ' + (mine ? 'you' : 'him') + ' to the ' : who + ' went to the ') + '<b>' + ui.esc(cm.name) + '</b>: a <b>' + ui.esc(cm.grade.label.toLowerCase()) + '</b> week, ' +
+          a.pts + ' pts, ' + a.reb + ' reb and ' + a.ast + ' ast a game' +
+          (cm.offers.length ? ', and ' + cm.offers.map(function (o) { return ui.esc(o.name); }).join(', ') + ' offered on the spot.' : '.');
+      } else if (cm && cm.name) {
+        text = (mine ? 'You\'re' : player.first + ' is') + ' signed up for the <b>' + ui.esc(cm.name) + '</b>, ' + T.fmt(cm.dates.start, false) + ' to ' + T.fmt(cm.dates.end) + '.';
+      } else {
+        text = 'You haven\'t picked a summer camp yet. <a href="#camps">See the five camps ▸</a>';
+      }
+      $('camp-text').innerHTML = text;
+    }
+
     function drawCareer(c) {
       var hs = c.highSchool;
       var col = c.college;
@@ -203,6 +225,7 @@
 
       /* recruiting: offers in the senior year, signing in the signing periods */
       drawRep();
+      drawCamp(c);
       var sg = c.signing;
       $('recruit-wrap').hidden = !c.offers;
       if (c.offers) {
@@ -380,7 +403,9 @@
         return;
       }
       var when = res.next ? (res.next.n === 1 ? 'the ' + res.next.season + ' opener' : 'game ' + res.next.n + ' of ' + (res.next.n + res.next.left - 1)) : '';
-      $('streaks-note').innerHTML = !res.owned.length ? 'No streaks to light. The training camps hand them out.'
+      $('streaks-note').innerHTML = !res.owned.length ? (res.lit.length ? 'No streaks left to light.'
+        : EGE.camps && CFG.date <= EGE.camps.season().lastEnd ? 'No streaks to light yet. Your summer camp hands them out: <a href="#camps">see the five camps ▸</a>'
+          : 'No streaks to light.')
         : (res.canLight ? 'Light one and it starts with your next game (' + when + '). Two can burn at once, never two of the same skill, and a streak ends with the season.'
           : ui.esc(res.why));
       $('streaks-owned').innerHTML = res.owned.map(function (s) {
@@ -388,7 +413,7 @@
         return '<div class="card-95 streak-card streak-card--' + s.tier + '">' +
           '<span class="streak-card__head">' + ui.flame(s.tier, 24, false) + '<span class="card-95__name">' + ui.esc(s.label) + '</span></span>' +
           '<span>' + ui.esc(s.text) + '.</span>' +
-          '<span class="soft-95">' + (s.source === 'Sample' ? 'Sample streak, to try them out (the training camps hand them out)' : 'From ' + ui.esc(s.source)) + '</span>' +
+          '<span class="soft-95">' + 'From ' + ui.esc(s.source) + '</span>' +
           (s.short && res.canLight && !s.blocked ? '<span class="soft-95"><b>Only ' + s.short + ' games left this season: the other ' + (ST.tiers[s.tier].games - s.short) + ' would be lost.</b></span>' : '') +
           (s.blocked ? '<span class="soft-95">' + ui.esc(s.blocked) + '</span>' : '') +
           '<button class="btn-95' + (off ? '' : ' btn-95--default') + '" type="button" data-light="' + ui.esc(s.id) + '"' + (off ? ' disabled' : '') + '>Light it</button></div>';

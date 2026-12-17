@@ -81,6 +81,11 @@
         <div class="panel__body" id="rep-body"></div>
       </section>
 
+      <section class="panel" id="camp-panel" aria-labelledby="camp-title" hidden>
+        <div class="panel__head"><span id="camp-icon"></span><h2 class="panel__title" id="camp-title">SUMMER CAMP</h2></div>
+        <div class="panel__body" id="camp-body"></div>
+      </section>
+
       <section class="panel" id="streak-panel" aria-labelledby="streak-title" hidden>
         <div class="panel__head"><span id="streak-icon"></span><h2 class="panel__title" id="streak-title">HOT STREAKS</h2></div>
         <div class="panel__body" id="streak-body"></div>
@@ -421,6 +426,10 @@
           <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">Your Rep</h2><span class="soft-95">Only you see this · <a href="#ratings/rep">How Rep works ▸</a></span></div>
           <div class="rep-box" id="rep-box"></div>
         </div>
+        <div class="stack" style="gap:8px" id="camp-wrap" hidden>
+          <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">Summer camp</h2><a href="#camps">CAMPS ▸</a></div>
+          <p style="margin:0" id="camp-text"></p>
+        </div>
         <div class="stack" style="gap:8px" id="recruit-wrap" hidden>
           <h2 class="lbl" style="margin:0;font-size:22px;color:#000">Recruiting</h2>
           <p style="margin:0" id="recruit-note"></p>
@@ -491,6 +500,37 @@
   </div>
 </template>
 
+<template id="view-camps">
+  <div class="stack" id="camps">
+    <section class="window" aria-labelledby="cp-title">
+      <div class="titlebar" id="cp-title">CAMPS.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="addressbar"><a href="#home">◀ Home</a><span class="addressbar__path">C:\EGE\SUMMER_1996\</span></div>
+      <div class="dialog__body">
+        <p style="margin:0">After the junior year, each of the six goes to <b>one</b> summer camp. Each pays in XP, Rep and hot streaks, and some bring college offers. The national showcases can make your recruitment or cost you; the development camps pay the same whatever happens.</p>
+        <div class="facts" id="cp-facts"></div>
+        <p class="note-95" style="margin:0" id="cp-note"></p>
+      </div>
+    </section>
+
+    <div class="section-head"><h2 class="section-title"><span class="br">[</span> THE FIVE CAMPS <span class="br">]</span></h2><a href="#ratings/camps">HOW CAMPS WORK ▸</a></div>
+    <div class="camp-list" id="cp-list"></div>
+
+    <div id="cp-mine-wrap" hidden>
+      <div class="section-head" id="mine"><h2 class="section-title"><span class="br">[</span> YOUR CAMP <span class="br">]</span></h2><span class="muted">YOUR REP CHANGE: ONLY YOU SEE IT</span></div>
+      <section class="window" aria-labelledby="cp-mine-title">
+        <div class="titlebar" id="cp-mine-title">RESULTS.TXT</div>
+        <div class="dialog__body" id="cp-mine"></div>
+      </section>
+    </div>
+
+    <div class="section-head" id="report"><h2 class="section-title"><span class="br">[</span> CAMP REPORT <span class="br">]</span></h2><span class="muted" id="cp-report-note"></span></div>
+    <section class="window" aria-label="Where the six went and how they played">
+      <div class="titlebar">REPORT.TXT</div>
+      <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact" id="cp-report"></table></div>
+    </section>
+  </div>
+</template>
+
 <template id="view-timeline">
   <div class="stack" id="timeline">
     <section class="window" aria-labelledby="tl-title">
@@ -552,6 +592,7 @@
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-ai" id="t-ai">Front-office AI</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-rep" id="t-rep">Rep</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-streaks" id="t-streaks">Hot streaks</button>
+        <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-camps" id="t-camps">Camps</button>
       </div>
 
       <div role="tabpanel" id="tab-scale" aria-labelledby="t-scale" class="window__body" style="gap:12px">
@@ -674,6 +715,16 @@
         <h2 class="lbl help-head">Where they come from</h2>
         <p style="margin:0" id="streak-source"></p>
         <div class="well table-wrap"><table class="table-95 table-95--compact" id="streak-camps"></table></div>
+      </div>
+
+      <div role="tabpanel" id="tab-camps" aria-labelledby="t-camps" class="window__body" style="gap:12px" hidden>
+        <p style="margin:0">After the junior year each of the six picks <b>one summer camp</b> (summer 1996). Each pays XP, Rep and hot streaks; some bring college offers. Sign up on the <a href="#camps">Camps page</a> any time between the end of the junior season and the day the camp starts, and switch as often as you like until then.</p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="camp-table"></table></div>
+        <h2 class="lbl help-head">How a week is graded</h2>
+        <p style="margin:0" id="camp-grading"></p>
+        <div class="well table-wrap"><table class="table-95 table-95--compact" id="camp-grades"></table></div>
+        <h2 class="lbl help-head">The rules</h2>
+        <ul class="guide-list" id="camp-rules"></ul>
       </div>
     </section>
   </div>
@@ -844,6 +895,7 @@
 <script src="js/season.js?v=dev"></script>
 <script src="js/highschool.js?v=dev"></script>
 <script src="js/streaks.js?v=dev"></script>
+<script src="js/camps.js?v=dev"></script>
 <script src="js/sample-data.js?v=dev"></script>
 <script src="js/data.js?v=dev"></script>
 <script src="js/sim-data.js?v=dev"></script>
@@ -859,6 +911,7 @@
 <script src="js/pages/login.js?v=dev"></script>
 <script src="js/pages/ratings.js?v=dev"></script>
 <script src="js/pages/timeline.js?v=dev"></script>
+<script src="js/pages/camps.js?v=dev"></script>
 <script src="js/pages/scores.js?v=dev"></script>
 <script src="js/pages/game.js?v=dev"></script>
 <script src="js/pages/live.js?v=dev"></script>
