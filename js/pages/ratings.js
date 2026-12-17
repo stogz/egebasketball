@@ -2,7 +2,7 @@
    EGE in the NBA: how ratings work. #ratings
    Tabs: #ratings (the scale), #ratings/overall, #ratings/attributes,
    #ratings/archetypes, #ratings/lineup, #ratings/identities, #ratings/xp,
-   #ratings/ai, #ratings/rep. Everything here is drawn from js/attributes.js,
+   #ratings/ai, #ratings/rep, #ratings/streaks. Everything here is drawn from js/attributes.js,
    js/lineup.js, js/identities.js, js/economy.js and js/management.js, so
    the help can't drift from the real numbers.
    ========================================================================== */
@@ -330,5 +330,52 @@
         }).join('') + '</tbody>';
     }
     drawRep();
+
+    /* --- hot streaks (js/streaks.js) ---------------------------------------- */
+    function drawStreaks() {
+      var ST = EGE.streaks;
+      var M = ST.measured || {};
+      var sign = function (x) { return (x > 0 ? '+' : (x < 0 ? '−' : '')) + Math.abs(x); };
+      var avgZ = function (t) {
+        var keys = Object.keys(M);
+        return keys.length ? keys.reduce(function (s, k) { return s + M[k][t].z; }, 0) / keys.length : 0;
+      };
+      $('streak-tiers').innerHTML = '<thead><tr><th scope="col">TIER</th><th scope="col" class="num">BOOST</th><th scope="col" class="num">GAMES</th><th scope="col" class="num" title="Game grades are z-scores: 1 is a whole grade band">GRADE A GAME</th><th scope="col">WHAT IT IS</th></tr></thead><tbody>' +
+        ST.order.map(function (k) {
+          var t = ST.tiers[k];
+          return '<tr><th scope="row" class="nowrap">' + ui.flame(k, 24, false) + ' ' + t.label + '</th><td class="num">+' + t.plus + '</td><td class="num">' + t.games + '</td>' +
+            '<td class="num">+' + avgZ(k).toFixed(2) + '</td><td>' + ui.esc(t.blurb) + '</td></tr>';
+        }).join('') + '</tbody>';
+      $('streak-rules').innerHTML = [
+        '<b>Light it</b> on your player page. It starts with your next game, raises every rating of its skill for its games, then they go back.',
+        '<b>Two at once</b>, never two of the same skill.',
+        '<b>It ends with the season.</b> Games it hasn\'t reached by then are lost, so a blazing streak lit with four games left burns for four. The page tells you before you light it.',
+        '<b>Your overall doesn\'t move.</b> Games are graded against your overall, so a streak means better grades (more XP), and Rep reads the numbers, so it helps Rep a little. Your ratings show the boost while it burns.',
+        '<b>Everyone sees the fire</b> on your schedule and game log. The streaks you haven\'t lit only you see.',
+        '<b>High-school games only, for now.</b> College and NBA games will use them once the six play in the sim; until then you keep the ones you have.'
+      ].map(function (x) { return '<li>' + x + '</li>'; }).join('');
+      var posOf = function (key) {
+        return A.positions.filter(function (p) { return ST.weights(p)[key] > 0; }).join(' ');
+      };
+      $('streak-skills').innerHTML = '<thead><tr><th scope="col">SKILL</th><th scope="col">RATINGS</th><th scope="col">WHO GETS IT</th><th scope="col">WATCH</th>' +
+        ST.order.map(function (t) { return '<th scope="col" class="num">' + ui.flame(t, 12, false) + ' ' + ST.tiers[t].label.toUpperCase() + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        ST.skills.map(function (sk) {
+          var w = ST.watch[sk.watch];
+          return '<tr><th scope="row" class="nowrap">' + ui.esc(sk.label) + '</th><td>' + ui.esc(ST.ratingNames(sk.key)) + '</td><td class="nowrap">' + posOf(sk.key) + '</td>' +
+            '<td class="nowrap">' + ui.esc(w.label) + '</td>' +
+            ST.order.map(function (t) {
+              var m = M[sk.key] && M[sk.key][t];
+              return '<td class="num nowrap">' + (m ? sign(m.stat) + (w.pct ? '' : '') : '—') + '</td>';
+            }).join('') + '</tr>';
+        }).join('') + '</tbody>';
+      $('streak-source').innerHTML = 'The high-school training camps (the next part) hand them out. Each camp has a Hot Streaks score out of five (the spec: Nike All-American 2, Adidas ABCD, Five-Star and University 3, Regional Skills 5), and you leave with that many, in skills your position uses. The better the score, the better the odds of the big ones. Until the camps are in, each of the six has a sample set (one of each) to try them out.';
+      $('streak-camps').innerHTML = '<thead><tr><th scope="col" class="num">SCORE</th><th scope="col" class="num">STREAKS</th>' +
+        ST.order.map(function (t) { return '<th scope="col" class="num">' + ui.flame(t, 12, false) + ' ' + ST.tiers[t].label.toUpperCase() + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        [1, 2, 3, 4, 5].map(function (sc) {
+          var o = ST.tierOdds(sc);
+          return '<tr><td class="num">' + sc + ' / 5</td><td class="num">' + sc + '</td>' + ST.order.map(function (t) { return '<td class="num">' + Math.round(o[t] * 100) + '%</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody>';
+    }
+    drawStreaks();
   } });
 }());

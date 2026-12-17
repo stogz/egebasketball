@@ -123,23 +123,43 @@
      Not a schedule: the six haven't picked schools. */
   function playSeason(us, seed, opts) {
     opts = opts || {};
-    var prog = PROGRAM[us.level] || PROGRAM.average;
     var n = opts.games || 25;
-    var rnd = EGE.rng('hs-season:' + seed);
+    var means = oppMeans(us, seed, n);
     var games = [];
-    for (var g = 0; g < n; g += 1) {
-      var oppMean = prog.opp + gauss(rnd) * prog.spread;
-      var opp = team(prog.key, seed + ':opp' + g, { mean: oppMean, abbr: 'OPP' });
-      var home = g % 2 === 0;
-      var res = G.play(home ? us : opp, home ? opp : us, { year: opts.year || 1995, level: 'hs', seed: 'hs:' + seed + ':' + g, log: !!opts.log });
-      var side = home ? 0 : 1;
-      games.push({
-        n: g + 1, home: home, opp: opp.strength, oppTeam: opp,
-        us: res.score[side], them: res.score[1 - side], won: res.score[side] > res.score[1 - side],
-        lines: res.box[side], team: res.team[side], res: res
-      });
-    }
+    for (var g = 0; g < n; g += 1) { games.push(playGame(us, seed, g, means[g], opts)); }
     return games;
+  }
+  /* the season's opponents, as how good each one is (a few cupcakes, a few tough nights) */
+  function oppMeans(us, seed, n) {
+    var prog = PROGRAM[us.level] || PROGRAM.average;
+    var rnd = EGE.rng('hs-season:' + seed);
+    var out = [];
+    for (var g = 0; g < n; g += 1) { out.push(prog.opp + gauss(rnd) * prog.spread); }
+    return out;
+  }
+  /* game g (from 0) of the season: the same opponent and the same seed
+     every time, so a game can be played again on its own (a hot streak
+     replays the games it covers with the boosted ratings) */
+  function playGame(us, seed, g, oppMean, opts) {
+    opts = opts || {};
+    var prog = PROGRAM[us.level] || PROGRAM.average;
+    if (oppMean == null) { oppMean = oppMeans(us, seed, g + 1)[g]; }
+    var opp = team(prog.key, seed + ':opp' + g, { mean: oppMean, abbr: 'OPP' });
+    var home = g % 2 === 0;
+    var res = G.play(home ? us : opp, home ? opp : us, { year: opts.year || 1995, level: 'hs', seed: 'hs:' + seed + ':' + g, log: !!opts.log });
+    var side = home ? 0 : 1;
+    return {
+      n: g + 1, home: home, opp: opp.strength, oppTeam: opp,
+      us: res.score[side], them: res.score[1 - side], won: res.score[side] > res.score[1 - side],
+      lines: res.box[side], team: res.team[side], res: res
+    };
+  }
+  /* the team with one player on a hot streak: { rating: plus } (the engine
+     adds it on top of the high-school ratings, js/game.js heat()) */
+  function withStreak(us, playerId, boosts) {
+    return Object.assign({}, us, { roster: us.roster.map(function (p) {
+      return p.id === playerId ? Object.assign({}, p, { streak: boosts }) : p;
+    }) });
   }
 
   /* --- Rep ------------------------------------------------------------------------------
@@ -272,6 +292,8 @@
     team: team,
     strength: strength,
     playSeason: playSeason,
+    playGame: playGame,
+    withStreak: withStreak,
     REP: REP,
     rep: { base: base, afterGame: afterGame, adjust: adjust, expected: expected, tier: tier, tiers: TIERS, onCurve: onCurve, demonstrated: demonstrated, season: season },
     repLines: repLines,

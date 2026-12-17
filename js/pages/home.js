@@ -41,6 +41,17 @@
           '<p style="margin:0;font-size:14px">' + ui.esc(ui.repNote(r)) + '</p>' +
           '<div class="row" style="gap:12px;font-size:14px"><a href="#' + ctx.me + '">Career tab ▸</a><a href="#ratings/rep">How Rep works ▸</a></div>';
       }, function () { /* not yours: nothing to show */ });
+      /* hot streaks: what's burning and what's ready (where they count) */
+      data.getStreaks(ctx.me).then(function (st) {
+        if (signal.aborted || (st.level !== 'hs' && !st.burning.length)) { return; }
+        document.getElementById('streak-panel').hidden = false;
+        document.getElementById('streak-icon').innerHTML = ui.flame('hot', 12, false);
+        var ready = st.owned.length ? '<div class="row" style="gap:6px;align-items:center;font-size:14px">' +
+            st.owned.map(function (s) { return ui.flame(s.tier, 12, s.label); }).join('') + '<span>' + st.owned.length + ' ready to light</span></div>' : '';
+        document.getElementById('streak-body').innerHTML =
+          (st.burning.length ? '<div class="streak-list">' + st.burning.map(ui.streakLine).join('') + '</div>' : '<p style="margin:0;font-size:14px">Nothing burning.</p>') + ready +
+          '<div class="row" style="gap:12px;font-size:14px"><a href="#' + ctx.me + '">' + (st.owned.length && st.canLight ? 'Light one ▸' : 'Your streaks ▸') + '</a><a href="#ratings/streaks">How streaks work ▸</a></div>';
+      }, function () { /* nothing to show */ });
     }
 
     data.listPlayers().then(function (players) {

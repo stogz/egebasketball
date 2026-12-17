@@ -41,6 +41,21 @@
         (mark ? '<div class="rep-meter__scale"><span>0</span><span style="left:' + mark + '%">NIKE ' + mark + '</span><span>100</span></div>' : '');
     },
 
+    /* a hot streak's flame in its tier's colour (js/streaks.js) */
+    flame: function (tier, size, title) {
+      var t = EGE.streaks.tiers[tier];
+      return '<span class="flame flame--' + tier + '" role="img" aria-label="' + t.label + '"' + (title === false ? '' : ' title="' + ui.esc(title || t.label) + '"') + '>' +
+        EGE.icon('hot-streak', size || 12) + '</span>';
+    },
+    /* a streak as a line: flame, name, what it does, games left */
+    streakLine: function (l) {
+      var left = l.status === 'burning' ? (l.left === l.games ? 'Starts with your next game' : l.left + ' of ' + l.games + ' games left')
+        : (l.status === 'done' ? 'Burned out' + (l.lost ? ' (' + l.lost + ' games lost to the end of the season)' : '') : 'Lit');
+      return '<div class="streak-line streak-line--' + l.tier + '">' + ui.flame(l.tier, 24, false) +
+        '<span class="streak-line__text"><b>' + ui.esc(l.label) + '</b><span>' + ui.esc(l.text) + '</span></span>' +
+        '<span class="streak-line__left">' + ui.esc(left) + '</span></div>';
+    },
+
     /* what a Rep result says, in a sentence (data.getRep) */
     repNote: function (r) {
       var j = r.junior;

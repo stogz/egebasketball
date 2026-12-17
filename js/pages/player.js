@@ -6,6 +6,8 @@
    Career: where he's been and what's next. On your own card that's where
    you sign with a college (senior year) and declare for the draft.
    Sponsors: active deals, and on your own card this season's offers.
+   Hot streaks: the ones burning (anyone sees those, on the schedule too),
+   and on your own card the ones you have, to light.
    Headshots: drop a picture at img/headshots/<id>.png (3:4, e.g. 600x800).
    ========================================================================== */
 
@@ -20,6 +22,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var CFG = EGE.config;
   var T = EGE.timeline;
+  var ST = EGE.streaks;
 
   function payText(pays, n) { return pays === 'xp' ? X.fmtXp(n) : X.fmtCash(n); }
   function seasons(n) { return n + (n === 1 ? ' season' : ' seasons'); }
@@ -106,11 +109,16 @@
           '<span class="ratings__num band--' + b.key + '" title="' + ui.esc(b.label + ': ' + b.blurb) + '">' + n + '</span>';
       }
       $('ratings').innerHTML = A.groups.map(function (g) { return bar(g.label, A.groupAverage(p.ratings, g.key)); }).join('');
+      /* a burning streak shows on its ratings (the overall doesn't move) */
+      var hotTier = {};
+      p.streaks.burning.forEach(function (l) { ST.skill[l.skill].attrs.forEach(function (k) { hotTier[k] = l.tier; }); });
       $('all-ratings').innerHTML = A.groups.map(function (g) {
         return '<span class="ratings__group">' + ui.esc(g.label.toUpperCase()) + (g.trainingOnly ? ' · TRAINING ONLY' : '') + '</span>' +
           g.items.map(function (a) {
-            var n = p.ratings[a.key];
-            return bar(a.label, n, a.about) + '<span class="ratings__band band--' + A.band(n).key + '">' + A.band(n).label.toUpperCase() + '</span>';
+            var plus = p.streaks.boosts[a.key] || 0;
+            var n = plus ? Math.min(99, p.ratings[a.key] + plus) : p.ratings[a.key];
+            var label = plus ? '<span class="rating-boost">' + a.label + ' ' + ui.flame(hotTier[a.key], 12, p.ratings[a.key] + ' + ' + plus + ' while the streak burns') + '</span>' : a.label;
+            return bar(label, n, a.about) + '<span class="ratings__band band--' + A.band(n).key + '">' + A.band(n).label.toUpperCase() + '</span>';
           }).join('');
       }).join('');
 
@@ -135,7 +143,8 @@
           var grade = pay.grade
             ? '<span class="grade grade--' + pay.grade.key + '" title="Game Score ' + pay.gameScore + ', expected ' + pay.expected + ' in ' + g.box.min + ' minutes">' + pay.grade.label + '</span>'
             : '<span class="muted">—</span>';
-          return '<tr><td>' + g.week + '</td><td>' + (g.home ? 'vs ' : '@ ') + ui.esc(g.opp) + '</td>' +
+          var fire = (g.streaks || []).map(function (x) { return ui.flame(x.tier, 12, ST.label(x)); }).join('');
+          return '<tr><td class="nowrap">' + g.week + (fire ? ' ' + fire : '') + '</td><td>' + (g.home ? 'vs ' : '@ ') + ui.esc(g.opp) + '</td>' +
             '<td class="' + (g.result === 'W' ? 'win' : (g.result === 'L' ? 'loss' : '')) + '">' + g.result + ' ' + g.score + '</td>' +
             '<td class="num">' + (g.box ? g.box.min : 0) + '</td><td class="num">' + g.pts + '</td><td class="num">' + g.reb + '</td><td class="num">' + g.ast + '</td>' +
             '<td>' + grade + '</td><td class="num">' + (pay.xp || 0) + '</td><td class="num">' + X.fmtCash(pay.cash || 0) + '</td></tr>';
@@ -174,7 +183,8 @@
           '</div>' : '') +
           (senior.length ? '<div class="well table-wrap"><table class="table-95 table-95--compact"><thead><tr><th scope="col">SENIOR GAME</th><th scope="col">RESULT</th><th scope="col" class="num">PTS</th><th scope="col" class="num" title="The opponent\'s top eight, average overall">OPP. LEVEL</th><th scope="col" class="num">REP</th></tr></thead><tbody>' +
             senior.slice(-6).reverse().map(function (h) {
-              return '<tr><td>Game ' + h.n + '</td><td>' + (h.won ? 'W ' : 'L ') + h.score + '</td><td class="num">' + h.pts + '</td><td class="num">' + h.opp.toFixed(1) + '</td><td class="num">' + h.rep.toFixed(1) + '</td></tr>';
+              var fire = h.streaks ? ' ' + h.streaks.map(function (x) { return ui.flame(x.tier, 12, ST.label(x)); }).join('') : '';
+              return '<tr><td class="nowrap">Game ' + h.n + fire + '</td><td>' + (h.won ? 'W ' : 'L ') + h.score + '</td><td class="num">' + h.pts + '</td><td class="num">' + h.opp.toFixed(1) + '</td><td class="num">' + h.rep.toFixed(1) + '</td></tr>';
             }).join('') + '</tbody></table></div>' : '');
       }, function () { /* not yours */ });
     }
@@ -354,6 +364,46 @@
       }
     });
 
+    /* --- hot streaks ------------------------------------------------------------ */
+    function drawStreaks(res) {
+      var burning = player.streaks.burning;
+      var show = mine ? !!res : burning.length > 0;
+      $('streaks-head').hidden = !show;
+      $('streaks-win').hidden = !show;
+      if (!show) { return; }
+      var done = mine ? res.lit.filter(function (l) { return l.status === 'done'; }).slice(0, 3) : [];
+      $('streaks-burning').innerHTML = burning.concat(done).map(ui.streakLine).join('') ||
+        '<p style="margin:0">Nothing burning right now.</p>';
+      if (!mine) {
+        $('streaks-note').textContent = '';
+        $('streaks-owned').innerHTML = '';
+        return;
+      }
+      var when = res.next ? (res.next.n === 1 ? 'the ' + res.next.season + ' opener' : 'game ' + res.next.n + ' of ' + (res.next.n + res.next.left - 1)) : '';
+      $('streaks-note').innerHTML = !res.owned.length ? 'No streaks to light. The training camps hand them out.'
+        : (res.canLight ? 'Light one and it starts with your next game (' + when + '). Two can burn at once, never two of the same skill, and a streak ends with the season.'
+          : ui.esc(res.why));
+      $('streaks-owned').innerHTML = res.owned.map(function (s) {
+        var off = !res.canLight || s.blocked;
+        return '<div class="card-95 streak-card streak-card--' + s.tier + '">' +
+          '<span class="streak-card__head">' + ui.flame(s.tier, 24, false) + '<span class="card-95__name">' + ui.esc(s.label) + '</span></span>' +
+          '<span>' + ui.esc(s.text) + '.</span>' +
+          '<span class="soft-95">' + (s.source === 'Sample' ? 'Sample streak, to try them out (the training camps hand them out)' : 'From ' + ui.esc(s.source)) + '</span>' +
+          (s.short && res.canLight && !s.blocked ? '<span class="soft-95"><b>Only ' + s.short + ' games left this season: the other ' + (ST.tiers[s.tier].games - s.short) + ' would be lost.</b></span>' : '') +
+          (s.blocked ? '<span class="soft-95">' + ui.esc(s.blocked) + '</span>' : '') +
+          '<button class="btn-95' + (off ? '' : ' btn-95--default') + '" type="button" data-light="' + ui.esc(s.id) + '"' + (off ? ' disabled' : '') + '>Light it</button></div>';
+      }).join('');
+    }
+    $('streaks-owned').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-light]');
+      if (!btn) { return; }
+      btn.disabled = true;
+      data.lightStreak(ctx.me, btn.getAttribute('data-light')).then(function (l) {
+        ui.toast('STREAKS.EXE', '<b>' + ui.esc(l.label) + '</b> is lit: ' + ui.esc(l.text) + ', starting with your next game.', 'hot-streak');
+        return reload();
+      }, function (err) { btn.disabled = false; ui.toast('STREAKS.EXE', ui.esc(err.message), 'hot-streak'); });
+    });
+
     function sticker(kind) {
       return '<span class="sticker sticker--' + kind + '">' + data.boosters[kind].mult + '</span>';
     }
@@ -362,7 +412,7 @@
       var limit = EGE.config.boosterLimit;
       $('booster-count').textContent = 'BOOSTERS ' + player.boostersPlaced + ' / ' + limit;
       $('schedule').innerHTML = '<thead><tr><th scope="col">WK</th><th scope="col">OPP</th><th scope="col">RESULT</th>' +
-        '<th scope="col">LINE</th><th scope="col">BOOSTER</th></tr></thead><tbody>' +
+        '<th scope="col">LINE</th><th scope="col">STREAK</th><th scope="col">BOOSTER</th></tr></thead><tbody>' +
         player.schedule.map(function (g) {
           var cell = '';
           if (g.booster && !g.played && mine) {
@@ -379,6 +429,7 @@
           return '<tr' + current + '><td>' + g.week + '</td><td>' + (g.home ? 'vs ' : '@ ') + ui.esc(g.opp) + '</td>' +
             '<td' + (g.played ? ' class="' + (g.result === 'W' ? 'win' : (g.result === 'L' ? 'loss' : '')) + '"' : '') + '>' + (g.played ? g.result + ' ' + g.score : (g.week === player.week ? 'THIS WEEK' : 'Upcoming')) + '</td>' +
             '<td>' + (g.played ? g.pts + ' PTS · ' + g.reb + ' REB · ' + g.ast + ' AST' : '') + '</td>' +
+            '<td><span class="streak-cell">' + (g.streaks || []).map(function (x) { return ui.flame(x.tier, 12, ST.label(x)); }).join('') + '</span></td>' +
             '<td style="padding-top:4px;padding-bottom:4px">' + cell + '</td></tr>';
         }).join('') + '</tbody>';
     }
@@ -428,13 +479,15 @@
     });
 
     function reload() {
-      return Promise.all([data.getPlayer(id), mine ? data.getSponsors(ctx.me) : Promise.resolve(null), data.getCareer(id)]).then(function (res) {
+      return Promise.all([data.getPlayer(id), mine ? data.getSponsors(ctx.me) : Promise.resolve(null), data.getCareer(id),
+        mine ? data.getStreaks(ctx.me) : Promise.resolve(null)]).then(function (res) {
         player = res[0];
         drawCard();
         drawLog();
         drawContract();
         drawSponsors(res[1]);
         drawCareer(res[2]);
+        drawStreaks(res[3]);
         drawSchedule();
       }, function () {
         $('player').innerHTML = '<section class="window"><div class="titlebar">ERROR.EXE</div><div class="dialog__body"><p style="margin:0">' +
