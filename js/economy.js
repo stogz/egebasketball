@@ -140,10 +140,14 @@
      NBA: measured on the game sim (js/game.js, tools/sim-check.js), which
      plays the real league to its real numbers: per 36 minutes, 73 (average
      rookie) 8.5, 80 11, 90 14, 99 17 (Shaq's real 1997-98 was about 21, a
-     99 season). High school and college: the sample's curve until those
-     games are simulated too. */
+     99 season). High school: measured on the engine's high-school games
+     (js/highschool.js, tools/hs-check.js), 50 about 9, 60 about 13, against
+     an average schedule: a tougher one grades you a little lower (and pays
+     a little less), a small-school one a little higher. College: the
+     sample's curve until those games are simulated too. */
   function expectedGameScore(ovr, minutes, phase) {
-    var per36 = !phase || phase === 'nba' ? Math.max(2, 0.336 * (ovr - 47.8)) : Math.max(2, 3 + 0.5 * (ovr - 55));
+    var per36 = !phase || phase === 'nba' ? Math.max(2, 0.336 * (ovr - 47.8))
+      : (phase === 'hs' ? Math.max(2, 8.7 + 0.42 * (ovr - 50)) : Math.max(2, 3 + 0.5 * (ovr - 55)));
     return per36 * (minutes || 0) / 36;
   }
   /* how much one night swings around that (the sim's: about 6 a 36 minutes) */

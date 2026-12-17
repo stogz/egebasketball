@@ -956,3 +956,21 @@ a.taskbar__tray:hover { text-decoration: underline; }
 .batch-strip__item--next { outline: 2px dotted var(--w95-navy); outline-offset: -2px; }
 .post-95 { margin: 0 8px 8px; background: var(--w95); box-shadow: var(--raised); }
 .post-95__text { margin: 0; padding: 8px 10px; max-height: 260px; overflow: auto; background: #ffffff; box-shadow: var(--sunken); white-space: pre-wrap; font-family: var(--font-body); font-size: 13px; }
+
+/* Rep (high school): the number, the bar to 100 with the Nike camp's line */
+.panel__aside { font-family: var(--font-pixel); font-size: 11px; letter-spacing: 1px; color: var(--party-line, #8a8a8a); }
+.rep-top { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.rep-num { font-family: var(--font-display); font-size: 56px; line-height: .85; color: var(--orange); text-shadow: 3px 3px 0 var(--orange-ink); }
+.rep-of { font-family: var(--font-pixel); font-size: 14px; }
+.rep-tier { font-weight: 700; }
+.rep-meter { position: relative; height: 14px; margin-top: 4px; background: #14130f; border: 1px solid #5a5a5a; }
+.rep-meter__fill { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--orange) 0 8px, transparent 8px 10px); }
+.rep-meter__mark { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; background: var(--yellow); }
+.rep-meter__scale { position: relative; height: 14px; font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; }
+.rep-meter__scale > span { position: absolute; top: 2px; }
+.rep-meter__scale > span:first-child { left: 0; }
+.rep-meter__scale > span:nth-child(2) { transform: translateX(-50%); }
+.rep-meter__scale > span:last-child { right: 0; }
+.rep-box { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.rep-box .rep-num { text-shadow: 3px 3px 0 #5a2a00; }
+.rep-parts { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

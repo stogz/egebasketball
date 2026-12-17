@@ -30,6 +30,17 @@
     if (ctx.me) {
       portal.href = '#' + ctx.me;
       portal.querySelector('.lbl').textContent = '[ ▶ My player ]';
+      /* Rep: high school only, and only your own */
+      data.getRep(ctx.me).then(function (r) {
+        if (!r || signal.aborted) { return; }
+        document.getElementById('rep-panel').hidden = false;
+        document.getElementById('rep-body').innerHTML =
+          '<div class="rep-top"><span class="rep-num">' + r.rep + '</span><span class="rep-of">/ 100</span></div>' +
+          '<div><span class="rep-tier">' + ui.esc(r.tier.label) + '</span>. ' + ui.esc(r.tier.note) + '</div>' +
+          ui.repMeter(r.exact, r.nike) +
+          '<p style="margin:0;font-size:14px">' + ui.esc(ui.repNote(r)) + '</p>' +
+          '<div class="row" style="gap:12px;font-size:14px"><a href="#' + ctx.me + '">Career tab ▸</a><a href="#ratings/rep">How Rep works ▸</a></div>';
+      }, function () { /* not yours: nothing to show */ });
     }
 
     data.listPlayers().then(function (players) {

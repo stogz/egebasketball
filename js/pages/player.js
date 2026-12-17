@@ -148,6 +148,37 @@
     }
     function stars(n) { return '★★★★★'.slice(0, n) + '<span class="muted">' + '★★★★★'.slice(n) + '</span>'; }
 
+    /* Rep: on your own card, in high school */
+    function drawRep() {
+      $('rep-wrap').hidden = true;
+      if (!mine) { return; }
+      data.getRep(ctx.me).then(function (r) {
+        if (!r || signal.aborted) { return; }
+        var b = r.base;
+        var parts = b.parts || {};
+        var sign = function (x) { return (x >= 0 ? '+' : '') + (Math.round(x * 10) / 10); };
+        var senior = r.history.filter(function (h) { return h.year === r.history[0].year + 1; });
+        $('rep-wrap').hidden = false;
+        $('rep-box').innerHTML =
+          '<div class="rep-top"><span class="rep-num">' + r.rep + '</span><span class="rep-of">/ 100</span>' +
+            '<span><span class="rep-tier">' + ui.esc(r.tier.label) + '</span>. ' + ui.esc(r.tier.note) + '</span></div>' +
+          ui.repMeter(r.exact, r.nike) +
+          '<p style="margin:0">' + ui.esc(ui.repNote(r)) + '</p>' +
+          (b.per32 ? '<div class="rep-parts">' +
+            '<span>Game score per 32: <b>' + b.per32 + '</b></span>' +
+            '<span>Competition: <b>' + b.comp + '</b> average overall</span>' +
+            '<span>What the junior year says you are: <b>' + b.demonstrated + '</b></span>' +
+            '<span>From the court: <b>' + Math.round(parts.play) + '</b></span>' +
+            '<span>Program: <b>' + sign(parts.exposure) + '</b></span>' +
+            '<span>Winning (' + Math.round(b.winPct * 100) + '%): <b>' + sign(parts.winning) + '</b></span>' +
+          '</div>' : '') +
+          (senior.length ? '<div class="well table-wrap"><table class="table-95 table-95--compact"><thead><tr><th scope="col">SENIOR GAME</th><th scope="col">RESULT</th><th scope="col" class="num">PTS</th><th scope="col" class="num" title="The opponent\'s top eight, average overall">OPP. LEVEL</th><th scope="col" class="num">REP</th></tr></thead><tbody>' +
+            senior.slice(-6).reverse().map(function (h) {
+              return '<tr><td>Game ' + h.n + '</td><td>' + (h.won ? 'W ' : 'L ') + h.score + '</td><td class="num">' + h.pts + '</td><td class="num">' + h.opp.toFixed(1) + '</td><td class="num">' + h.rep.toFixed(1) + '</td></tr>';
+            }).join('') + '</tbody></table></div>' : '');
+      }, function () { /* not yours */ });
+    }
+
     function drawCareer(c) {
       var hs = c.highSchool;
       var col = c.college;
@@ -155,12 +186,13 @@
         : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : (c.draft ? 'Eligible ' + c.draft.year : 'TBD'));
       $('career-facts').innerHTML = [
         fact('NOW', c.stage.label), fact('TEAM', c.team.name),
-        fact('HIGH SCHOOL', hs.short + ' (' + hs.city + ', ' + hs.state + ')'), fact('CLASS OF', String(T.classOf)),
+        fact('HIGH SCHOOL', 'Not picked yet (placeholder: ' + hs.short + ')'), fact('CLASS OF', String(T.classOf)),
         fact('COLLEGE', col ? col.name + (col.sample ? ' (sample)' : '') : (CFG.year < T.classOf ? 'Undecided' : 'None')),
         fact('DRAFT', draftFact)
       ].join('');
 
       /* recruiting: offers in the senior year, signing in the signing periods */
+      drawRep();
       var sg = c.signing;
       $('recruit-wrap').hidden = !c.offers;
       if (c.offers) {

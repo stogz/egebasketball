@@ -14,8 +14,9 @@
    recruit whom: a 5 goes after top-25 recruits only, a 2 takes who it can
    get, mostly from its own region.
 
-   RECRUITING (senior year, 1996-97): offers come from the overall at the
-   end of the junior season. Commit in the early signing period (Nov 13-20,
+   RECRUITING (senior year, 1996-97): offers come from Rep (js/highschool.js:
+   what recruiters think of you, from your junior year on), and move with it
+   through the senior year. Commit in the early signing period (Nov 13-20,
    1996) or the late one (Apr 9 - May 15, 1997).
    ========================================================================== */
 
@@ -114,23 +115,31 @@
     return c ? COLLEGES.filter(function (o) { return o.conf === c.conf && o.id !== id; }) : [];
   }
 
-  /* the lowest overall (end of the junior season) a program at each
-     prestige recruits; a program reaches about 2 lower in its own region */
+  /* the lowest Rep a program at each prestige offers: the blue bloods go
+     after top-50 recruits (80), a 1 takes a low-major prospect (30). A
+     program reaches a little lower in its own region and its own state.
+     (MIN_OVR: the same by overall, for a recruit with no Rep.) */
+  var MIN_REP = { 5: 80, 4: 68, 3: 55, 2: 42, 1: 30 };
   var MIN_OVR = { 5: 58, 4: 55, 3: 52, 2: 49, 1: 46 };
 
-  /* scholarship offers for a recruit: { ovr, state, rnd } -> programs, the
-     best first, each with how hard it's pushing (interest 0-100) */
+  /* scholarship offers for a recruit: { rep (or ovr), state } -> programs,
+     the best first, each with how hard it's pushing (interest 0-100) */
   function offers(recruit, rnd, count) {
     var region = REGION[recruit.state];
+    var byRep = recruit.rep != null;
     var pool = COLLEGES.map(function (c) {
       var local = c.region === region;
-      var line = MIN_OVR[c.prestige] - (local ? 2 : 0) - (c.state === recruit.state ? 1 : 0);
-      var reach = recruit.ovr - line;
+      var line = byRep ? MIN_REP[c.prestige] - (local ? 4 : 0) - (c.state === recruit.state ? 2 : 0)
+        : MIN_OVR[c.prestige] - (local ? 2 : 0) - (c.state === recruit.state ? 1 : 0);
+      /* in overall points: three of Rep are about one */
+      var reach = byRep ? (recruit.rep - line) / 3 : recruit.ovr - line;
       if (reach < 0) { return null; }
       /* a program a recruit is far too good for still calls, with less hope */
       var interest = Math.round(Math.max(20, Math.min(100, 55 + 10 * Math.min(reach, 4) - 4 * Math.max(0, reach - 6) +
         (local ? 15 : 0) + rnd() * 20 - 10)));
-      return { college: c, interest: interest, odds: (local ? 2 : 1) * (1 + c.prestige) * (0.5 + rnd()) };
+      /* who makes his list: bigger programs and nearby ones, and programs
+         near his level (one far beneath him rarely gets a look) */
+      return { college: c, interest: interest, odds: (local ? 2 : 1) * (1 + c.prestige) * Math.exp(-Math.max(0, reach - 4) / 3) * (0.5 + rnd()) };
     }).filter(Boolean);
     pool.sort(function (a, b) { return b.odds - a.odds; });
     return pool.slice(0, count || 6).sort(function (a, b) {
@@ -147,6 +156,7 @@
     conferenceOf: conferenceOf,
     region: REGION,
     minOvr: MIN_OVR,
+    minRep: MIN_REP,
     offers: offers
   };
 }());
