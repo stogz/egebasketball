@@ -26,10 +26,11 @@ reloading the site, and back/forward work.
 | `#team/lal` | One team through its front office's eyes: mode and why, roster needs by archetype, its draft/trade/FA weights, identity, trade targets, roster |
 | `#stogsdill` | A player's card (any player's id): ratings, career (the road, recruiting and signing a college, declaring for the draft, draft stock), game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own, pros only), hot streaks (lighting them on your own), booster schedule on your own |
 | `#timeline` | Where the site is on the timeline and the preview switcher (`#timeline/preview`), the six's road season by season (`/road`), any season's calendar (`/calendar`), the drafts with the lottery (`/draft`), the NBA season by season (`/eras`) |
+| `#camps` | The five summer training camps after the junior year: what each pays in XP, Rep and hot streaks, signing up (your own), how your week went, and where the six went |
 | `#shop`, `#shop/boosters`, `#shop/training` | Rating points, boosters, offseason training, all in XP (log in first) |
 | `#cards` | Open packs with cash, browse your collection (log in first) |
 | `#login`, `#login/shop` | Pick yourself, then your password; goes back to the shop after |
-| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`), the front-office AI (`#ratings/ai`), Rep (`#ratings/rep`), hot streaks (`#ratings/streaks`) |
+| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`), the front-office AI (`#ratings/ai`), Rep (`#ratings/rep`), hot streaks (`#ratings/streaks`), the summer camps (`#ratings/camps`) |
 | `#teams/offices` | Every team's front-office theme and its five philosophies, season by season |
 | `#scores`, `#scores/3` | The season's published scores, two weeks at a time, and the playoff bracket |
 | `#game/1999-0004` | One game: the score by quarter, both box scores and the play-by-play |
@@ -73,6 +74,7 @@ js/season.js         a season: schedule, two-week batches, standings, playoffs,
 js/sim-data.js       the season's data (EGE.data.sim*): preview, publish, games, LIVES
 js/highschool.js     high school: program levels, made-up teams, generic seasons, Rep
 js/streaks.js        hot streaks: tiers, skills, what a camp hands out
+js/camps.js          the five summer training camps: dates, camp games, grading a week, XP, Rep, streaks, offers
 js/schools.js        the six's high schools and ~100 D-I programs (1996-97 conferences), recruiting offers
 js/draft.js          the lottery and draft order, a prospect's stock, the draft itself
 js/sample-data.js    SAMPLE players, scores and schedule (made-up numbers)
@@ -92,6 +94,7 @@ tools/sim-check.js   plays whole 1997-98 seasons and checks them against the rea
 tools/season-check.js checks schedules, batches, playoffs, boosters and LIVES (node tools/season-check.js)
 tools/hs-check.js    checks high-school games, Rep, offers and game grades (node tools/hs-check.js)
 tools/streak-check.js checks hot streaks in the rules, the game and the data (node tools/streak-check.js)
+tools/camp-check.js  checks the camps against the spec, the grading on the engine, the payouts and the data (node tools/camp-check.js)
 ```
 
 ## Ratings and overall
@@ -339,7 +342,51 @@ High-school game grades (and so XP and cash) are measured on these games.
 A tougher schedule grades a little lower and pays a little less, and a
 small school's a little higher: the price of being seen.
 `node tools/hs-check.js` checks the games, Rep, offers and grades, and that
-the NBA plays exactly as before.
+the NBA plays exactly as before. The summer after the junior year is camp
+season (next section).
+
+## Summer camps
+
+After the junior year each of the six picks one summer training camp
+(`js/camps.js`, `#camps`). Sign-ups open the day after the junior state
+finals (March 17, 1996) and close the day before the camp. The dates and
+places are the real 1996 ones.
+
+| Camp | When, where | Games | XP | Rep | Streaks | Offers |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nike All-American (70 Rep, invite only) | Jul 7-11, Indianapolis | 8 | 3/5: 120-480 by play | 5/5: -5 to +15, about +5 | 2/5 | 3 dominant, 2 standout, 1 solid |
+| Adidas ABCD | Jul 7-11, Hackensack, N.J. | 8 | 3/5: 120-480 by play | 4/5: -5 to +15, about +4 | 3/5 | 2 dominant, 1 standout |
+| Five-Star | Jul 14-20, Honesdale, Pa. | 6 | 5/5: 500 flat | 2/5: +2 flat | 3: flaming, hot, hot | a dominant week, 1 in 3 times |
+| University | Jul 21-24, a D-I campus | 4 | 3/5: 300 flat | 3/5: 0 to +8, about +3 | 3/5 | 1 guaranteed (see below) |
+| Regional Skills | Jul 22-26, near home | 4 | 5/5: 500 flat | 1/5: +1 flat | 5: blazing, 2 flaming, 2 hot | none |
+
+- **The week is real games.** You play the camp's games on made-up camp
+  teams drawn from its field (the Nike field is about a 62 overall, the
+  Regional one 46), by high-school rules with even minutes. Your game
+  score per 32 minutes is read against what a camper of your overall
+  should put up there (measured on the engine), so a week is graded on
+  how you played, not how good you are: dominant (about 1 in 10), standout
+  (2 in 10), solid (4 in 10), quiet (2 in 10), rough (1 in 10).
+- **The grade drives the pay** at Nike and ABCD (XP, Rep and the odds of a
+  blazing streak) and at University (its offer). Five-Star and the Regional
+  camp pay the same whatever happens. A Rep gain shrinks near the top of
+  the ladder and never passes 100; a loss counts in full.
+- **Offers** come from the programs that watched, on your Rep after the
+  camp plus a reach (a big camp shows you to schools a notch above your
+  Rep). The University camp always offers a solid D-I program (prestige 2
+  or 3, near home if it can); a standout week makes it a prestige-4
+  program and adds one more; a dominant week gets Duke or Kentucky. Camp
+  offers stay on your recruiting list for good.
+- **Your ratings on the day you sign up** are the ones that play, so
+  points bought before signing up count at the camp.
+- **The sample.** Until the six sign up themselves, each has a sample pick
+  (Stogsdill Five-Star, Stewart Nike (ABCD below 70 Rep), Parr and Vitel ABCD, Clark University,
+  Hatch Regional) that counts for Rep and offers but pays no XP or streaks.
+  The `hs-camp` preview (August 5, 1996) shows the summer after the camps.
+
+`node tools/camp-check.js` checks the camps against the spec, measures the
+grading on the engine, works out the average pay of each camp and checks
+the data layer (`--fit` measures the grading again).
 
 ## Hot streaks
 
@@ -371,10 +418,11 @@ then back. Three tiers:
   rest stay exactly as they were.
 - **For now they count in high-school games only.** College and NBA games
   will use them once the six play in the sim.
-- **Where they come from:** the training camps (next), by each camp's Hot
+- **Where they come from:** the summer training camps, by each camp's Hot
   Streaks score out of five: that many streaks, in skills your position
-  uses, with better odds of the big ones at a higher score. Until then each
-  of the six has a sample set, one of each tier.
+  uses. Five-Star and the Regional camp always hand out the same tiers;
+  at the other three a better week means better odds of the big ones.
+  Nobody has any before the camps (the sample sets are gone).
 
 On average a streak lifts a game's grade by about 0.06 (hot), 0.08 (flaming)
 and 0.12 (blazing): over the whole streak, close to what a silver, gold or

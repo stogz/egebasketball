@@ -66,10 +66,12 @@
           : 'Before your first junior-year game the scouts only have their eye. Your junior year at a ' + where + ' sets your base Rep.';
       }
       var base = 'Set by your junior year at a ' + where + ': ' + line + '.';
+      var sign = function (x) { return (x >= 0 ? '+' : '') + x.toFixed(1); };
+      var camp = r.history.filter(function (h) { return h.camp; })[0];
+      if (camp) { base += ' Then the ' + camp.label + ': a ' + camp.grade.toLowerCase() + ' week, ' + sign(camp.delta) + '.'; }
       var senior = r.history.filter(function (h) { return h.n && h.year === r.history[0].year + 1; });
       if (senior.length) {
-        var d = r.exact - r.base.rep;
-        base += ' ' + (d >= 0 ? '+' : '') + d.toFixed(1) + ' over ' + senior.length + ' senior-year game' + (senior.length === 1 ? '' : 's') + '.';
+        base += ' ' + sign(r.exact - (camp ? camp.rep : r.base.rep)) + ' over ' + senior.length + ' senior-year game' + (senior.length === 1 ? '' : 's') + '.';
       }
       return base;
     },
@@ -225,7 +227,7 @@
   function footerHtml(season) {
     return '<a class="btn-95 taskbar__start" href="#home">Start</a>' +
       '<span class="taskbar__task">EGE_NBA.EXE</span>' +
-      '<span class="taskbar__links"><a href="#timeline">Timeline</a><a href="#teams/standings">League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a><a href="#sim" title="Play the season two weeks at a time (admins)">Sim</a>' +
+      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a href="#teams/standings">League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a><a href="#sim" title="Play the season two weeks at a time (admins)">Sim</a>' +
       (EGE.config.demo ? '<a href="#" data-reset title="Clears purchases, boosters and cards saved in this browser">Reset sample data</a>' : '') +
       '</span><a class="taskbar__tray" href="#timeline" title="' + ui.esc((EGE.config.demo ? 'Preview: ' + season.preview + '. ' : '') + 'See the timeline') + '">' +
         ui.esc(season.dateLabel.toUpperCase() + ' · ' + (season.inSeason ? 'WK ' + season.week : season.phase)) + '</a>';
