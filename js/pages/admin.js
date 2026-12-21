@@ -64,6 +64,7 @@
          that blocks publishing gets a line */
       var note = w.gap ? 'Weeks ' + (w.played + 1) + ' to ' + (w.game - 1) + ' aren\'t published yet.' : '';
       $('ad-week-note').hidden = !note;
+      $('adw-when').textContent = (w.games ? 'GAME ' + w.game + ' · ' : '') + String(w.week.label).toUpperCase();
       $('ad-week-note').innerHTML = note;
       var btn = function (k) { return document.querySelector('[data-wk="' + k + '"]'); };
       btn('play').hidden = !w.games || !!pv;
@@ -76,15 +77,17 @@
       $('ad-week-wrap').hidden = !pv;
       $('ad-week-post').hidden = !pv;
       if (pv) {
-        $('ad-week').innerHTML = '<thead><tr><th scope="col">PLAYER</th><th scope="col">GAME</th>' + ui.statHead() + '<th scope="col">GRADE</th><th scope="col" class="num">PAYS</th><th scope="col"></th></tr></thead><tbody>' +
+        $('ad-week').innerHTML = '<thead><tr><th scope="col">PLAYER</th><th scope="col" class="num">OVR</th><th scope="col">RESULT</th><th scope="col">OPP</th>' + ui.statHead() +
+          '<th scope="col">GRADE</th><th scope="col" class="num">XP</th><th scope="col" class="num">CASH</th><th scope="col"><span class="sr-only">Play again</span></th></tr></thead><tbody>' +
           pv.lines.map(function (l) {
-            return '<tr><th scope="row">' + ui.esc(l.name) + ' <span class="soft-95">' + l.ovr + '</span>' + (l.streaks ? ' 🔥' : '') + '</th>' +
-              '<td>' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + ' ' + (l.home ? 'vs ' : '@ ') + ui.esc(l.opp) + '</td>' +
+            return '<tr' + (l.min ? '' : ' class="is-bench"') + '><th scope="row">' + ui.esc(l.name) + (l.streaks ? ' 🔥' : '') + '</th><td class="num">' + l.ovr + '</td>' +
+              '<td class="' + (l.won ? 'win' : 'loss') + '">' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + '</td>' +
+              '<td>' + (l.home ? 'vs ' : '@ ') + ui.esc(l.opp) + '</td>' +
               ui.statCells(l.box) +
-              '<td>' + ui.esc(l.grade || '—') + '</td><td class="num">' + ui.esc(X.fmtXp(l.xp)) + (l.cash ? ' · ' + ui.esc(X.fmtCash(l.cash)) : '') + '</td>' +
-              '<td><button class="btn-95" type="button" data-reroll="' + l.id + '" title="Play his game again">↻</button></td></tr>';
+              '<td>' + ui.esc(l.grade || '—') + '</td><td class="num adw__pay">' + ui.esc(X.fmtXp(l.xp)) + '</td><td class="num adw__pay">' + (l.cash ? ui.esc(X.fmtCash(l.cash)) : '—') + '</td>' +
+              '<td><button class="btn-95" type="button" data-reroll="' + l.id + '" title="Play ' + ui.esc(l.name) + '\'s game again" aria-label="Play ' + ui.esc(l.name) + '\'s game again">↻</button></td></tr>';
           }).join('') + '</tbody>';
-        $('ad-week-post').innerHTML = '<p class="note-95" style="margin:8px">The Discord post:</p>' + postHtml(pv.post);
+        $('ad-week-post-body').innerHTML = postHtml(pv.post);
       }
     }
     function weekBusy(yes, text) {
@@ -109,7 +112,7 @@
       if (k === 'unpublish') {
         arm(b, 'unpublish', b.textContent, function () {
           weekAct(function () { return data.admin.unpublishWeek(); }, 'Taking it back…', function (r) {
-            try { window.sessionStorage.setItem('ege.admin.msg', 'Week ' + r.n + ' is off the site and its pay taken back. Its games are waiting below: re-roll any, then publish again (Discord gets a new post; the old one stays in the channel).'); } catch (err) { /* fine */ }
+            try { window.sessionStorage.setItem('ege.admin.msg', 'Week ' + r.n + ' taken back.'); } catch (err) { /* fine */ }
             location.reload();
           });
         });
@@ -117,7 +120,7 @@
       if (k === 'discard') { weekAct(function () { return data.admin.discardWeek(); }, 'Throwing it away…'); }
       if (k === 'publish') {
         weekAct(function () { return data.admin.publishWeek(); }, 'Publishing…', function (r) {
-          var said = r.post ? (r.sent && r.sent.sent ? 'Published and posted to Discord.' : 'Published. Not posted to Discord: ' + ((r.sent && r.sent.error) || 'no webhook') + ' Send it again below.') : 'On to the next week.';
+          var said = r.post ? (r.sent && r.sent.sent ? 'Published and posted to Discord.' : 'Published. Not posted to Discord: ' + ((r.sent && r.sent.error) || 'no webhook') + ' Use Send in DISCORD.EXE.') : 'On to the next week.';
           try { window.sessionStorage.setItem('ege.admin.msg', said); } catch (err) { /* fine */ }
           location.reload();
         });
@@ -153,13 +156,11 @@
       var d = EGE.discord.status();
       $('ad-hook').placeholder = d.hooked ? 'Saved: ' + d.hint + ' (paste a new one to replace it)' : 'https://discord.com/api/webhooks/...';
       $('ad-hook-note').textContent = d.hooked ? 'A webhook is saved.' : 'No webhook yet: posts are kept here and can be sent once one is saved.';
-      $('ad-posts').innerHTML = '<thead><tr><th scope="col">POST</th><th scope="col">WHEN</th><th scope="col">DISCORD</th><th scope="col"></th></tr></thead><tbody>' +
-        (d.posts.length ? d.posts.slice(0, 12).map(function (p) {
-          return '<tr><td>' + ui.esc(p.label) + '</td><td>' + ui.esc(new Date(p.at).toLocaleString()) + '</td>' +
-            '<td>' + (p.sent ? 'Sent' : ui.esc(p.error || 'Not sent')) + '</td>' +
-            '<td><button class="btn-95" type="button" data-send="' + p.id + '">' + (p.sent ? 'Post again' : 'Send') + '</button> <button class="btn-95" type="button" data-show="' + p.id + '">Show</button></td></tr>' +
-            '<tr hidden data-body="' + p.id + '"><td colspan="4">' + postHtml(p.messages) + '</td></tr>';
-        }).join('') : '<tr><td colspan="4">No posts yet.</td></tr>') + '</tbody>';
+      /* no post log here (Sam asked for it gone): one button for the last post */
+      var last = d.posts[0];
+      var rp = $('ad-repost');
+      rp.hidden = !last;
+      if (last) { rp.textContent = (last.sent ? 'Post ' : 'Send ') + last.label.replace(/,.*$/, '') + (last.sent ? ' again' : ''); rp.setAttribute('data-send', last.id); rp.disabled = false; }
     }
     on($('ad-hook-save'), 'click', function () {
       var v = $('ad-hook').value;
@@ -169,14 +170,10 @@
     on($('ad-hook-test'), 'click', function () {
       EGE.discord.test().then(function () { msg('Test sent. Check the channel.'); }, function (e) { msg('Test not sent: ' + (e.message === 'Failed to fetch' ? 'couldn\'t reach Discord.' : e.message)); });
     });
-    on($('ad-posts'), 'click', function (e) {
-      var s = e.target.closest('[data-send]');
-      var sh = e.target.closest('[data-show]');
-      if (sh) { var row = document.querySelector('[data-body="' + sh.getAttribute('data-show') + '"]'); row.hidden = !row.hidden; }
-      if (s) {
-        s.disabled = true;
-        EGE.discord.send(s.getAttribute('data-send')).then(function (r) { drawDiscord(); msg(r.sent ? 'Sent.' : 'Not sent: ' + r.error); }, failed);
-      }
+    on($('ad-repost'), 'click', function () {
+      var b = this;
+      b.disabled = true;
+      EGE.discord.send(b.getAttribute('data-send')).then(function (r) { drawDiscord(); msg(r.sent ? 'Sent.' : 'Not sent: ' + r.error); }, function (e) { b.disabled = false; failed(e); });
     });
 
     /* --- everyone ------------------------------------------------------------------ */

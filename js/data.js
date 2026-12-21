@@ -227,9 +227,15 @@
     var row = getLeague('week-preview');
     var old = row && row.preview && row.preview.year === ws.year && row.preview.n === ws.game ? row.preview : null;
     var pv = old && opts.id ? old : { year: ws.year, n: ws.game, start: ws.week.start, end: ws.week.end, games: {}, salt: {} };
+    var used = old ? old.salt || {} : {};
     S.players.forEach(function (p) {
       if (opts.id && p.id !== opts.id && old) { return; }
-      var salt = (pv.salt[p.id] || 0) + (opts.reroll || opts.id ? 1 : 0);
+      /* every play is a brand-new game: a fresh random seed each time (it
+         used to count up from the week's own seed, so "play them all again",
+         throw away + play, or take back + play could land on a game already
+         played and post the same line again) */
+      var salt;
+      do { salt = 1 + Math.floor(Math.random() * 2147483646); } while (salt === used[p.id]);
       pv.salt[p.id] = salt;
       pv.games[p.id] = playHsGame(p, ws.year, ws.game, state, salt);
     });
@@ -340,7 +346,7 @@
       T.weeks(y, 'hs').forEach(function (w) {
         if (w.n > HS_GAMES || w.n <= have || w.end >= t) { return; }
         var pv = { year: y, n: w.n, start: T.iso(w.start), end: T.iso(w.end), games: {}, salt: {} };
-        S.players.forEach(function (p) { pv.games[p.id] = playHsGame(p, y, w.n, state, 0); });
+        S.players.forEach(function (p) { pv.games[p.id] = playHsGame(p, y, w.n, state, 1 + Math.floor(Math.random() * 2147483646)); });
         commitWeek(pv, state);
         played += 1;
       });
