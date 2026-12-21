@@ -1051,3 +1051,21 @@ a.taskbar__tray:hover { text-decoration: underline; }
 .admin-ratings__item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; padding: 2px 0; }
 .admin-ratings__item .field-95 { width: 5em; min-height: 32px; font-size: 15px; }
 #ad-players tr[aria-current="true"] th, #ad-players tr[aria-current="true"] td { background: #fff6cc; }
+
+/* admin THIS_WEEK.EXE: one bar of actions, the table, the post folded away */
+.adw__when { margin-left: auto; font-weight: 400; color: #dfe7ff; letter-spacing: 1px; }
+.adw__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adw__gap { flex: 1 1 auto; }
+.adw__note { margin: 0 8px; }
+.adw__table th[scope="row"] { font-weight: 700; }
+.adw__table td.num, .adw__table th.num { text-align: right; }
+.adw__table .adw__pay { color: var(--w95-navy); }
+.adw__table tbody tr:nth-child(even) > * { background: #f4f4f4; }
+.adw__table .is-bench > td { color: #8a8a8a; }
+.adw__post { margin: 0 8px 8px; }
+.adw__post > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.adw__post > summary::-webkit-details-marker { display: none; }
+.adw__post > summary::before { content: '▸ '; white-space: pre; }
+.adw__post[open] > summary::before { content: '▾ '; }
+.adw__table td:last-child { padding-top: 2px; padding-bottom: 2px; }
+.adw__table .btn-95 { min-height: 0; min-width: 0; height: 26px; padding: 0 8px; }
