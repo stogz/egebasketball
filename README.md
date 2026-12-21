@@ -476,7 +476,13 @@ game (↻) or all of them. "Publish the week" keeps the results for good
 (`league_state` 'hs:<year>'), pays each player his game's XP and cash (noted in his
 history), posts the week to Discord and moves the date to the next Monday. "Jump to"
 moves the date anywhere, and weeks of games on the way are played and published
-without a post. College and NBA weeks for the six aren't built yet. The NBA league
+without a post. **Take back the last week** reverses a publish: the games come off the site, the pay
+comes back off each player, the date goes back to that week's Monday, and the games
+wait on the admin again (re-roll any, publish again for a new Discord post). It can
+be done again and again, a week at a time. On `#sim`, **Take back the last two
+weeks** does the same for the NBA (the last 4 publishes a season; the season's state
+before each is kept in the admin-only 'sim-preview' row). Any post on `#admin` can
+be posted to Discord again. College and NBA weeks for the six aren't built yet. The NBA league
 itself still plays two weeks at a time on `#sim`.
 
 **Discord** (`#admin`, DISCORD): paste a channel webhook (channel settings ›

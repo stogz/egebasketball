@@ -58,6 +58,7 @@
       document.querySelector('[data-act="reroll"]').disabled = !pv;
       document.querySelector('[data-act="publish"]').disabled = !pv;
       document.querySelector('[data-act="discard"]').disabled = !pv;
+      document.querySelector('[data-act="unpublish"]').disabled = !s.undo || !!pv;
       $('sim-preview-win').hidden = !pv;
       $('sim-post-win').hidden = !pv && !s.posted;
       if (pv) {
@@ -150,6 +151,17 @@
       if (!b) { return; }
       var a = b.getAttribute('data-act');
       if (a !== 'reset') { resetArmed = false; document.querySelector('[data-act="reset"]').textContent = 'Start the season over'; }
+      if (a === 'unpublish') {
+        if (!b.hasAttribute('data-armed')) {
+          b.setAttribute('data-armed', '1');
+          b.textContent = 'Click again: takes them off the site';
+          setTimeout(function () { b.removeAttribute('data-armed'); b.textContent = 'Take back the last two weeks'; }, 4000);
+          return;
+        }
+        b.removeAttribute('data-armed');
+        b.textContent = 'Take back the last two weeks';
+        act(function () { return data.simUnpublish(year); }, 'Taking them back…', 'Taken back. "Play the next two weeks" plays them again; its Discord post was dropped (anything already in the channel stays).');
+      }
       if (a === 'next') { act(function () { return data.simNext(year); }, 'Playing the next two weeks…'); }
       if (a === 'reroll') { act(function () { return data.simReroll(); }, 'Playing them all again…'); }
       if (a === 'discard') { act(function () { return data.simDiscard(); }); }

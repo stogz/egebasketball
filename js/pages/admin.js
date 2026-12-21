@@ -79,6 +79,8 @@
       btn('discard').hidden = !pv;
       btn('publish').disabled = (w.games && !pv) || !!w.gap;
       btn('publish').textContent = w.games ? 'Publish the week' : 'Next week ▸';
+      btn('unpublish').hidden = !w.lastPublished || !!pv;
+      if (w.lastPublished) { btn('unpublish').textContent = 'Take back ' + w.lastPublished.label; }
       $('ad-week-wrap').hidden = !pv;
       $('ad-week-post').hidden = !pv;
       if (pv) {
@@ -112,6 +114,14 @@
       var k = b.getAttribute('data-wk');
       if (k === 'play') { weekAct(function () { return data.admin.playWeek(); }, 'Playing the week…'); }
       if (k === 'reroll') { weekAct(function () { return data.admin.playWeek({ reroll: true }); }, 'Playing them all again…'); }
+      if (k === 'unpublish') {
+        arm(b, 'unpublish', b.textContent, function () {
+          weekAct(function () { return data.admin.unpublishWeek(); }, 'Taking it back…', function (r) {
+            try { window.sessionStorage.setItem('ege.admin.msg', 'Week ' + r.n + ' is off the site and its pay taken back. Its games are waiting below: re-roll any, then publish again (Discord gets a new post; the old one stays in the channel).'); } catch (err) { /* fine */ }
+            location.reload();
+          });
+        });
+      }
       if (k === 'discard') { weekAct(function () { return data.admin.discardWeek(); }, 'Throwing it away…'); }
       if (k === 'publish') {
         weekAct(function () { return data.admin.publishWeek(); }, 'Publishing…', function (r) {
@@ -155,7 +165,7 @@
         (d.posts.length ? d.posts.slice(0, 12).map(function (p) {
           return '<tr><td>' + ui.esc(p.label) + '</td><td>' + ui.esc(new Date(p.at).toLocaleString()) + '</td>' +
             '<td>' + (p.sent ? 'Sent' : ui.esc(p.error || 'Not sent')) + '</td>' +
-            '<td>' + (p.sent ? '' : '<button class="btn-95" type="button" data-send="' + p.id + '">Send</button>') + ' <button class="btn-95" type="button" data-show="' + p.id + '">Show</button></td></tr>' +
+            '<td><button class="btn-95" type="button" data-send="' + p.id + '">' + (p.sent ? 'Post again' : 'Send') + '</button> <button class="btn-95" type="button" data-show="' + p.id + '">Show</button></td></tr>' +
             '<tr hidden data-body="' + p.id + '"><td colspan="4">' + postHtml(p.messages) + '</td></tr>';
         }).join('') : '<tr><td colspan="4">No posts yet.</td></tr>') + '</tbody>';
     }
