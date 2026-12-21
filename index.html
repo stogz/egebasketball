@@ -319,14 +319,44 @@
       <div class="dialog__body">
         <p style="margin:0">Total control of the league. Every change here is saved for everyone right away and noted in that player's history.</p>
         <div class="facts" id="ad-facts"></div>
-        <div class="row" style="flex-wrap:wrap;gap:8px">
-          <label>Site date <select class="field-95" id="ad-date"></select></label>
-          <button class="btn-95 btn-95--default" type="button" id="ad-date-go">Set for everyone</button>
-          <a class="btn-95" href="#sim">Open the sim ▸</a>
-          <a class="btn-95" href="#timeline">Timeline ▸</a>
-        </div>
         <p class="soft-95" style="margin:0" id="ad-msg" aria-live="polite"></p>
       </div>
+    </section>
+
+    <section class="window" aria-labelledby="adw-title">
+      <div class="titlebar" id="adw-title">THIS_WEEK.EXE</div>
+      <div class="dialog__body">
+        <p style="margin:0" id="ad-week-note"></p>
+        <div class="row" style="flex-wrap:wrap;gap:8px" id="ad-week-actions">
+          <button class="btn-95 btn-95--default" type="button" data-wk="play">Play the week</button>
+          <button class="btn-95" type="button" data-wk="reroll">Play them all again</button>
+          <button class="btn-95" type="button" data-wk="publish">Publish the week</button>
+          <button class="btn-95" type="button" data-wk="discard">Throw away</button>
+          <a class="btn-95 ml-auto" href="#sim">NBA sim ▸</a>
+        </div>
+      </div>
+      <div class="well table-wrap" id="ad-week-wrap" hidden><table class="table-95 table-95--compact" id="ad-week"></table></div>
+      <div id="ad-week-post" hidden></div>
+      <div class="toolbar-95">
+        <label>Jump to <input class="field-95" type="date" id="ad-date" min="1995-07-01" max="2019-06-30"></label>
+        <select class="field-95" id="ad-date-pick" aria-label="Or pick a point on the timeline"></select>
+        <button class="btn-95" type="button" id="ad-date-go">Go</button>
+        <span class="soft-95">Weeks of games on the way are played and published, without a Discord post.</span>
+      </div>
+    </section>
+
+    <section class="window" aria-labelledby="add-title">
+      <div class="titlebar" id="add-title">DISCORD.EXE</div>
+      <div class="dialog__body">
+        <p style="margin:0">Published weeks post to your Discord channel through a webhook (channel settings › Integrations › Webhooks › New Webhook › Copy Webhook URL). Only admins can see it once it's saved.</p>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <label style="flex:1 1 360px;display:flex;gap:6px;align-items:center">Webhook <input class="field-95" style="flex:1" type="password" id="ad-hook" autocomplete="off" placeholder="https://discord.com/api/webhooks/..."></label>
+          <button class="btn-95" type="button" id="ad-hook-save">Save</button>
+          <button class="btn-95" type="button" id="ad-hook-test">Send a test</button>
+        </div>
+        <p class="soft-95" style="margin:0" id="ad-hook-note"></p>
+      </div>
+      <div class="well table-wrap"><table class="table-95 table-95--compact" id="ad-posts"></table></div>
     </section>
 
     <section class="window" aria-labelledby="adp-title">
@@ -401,7 +431,7 @@
 
     <section class="window" id="sim-post-win" aria-labelledby="post-title" hidden>
       <div class="titlebar" id="post-title">DISCORD_POST.TXT</div>
-      <p class="note-95" style="margin:8px">What the bot posts when you publish, split under Discord's 2,000 characters a message. LIVES are listed as coming, never their scores. Until the bot is set up for this site, copy it in yourself.</p>
+      <p class="note-95" style="margin:8px">What goes to Discord when you publish (through the webhook saved on the Admin page), split under Discord's 2,000 characters a message. LIVES are listed as coming, never their scores.</p>
       <div id="sim-post"></div>
     </section>
 
@@ -954,6 +984,7 @@
 <script src="js/sample-data.js?v=dev"></script>
 <script src="js/data.js?v=dev"></script>
 <script src="js/sim-data.js?v=dev"></script>
+<script src="js/discord.js?v=dev"></script>
 <script src="js/auth.js?v=dev"></script>
 <script src="js/shell.js?v=dev"></script>
 <script src="js/pages/home.js?v=dev"></script>
