@@ -49,7 +49,50 @@
       }).join('') + '</tbody>';
   }
 
+  /* high school: the six's games week by week (#scores/hs-<week>), a full
+     line each, and their records */
+  function highSchool(h, want, signal) {
+    $('sc-win').hidden = true;
+    $('hs-scores').hidden = false;
+    $('hs-records-win').hidden = false;
+    $('sc-other').textContent = 'TEAMS ▸';
+    $('sc-other').href = '#teams';
+    $('hsr-title').textContent = 'RECORDS.TXT · ' + h.season;
+    $('hsr-table').innerHTML = ui.hsRecordTable(h.records);
+    var sel = $('hsc-week');
+    $('hsc-count').textContent = h.season + ' · ' + h.played + ' OF ' + h.of + ' WEEKS';
+    if (!h.weeks.length) {
+      sel.innerHTML = '<option>None yet</option>';
+      sel.disabled = true;
+      $('hsc-table').innerHTML = '<tbody><tr><td class="muted">No games yet.</td></tr></tbody>';
+      return;
+    }
+    sel.innerHTML = h.weeks.map(function (w) { return '<option value="' + w.n + '">Week ' + w.n + ' · ' + ui.esc(w.label) + '</option>'; }).join('');
+    var wk = h.weeks.filter(function (w) { return w.n === want; })[0] || h.weeks[0];
+    sel.value = String(wk.n);
+    var X = EGE.economy;
+    $('hsc-table').innerHTML = '<thead><tr><th scope="col">PLAYER</th><th scope="col">RESULT</th>' + ui.statHead() + '<th scope="col">GRADE</th></tr></thead><tbody>' +
+      wk.lines.map(function (l) {
+        var extra = (l.booster && X.boosters[l.booster] ? ' <span class="sticker sticker--' + l.booster + '" title="' + ui.esc(X.boosters[l.booster].name) + '">' + X.boosters[l.booster].mult + '</span>' : '') +
+          (l.streaks ? ' ' + l.streaks.map(function (x) { return ui.flame(x.tier, 12); }).join('') : '');
+        return '<tr' + (l.min ? '' : ' class="is-bench"') + '><th scope="row"><a href="#' + l.id + '">' + ui.esc(l.name) + '</a>' + extra +
+          '<span class="muted" style="display:block;font-size:13px">' + ui.esc(l.school) + '</span></th>' +
+          '<td class="nowrap"><span class="' + (l.won ? 'win' : 'loss') + '">' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + '</span> ' + (l.home ? 'vs ' : '@ ') + ui.esc(l.opp) + '</td>' +
+          ui.statCells(l.box) + '<td>' + (l.min ? ui.esc(l.grade || '—') : 'DNP') + '</td></tr>';
+      }).join('') + '</tbody>';
+    sel.addEventListener('change', function () { location.hash = '#scores/hs-' + sel.value; }, { signal: signal });
+  }
+
   EGE.view('scores', { title: 'Scores', tab: 'teams', mount: function (ctx, arg, signal) {
+    var hsWant = /^hs-(\d+)$/.exec(arg || '');
+    if (ctx.season.level === 'hs' || hsWant) {
+      data.highSchool().then(function (h) {
+        if (signal.aborted) { return; }
+        if (h) { highSchool(h, hsWant ? Number(hsWant[1]) : null, signal); } else { draw(null); }
+      });
+      $('sc-batch').addEventListener('change', function () { location.hash = '#scores/' + $('sc-batch').value; }, { signal: signal });
+      return;
+    }
     var want = Number(arg) || null;
     function draw(n) {
       data.listGames(EGE.config.year, n).then(function (res) {

@@ -44,6 +44,12 @@
       return EGE.shell.refresh().then(load);
     }
     function failed(e) { msg('Not saved: ' + e.message); }
+    /* the league's date moved (or a week went back): the whole site again,
+       with a word on what happened */
+    function redrawAll(text) {
+      try { window.sessionStorage.setItem('ege.admin.msg', text); } catch (err) { /* fine */ }
+      return EGE.shell.refresh().then(function () { EGE.router.go(); });
+    }
 
     /* --- the week --------------------------------------------------------------- */
     var live = EGE.neon && EGE.neon.live;
@@ -122,7 +128,9 @@
       return '<thead><tr><th scope="col">PLAYER</th><th scope="col" class="num">OVR</th><th scope="col">RESULT</th><th scope="col">OPP</th>' + ui.statHead() +
         '<th scope="col">GRADE</th><th scope="col" class="num">XP</th><th scope="col" class="num">CASH</th>' + (reroll ? '<th scope="col"><span class="sr-only">Play again</span></th>' : '') + '</tr></thead><tbody>' +
         lines.map(function (l) {
-          return '<tr' + (l.min ? '' : ' class="is-bench"') + '><th scope="row">' + ui.esc(l.name) + (l.streaks ? ' 🔥' : '') + '</th><td class="num">' + l.ovr + '</td>' +
+          return '<tr' + (l.min ? '' : ' class="is-bench"') + '><th scope="row">' + ui.esc(l.name) + (l.streaks ? ' 🔥' : '') +
+            (l.booster && X.boosters[l.booster] ? ' <span class="sticker sticker--' + l.booster + '" title="' + ui.esc(X.boosters[l.booster].name) + (l.boostHit === false ? ': didn\'t land' : '') + '">' + X.boosters[l.booster].mult + '</span>' : '') +
+            '</th><td class="num">' + l.ovr + '</td>' +
             '<td class="' + (l.won ? 'win' : 'loss') + '">' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + '</td>' +
             '<td>' + (l.home ? 'vs ' : '@ ') + ui.esc(l.opp) + '</td>' +
             ui.statCells(l.box) +
@@ -176,8 +184,7 @@
       if (k === 'unpublish') {
         arm(b, 'unpublish', b.textContent, function () {
           weekAct(function () { return data.admin.unpublishWeek(); }, 'Taking it back…', function (r) {
-            try { window.sessionStorage.setItem('ege.admin.msg', 'Week ' + r.n + ' taken back.'); } catch (err) { /* fine */ }
-            location.reload();
+            return redrawAll('Week ' + r.n + ' taken back.');
           });
         });
       }
@@ -185,17 +192,15 @@
         var to = viewStart;
         arm(b, 'go', b.textContent, function () {
           weekAct(function () { return data.admin.setDate(to); }, 'Going there (and playing the weeks on the way)…', function (r) {
-            try { window.sessionStorage.setItem('ege.admin.msg', 'The league is on ' + T.fmt(T.parse(to)) + '.' + (r.played ? ' Played and published ' + r.played + ' week' + (r.played === 1 ? '' : 's') + ' on the way.' : '')); } catch (err) { /* fine */ }
-            location.reload();
+            return redrawAll('The league is on ' + T.fmt(T.parse(to)) + '.' + (r.played ? ' Played and published ' + r.played + ' week' + (r.played === 1 ? '' : 's') + ' on the way.' : ''));
           });
         });
       }
       if (k === 'discard') { weekAct(function () { return data.admin.discardWeek(); }, 'Throwing it away…'); }
       if (k === 'publish') {
         weekAct(function () { return data.admin.publishWeek(); }, 'Publishing…', function (r) {
-          var said = r.post ? (r.sent && r.sent.sent ? 'Published and posted to Discord.' : 'Published. Not posted to Discord: ' + ((r.sent && r.sent.error) || 'no webhook') + '') : 'On to the next week.';
-          try { window.sessionStorage.setItem('ege.admin.msg', said); } catch (err) { /* fine */ }
-          location.reload();
+          var again = r.replayed && r.replayed.length ? ' Played again for a booster put on or taken off since: ' + r.replayed.join(', ') + '.' : '';
+          return redrawAll((r.post ? (r.sent && r.sent.sent ? 'Published and posted to Discord.' : 'Published. Not posted to Discord: ' + ((r.sent && r.sent.error) || 'no webhook') + '') : 'On to the next week.') + again);
         });
       }
     });
@@ -241,15 +246,7 @@
       if (!isFinite(n) || !n) { msg('Type an amount.'); return; }
       var btn = this;
       btn.disabled = true;
-      var chain = Promise.resolve();
-      players.forEach(function (p) {
-        chain = chain.then(function () {
-          var c = {};
-          c[what] = Math.max(0, p[what] + n);
-          return data.admin.update(p.id, c);
-        });
-      });
-      chain.then(function () {
+      data.admin.giveAll(what, n).then(function () {
         btn.disabled = false;
         return done('Gave everyone ' + (what === 'xp' ? X.fmtXp(n) : X.fmtCash(n)) + '.');
       }, function (e) { btn.disabled = false; failed(e); });
@@ -259,9 +256,7 @@
       var btn = this;
       arm(btn, 'all', 'Reset everyone to the blank slate', function () {
         btn.disabled = true;
-        var chain = Promise.resolve();
-        players.forEach(function (p) { chain = chain.then(function () { return data.admin.reset(p.id); }); });
-        chain.then(function () { btn.disabled = false; return done('Everyone is back to the blank slate.'); }, function (e) { btn.disabled = false; failed(e); });
+        data.admin.resetAll().then(function () { btn.disabled = false; return done('Everyone is back to the blank slate.'); }, function (e) { btn.disabled = false; failed(e); });
       });
     });
 

@@ -374,6 +374,7 @@
   function force(key) {
     if (!PREVIEWS.some(function (p) { return p.key === key; })) { return false; }
     forced = key;
+    forcedDate = null;
     applyNow();
     return true;
   }
@@ -457,12 +458,15 @@
   };
 
   applyNow();
-  /* live: the admin's date, once the database has answered */
+  /* live: the admin's date, once the database has answered, and again
+     whenever it moves (a week published here or anywhere else) */
   if (EGE.neon) {
-    EGE.neon.onBoot = EGE.neon.onBoot || [];
-    EGE.neon.onBoot.unshift(function () {
+    var fromSettings = function () {
       var st = EGE.neon.leagueState('settings') || {};
       if (st.date) { forceDate(st.date); } else { force(st.preview || DEFAULT_PREVIEW); }
-    });
+    };
+    EGE.neon.onBoot = EGE.neon.onBoot || [];
+    EGE.neon.onBoot.unshift(fromSettings);
+    EGE.neon.onChange(function () { if (EGE.neon.live) { fromSettings(); } });
   }
 }());

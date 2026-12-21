@@ -67,6 +67,24 @@
         l[7] + '-' + l[8] + ' FG, ' + l[9] + '-' + l[10] + ' 3P, ' + l[11] + '-' + l[12] + ' FT in ' + l[0] + ' MIN';
     },
 
+    /* the six's high-school records (data.highSchool().records) as a table */
+    hsRecordTable: function (rows) {
+      var game = function (g, played) {
+        if (!g) { return '<span class="muted">—</span>'; }
+        return (played ? '<b class="' + (g.won ? 'win' : 'loss') + '">' + (g.won ? 'W' : 'L') + ' ' + g.us + '–' + g.them + '</b> ' : 'Wk ' + g.n + ' ') +
+          (g.home ? 'vs ' : '@ ') + ui.esc(g.opp);
+      };
+      return '<thead><tr><th scope="col">PLAYER</th><th scope="col">SCHOOL</th><th scope="col" class="num nowrap">W-L</th><th scope="col">STRK</th>' +
+        '<th scope="col">LAST</th><th scope="col">NEXT</th></tr></thead><tbody>' + rows.map(function (r) {
+          return '<tr><th scope="row" class="nowrap"><a href="#' + r.id + '">' + ui.esc(r.name) + '</a></th><td>' + ui.esc(r.school) + '</td>' +
+            '<td class="num nowrap">' + r.w + '-' + r.l + '</td><td>' + (r.streak || '—') + '</td><td>' + game(r.last, true) + '</td><td>' + game(r.next, false) + '</td></tr>';
+        }).join('') + '</tbody>';
+    },
+    /* one of the six's games as a line: "W 66–43 vs Normal Community" */
+    hsResult: function (l) {
+      return (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + ' ' + (l.home ? 'vs ' : '@ ') + l.opp;
+    },
+
     /* a hot streak's flame in its tier's colour (js/streaks.js) */
     flame: function (tier, size, title) {
       var t = EGE.streaks.tiers[tier];
@@ -89,7 +107,7 @@
       var where = r.program.label.toLowerCase() + (r.program.sample ? ' (a sample season: nobody has picked a school yet)' : '');
       if (r.status === 'junior') {
         return j.gp ? 'Your junior year so far, ' + j.gp + ' of ' + j.games + ' games at a ' + where + ': ' + line + '. Your base Rep is set when the season ends.'
-          : 'Before your first junior-year game the scouts only have their eye. Your junior year at a ' + where + ' sets your base Rep.';
+          : 'No junior-year minutes yet, so the scouts only have their eye. Your junior year sets your base Rep.';
       }
       var base = 'Set by your junior year at a ' + where + ': ' + line + '.';
       var sign = function (x) { return (x >= 0 ? '+' : '') + x.toFixed(1); };
@@ -226,7 +244,11 @@
     var out = header.querySelector('[data-signout]');
     if (out) {
       out.addEventListener('click', function () {
-        EGE.auth.signOut().then(refresh).then(function () { EGE.router.go(); });
+        out.disabled = true;
+        /* live: js/neon.js tells everyone (onAuth below redraws) */
+        EGE.auth.signOut().then(function () {
+          if (!(EGE.neon && EGE.neon.live)) { return refresh().then(function () { EGE.router.go(); }); }
+        });
       });
     }
   }
@@ -253,7 +275,7 @@
   function footerHtml(season) {
     return '<a class="btn-95 taskbar__start" href="#home">Start</a>' +
       '<span class="taskbar__task">EGE_NBA.EXE</span>' +
-      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a href="#teams/standings">League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#admin" title="XP, cash, Rep, ratings, the date (admins)">Admin</a>' : '') +
+      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a href="' + (EGE.config.year < EGE.timeline.nbaFirst ? '#teams' : '#teams/standings') + '">League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#admin" title="XP, cash, Rep, ratings, the date (admins)">Admin</a>' : '') +
       (EGE.config.demo ? '<a href="#" data-reset title="Clears purchases, boosters and cards saved in this browser">Reset sample data</a>' : '') +
       '</span>' + (EGE.neon && EGE.neon.live ? '<span class="taskbar__save" data-save role="status" aria-live="polite"></span>' : '') +
       '<a class="taskbar__tray" href="#timeline" title="' + ui.esc((EGE.config.demo ? 'Preview: ' + season.preview + '. ' : '') + 'See the timeline') + '">' +
@@ -277,21 +299,46 @@
     if (!el || !EGE.neon) { return; }
     var s = EGE.neon.status;
     el.className = 'taskbar__save taskbar__save--' + s;
-    el.textContent = s === 'saving' ? 'SAVING…' : s === 'error' ? 'NOT SAVED' : s === 'saved' ? 'SAVED' : 'ONLINE';
-    el.title = s === 'error' ? EGE.neon.statusWhy : 'Your changes go to the database as you make them.';
+    el.textContent = s === 'saving' ? 'SAVING…' : s === 'error' ? 'NOT SAVED' : s === 'saved' ? 'SAVED' : s === 'offline' ? 'OFFLINE' : 'ONLINE';
+    el.title = s === 'error' || s === 'offline' ? EGE.neon.statusWhy : 'Your changes go to the database as you make them.';
   }
   if (EGE.neon) {
     EGE.neon.onStatus(function (s, why) {
       showSave();
       if (s === 'error' && why) { ui.toast('Database', ui.esc(why), 'warning'); }
     });
+    /* who you are changed (logged out in another tab, the login ran out,
+       logged in elsewhere): the header and the page again. The login page
+       goes on by itself after a login. */
+    EGE.neon.onAuth(function (why) {
+      if (why === 'login') { return; }
+      refresh().then(function () {
+        if (EGE.router) { EGE.router.go(); }
+        if (why === 'expired') { ui.toast('Logged out', 'Your login ran out. Log in again to keep going.', 'log-in'); }
+      });
+    });
+    /* new saves or a new week from somewhere else: the header now; the page
+       too if the league's date moved (a week was published) */
+    var drawnOn = null;
+    EGE.neon.onChange(function (local) {
+      if (!built) { return; }
+      var moved = drawnOn !== null && drawnOn !== String(EGE.config.date && EGE.config.date.getTime());
+      /* (a change made on this page redraws it itself) */
+      refresh().then(function () { if (moved && !local && EGE.router) { EGE.router.go(); } });
+    });
   }
 
   var ctx = { me: null, wallet: null, player: null, season: null };
   var built = false;
+  var refreshing = null;
 
   /* (re)build the header for whoever is logged in; the ticker and footer only once */
   function refresh() {
+    if (refreshing) { return refreshing; }
+    refreshing = build().then(function (c) { refreshing = null; return c; }, function (err) { refreshing = null; throw err; });
+    return refreshing;
+  }
+  function build() {
     var me = EGE.auth.current();
     var header = document.querySelector('.site-header');
     var who = me ? Promise.all([data.getWallet(me), data.getPlayer(me)]) : Promise.resolve([null, null]);
@@ -321,10 +368,11 @@
         }
         showSave();
       }
+      if (typeof drawnOn !== 'undefined') { drawnOn = String(EGE.config.date && EGE.config.date.getTime()); }
       return ctx;
     }, function (err) {
-      /* a stale session for a player that no longer exists: log out and retry */
-      if (me) { return EGE.auth.signOut().then(refresh); }
+      /* sample mode: a saved login for a player that isn't one of the six */
+      if (me && !(EGE.neon && EGE.neon.live)) { return EGE.auth.signOut().then(build); }
       throw err;
     });
   }

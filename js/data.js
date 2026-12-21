@@ -110,14 +110,23 @@
   var BLANK = { xp: 5000, cash: S.startCash };
   function blank() { return live(); }
   function isAdmin() { return !!(EGE.auth && EGE.auth.isAdmin()); }
-  /* save someone's player: yours as usual, anyone else's only by the admin */
-  function saveAs(state, id) {
-    if (!live()) { save(state); return ok(true); }
+
+  /* a change, saved all or nothing. Live (js/neon.js transact): on the
+     newest copy, every row it touches in one request, done again on the
+     newest copy if someone else saved one of them meanwhile; it resolves
+     once the server has it. fn makes its changes and returns ok(..) or
+     fail(..). Sample mode: run as it is. MINE: a player's own purchase
+     (skips the first sync if the last one is a few seconds old). */
+  function change(fn, opts) { return live() ? N.transact(fn, opts) : Promise.resolve().then(fn); }
+  var MINE = { fresh: 4000 };
+  /* save one of the six's players: yours, or (the admin, inside change())
+     anyone's */
+  function saveUser(state, id) {
+    if (!live()) { save(state); return; }
     if (id === N.me) { save(state); } else { N.adminSavePlayer(id, state.users[id]); }
-    return N.whenSaved();
   }
+  function saveAs(state, id) { saveUser(state, id); return ok(true); }
   /* the admin portal's changes (data.admin) */
-  function fresh() { return live() ? N.sync(true) : ok(true); }
   function adminUpdate(id, changes) {
     var p = find(id);
     if (!p) { return fail('No player with id ' + id); }
@@ -175,7 +184,11 @@
     all[key] = value;
     try { window.localStorage.setItem(WEEK_KEY, JSON.stringify(all)); } catch (e) { /* this visit only */ }
   }
-  function whenLeagueSaved() { return live() ? N.whenSaved() : ok(true); }
+
+  /* a week the admin played before one game a school (PV 2) doesn't count:
+     it's played again */
+  var PV = 2;
+  function fresh(pv) { return !!(pv && pv.v === PV); }
 
   /* the week the date sits in, and what's in it */
   function weekStatus() {
@@ -191,7 +204,7 @@
     var n = w && w.n <= HS_GAMES ? w.n : null;
     var games = n && n === played + 1;
     var pvRow = getLeague('week-preview');
-    var pv = pvRow && pvRow.preview && pvRow.preview.year === y && pvRow.preview.n === n ? pvRow.preview : null;
+    var pv = pvRow && fresh(pvRow.preview) && pvRow.preview.year === y && pvRow.preview.n === n ? pvRow.preview : null;
     var next = T.addDays(end, 1);
     var cal = T.calendar(y).concat(T.calendar(y + 1)).filter(function (e) { return e.date >= start && e.date <= end; });
     return {
@@ -208,16 +221,79 @@
     };
   }
   function previewOut(pv) {
-    var lines = S.players.map(function (p) {
+    var lines = weekLines(pv);
+    return { year: pv.year, n: pv.n, start: pv.start, end: pv.end, lines: lines, post: hsPost(pv, lines) };
+  }
+  /* one week's games for the six, a line each (admin, Scores, Home, Discord) */
+  function weekLines(pv) {
+    return S.players.map(function (p) {
       var g = pv.games[p.id];
       if (!g) { return null; }
       var school = SCH.highSchoolOf(p.id);
       var opp = school.opponents[(g.n - 1) % school.opponents.length];
       return { id: p.id, name: p.first + ' ' + p.last, school: school.short, opp: opp, home: g.home, won: g.won, us: g.us, them: g.them,
         pts: g.box.pts, reb: g.box.oreb + g.box.dreb, ast: g.box.ast, stl: g.box.stl, blk: g.box.blk,
-        fg: g.box.fgm + '-' + g.box.fga, min: Math.round(g.box.sec / 60), box: g.box, ovr: g.ovr, grade: g.pay.grade, xp: g.pay.xp, cash: g.pay.cash, streaks: g.streaks };
+        fg: g.box.fgm + '-' + g.box.fga, min: Math.round(g.box.sec / 60), box: g.box, ovr: g.ovr, grade: g.pay.grade, xp: g.pay.xp, cash: g.pay.cash, streaks: g.streaks,
+        booster: g.booster || null, boostHit: g.boostHit == null ? null : g.boostHit };
     }).filter(Boolean);
-    return { year: pv.year, n: pv.n, start: pv.start, end: pv.end, lines: lines, post: hsPost(pv, lines) };
+  }
+
+  /* --- the six's high-school seasons as everyone sees them -------------------------
+     hsWeeks(year): the weeks played so far, newest first, a line per game;
+     hsRecords(year): each of the six's team, record, last and next game.
+     Live: the weeks the admin has published. Sample: the sample seasons up
+     to the preview date. */
+  function hsSeasonsAt(year, state) {
+    var out = {};
+    S.players.forEach(function (p) { out[p.id] = hsSeasonFor(p, year, state); });
+    return out;
+  }
+  function hsGameAt(season, n) {
+    var g = season.games[n - 1];
+    if (!g || !g.box) { return null; }
+    if (g.pay) { return g; }
+    var pay = X.gamePay({ phase: 'hs', ovr: season.ovr, minutes: g.box.sec / 60, box: g.box });
+    return Object.assign({}, g, { ovr: season.ovr, pay: { xp: pay.xp, cash: pay.cash, grade: pay.grade ? pay.grade.label : '' } });
+  }
+  function hsWeeks(year) {
+    var state = load();
+    var seasons = hsSeasonsAt(year, state);
+    var weeks = T.weeks(year, 'hs');
+    var out = [];
+    for (var n = hsPlayed(year); n >= 1; n -= 1) {
+      var games = {};
+      S.players.forEach(function (p) { var g = hsGameAt(seasons[p.id], n); if (g) { games[p.id] = g; } });
+      var w = weeks[n - 1];
+      out.push({ n: n, start: T.iso(w.start), end: T.iso(w.end), label: T.fmt(w.start, false) + ' – ' + T.fmt(w.end),
+        lines: weekLines({ year: year, n: n, games: games }) });
+    }
+    return out;
+  }
+  function hsRecords(year) {
+    var state = load();
+    var seasons = hsSeasonsAt(year, state);
+    var done = hsPlayed(year);
+    return S.players.map(function (p) {
+      var school = SCH.highSchoolOf(p.id);
+      var w = 0;
+      var l = 0;
+      var run = '';
+      var runN = 0;
+      var last = null;
+      for (var n = 1; n <= done; n += 1) {
+        var g = seasons[p.id].games[n - 1];
+        if (!g || g.won == null) { continue; }
+        if (g.won) { w += 1; } else { l += 1; }
+        var r = g.won ? 'W' : 'L';
+        runN = r === run ? runN + 1 : 1;
+        run = r;
+        last = { n: n, won: g.won, us: g.us, them: g.them, home: g.home, opp: school.opponents[(n - 1) % school.opponents.length] };
+      }
+      var nx = done < HS_GAMES ? done + 1 : null;
+      return { id: p.id, name: p.first + ' ' + p.last, last_name: p.last, school: school.short, schoolFull: school.name, conference: school.conference || '',
+        w: w, l: l, streak: run ? run + runN : '', last: last,
+        next: nx ? { n: nx, home: hsHomeAt(school.id, nx), opp: school.opponents[(nx - 1) % school.opponents.length] } : null };
+    });
   }
 
   function playWeek(opts) {
@@ -225,22 +301,19 @@
     if (!ws.games) { return fail(ws.gap ? 'Weeks before this one aren\'t published. Set the date back to week ' + (ws.played + 1) + ', or jump ahead (that plays them).' : 'No games for the six this week.'); }
     var state = load();
     var row = getLeague('week-preview');
-    var old = row && row.preview && row.preview.year === ws.year && row.preview.n === ws.game ? row.preview : null;
-    var pv = old && opts.id ? old : { year: ws.year, n: ws.game, start: ws.week.start, end: ws.week.end, games: {}, salt: {} };
-    var used = old ? old.salt || {} : {};
-    S.players.forEach(function (p) {
-      if (opts.id && p.id !== opts.id && old) { return; }
-      /* every play is a brand-new game: a fresh random seed each time (it
-         used to count up from the week's own seed, so "play them all again",
-         throw away + play, or take back + play could land on a game already
-         played and post the same line again) */
-      var salt;
-      do { salt = 1 + Math.floor(Math.random() * 2147483646); } while (salt === used[p.id]);
-      pv.salt[p.id] = salt;
-      pv.games[p.id] = playHsGame(p, ws.year, ws.game, state, salt);
-    });
+    var old = row && fresh(row.preview) && row.preview.year === ws.year && row.preview.n === ws.game ? row.preview : null;
+    var pv = old && opts.id ? old : { v: PV, year: ws.year, n: ws.game, start: ws.week.start, end: ws.week.end, games: {}, salt: {} };
+    /* every play is a brand-new game: a fresh random seed each time (it
+       used to count up from the week's own seed, so "play them all again",
+       throw away + play, or take back + play could land on a game already
+       played and post the same line again). One of the six's game again
+       plays everyone in that game again (his teammates, and the six on the
+       other side when two of their schools meet) */
+    var wk = playHsWeek(ws.year, ws.game, state, old && opts.id ? opts.id : null, old ? old.salt || {} : {});
+    pv.salt = pv.salt || {};
+    Object.keys(wk.games).forEach(function (id) { pv.games[id] = wk.games[id]; pv.salt[id] = wk.salt[id]; });
     setLeague('week-preview', { preview: pv });
-    return whenLeagueSaved().then(weekStatus);
+    return ok(weekStatus());
   }
 
   /* keep the week's games for good and pay for them */
@@ -262,11 +335,7 @@
     });
     row.weeks = pv.n;
     setLeague(key, row);
-    if (live()) {
-      S.players.forEach(function (p) { if (pv.games[p.id]) { if (p.id === N.me) { save(state); } else { N.adminSavePlayer(p.id, state.users[p.id]); } } });
-    } else {
-      save(state);
-    }
+    S.players.forEach(function (p) { if (pv.games[p.id]) { saveUser(state, p.id); } });
   }
   function moveDate(t) {
     if (live()) {
@@ -281,24 +350,34 @@
   function publishWeek() {
     var ws = weekStatus();
     var post = null;
+    var replayed = [];
     if (ws.games) {
       var row = getLeague('week-preview');
       var pv = row && row.preview;
-      if (!pv || pv.year !== ws.year || pv.n !== ws.game) { return fail('Play the week first, then look it over.'); }
+      if (!fresh(pv) || pv.year !== ws.year || pv.n !== ws.game) { return fail('Play the week first, then look it over.'); }
+      var state = load();
+      /* a booster stuck on (or peeled off) after the week was played: that
+         game is played again with what's on it now */
+      var again = {};
+      S.players.forEach(function (p) {
+        var g = pv.games[p.id];
+        if (g && (g.booster || '') !== boosterAt(state, p.id, pv.year, pv.n)) {
+          replayed.push(p.first + ' ' + p.last);
+          if (!again[p.id]) {
+            var got = playHsWeek(pv.year, pv.n, state, p.id, pv.salt || {}).games;
+            Object.keys(got).forEach(function (id) { pv.games[id] = got[id]; again[id] = true; });
+          }
+        }
+      });
       var out = previewOut(pv);
-      commitWeek(pv, load());
+      commitWeek(pv, state);
       setLeague('week-preview', { preview: null });
       post = out.post;
     } else if (ws.gap) {
       return fail('Weeks before this one aren\'t published yet.');
     }
     moveDate(T.parse(ws.next));
-    return whenLeagueSaved().then(function () {
-      if (!post || !EGE.discord) { return { post: null, sent: null, next: ws.next }; }
-      return EGE.discord.post('High school week ' + ws.game + ', ' + ws.week.label, post).then(function (r) {
-        return { post: post, sent: r, next: ws.next };
-      });
-    });
+    return ok({ post: post, label: post ? 'High school week ' + ws.game + ', ' + ws.week.label : null, next: ws.next, replayed: replayed });
   }
   /* the last published high-school week, back off the site */
   /* --- the admin's week picker ----------------------------------------------------
@@ -368,7 +447,7 @@
     if (!last) { return fail('No published week to take back.'); }
     var state = load();
     var w = T.weeks(last.year, 'hs')[last.n - 1];
-    var pv = { year: last.year, n: last.n, start: T.iso(w.start), end: T.iso(w.end), games: {}, salt: {} };
+    var pv = { v: PV, year: last.year, n: last.n, start: T.iso(w.start), end: T.iso(w.end), games: {}, salt: {} };
     S.players.forEach(function (p) {
       var list = (last.row.games || {})[p.id] || [];
       var g = list[last.n - 1];
@@ -379,14 +458,13 @@
       u.xp = Math.max(0, u.xp - ((g.pay && g.pay.xp) || 0));
       u.cash = Math.max(0, u.cash - ((g.pay && g.pay.cash) || 0));
       log(u, 'admin', 'Week ' + last.n + ' taken back by the admin', '-' + X.fmtXp((g.pay && g.pay.xp) || 0) + ((g.pay && g.pay.cash) ? ' · -' + X.fmtCash(g.pay.cash) : ''), 'bad');
-      if (live()) { if (p.id === N.me) { save(state); } else { N.adminSavePlayer(p.id, state.users[p.id]); } }
+      saveUser(state, p.id);
     });
-    if (!live()) { save(state); }
     last.row.weeks = last.n - 1;
     setLeague('hs:' + last.year, last.row);
     setLeague('week-preview', { preview: pv });
     moveDate(w.start);
-    return whenLeagueSaved().then(function () { return { year: last.year, n: last.n, date: T.iso(w.start) }; });
+    return ok({ year: last.year, n: last.n, date: T.iso(w.start) });
   }
 
   /* to any date: weeks of games on the way are played and published (no post) */
@@ -398,15 +476,15 @@
       var have = hsPlayed(y);
       T.weeks(y, 'hs').forEach(function (w) {
         if (w.n > HS_GAMES || w.n <= have || w.end >= t) { return; }
-        var pv = { year: y, n: w.n, start: T.iso(w.start), end: T.iso(w.end), games: {}, salt: {} };
-        S.players.forEach(function (p) { pv.games[p.id] = playHsGame(p, y, w.n, state, 1 + Math.floor(Math.random() * 2147483646)); });
+        var wk = playHsWeek(y, w.n, state, null, null);
+        var pv = { year: y, n: w.n, start: T.iso(w.start), end: T.iso(w.end), games: wk.games, salt: wk.salt };
         commitWeek(pv, state);
         played += 1;
       });
     });
     setLeague('week-preview', { preview: null });
     moveDate(t);
-    return whenLeagueSaved().then(function () { return { played: played }; });
+    return ok({ played: played });
   }
 
   /* the Discord post for a high-school week (messages under 2,000 characters) */
@@ -421,7 +499,8 @@
     var body = lines.map(function (l) {
       return '• **' + l.name + '** (' + l.school + ') ' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + ' ' + (l.home ? 'vs ' : '@ ') + l.opp + ': ' +
         (l.min > 0 ? statText(l.box) : 'didn\'t get off the bench') +
-        (l.grade ? ' · ' + l.grade : '') + (l.streaks ? ' · 🔥 ' + l.streaks.map(function (x) { return x.tier; }).join(', ') : '');
+        (l.grade ? ' · ' + l.grade : '') + (l.booster && BOOSTERS[l.booster] ? ' · ' + BOOSTERS[l.booster].mult + ' booster' : '') +
+        (l.streaks ? ' · 🔥 ' + l.streaks.map(function (x) { return x.tier; }).join(', ') : '');
     });
     var best = lines.slice().sort(function (a, b) { return (b.pts + b.reb + b.ast) - (a.pts + a.reb + a.ast); })[0];
     var tail = best && best.pts + best.reb + best.ast > 0 ? ['', '⭐ Player of the week: **' + best.name + '**, ' + best.pts + ' pts, ' + best.reb + ' reb, ' + best.ast + ' ast.'] : [];
@@ -446,7 +525,7 @@
   function load() {
     if (live()) {
       var users = {};
-      Object.keys(N.saves).forEach(function (id) { users[id] = N.saveState(id); });
+      N.saveIds().forEach(function (id) { users[id] = N.saveState(id); });
       var guest = null;
       try { guest = JSON.parse(window.localStorage.getItem(GUEST_KEY)); } catch (e) { guest = null; }
       return { users: users, guestRead: (guest && guest.read) || [] };
@@ -458,8 +537,8 @@
       var me = N.me;
       if (me && state.users[me]) {
         var now = JSON.stringify(state.users[me]);
-        var before = N.saves[me] ? JSON.stringify(N.saves[me].state) : null;
-        if (now !== before) { N.savePlayer(me, state.users[me]); }
+        var had = N.saveState(me);
+        if (now !== (had ? JSON.stringify(had) : null)) { N.savePlayer(me, state.users[me]); }
       }
       try { window.localStorage.setItem(GUEST_KEY, JSON.stringify({ read: state.guestRead || [] })); } catch (e) { /* this visit only */ }
       return;
@@ -537,7 +616,7 @@
       team: c.team.name, teamShort: c.team.short, teamId: c.team.id || '', pos: 'TBD', jersey: 'TBD', height: 'TBD', weight: 'TBD',
       conference: c.team.conf, experience: st.classYear || (st.level === 'nba' ? (st.seasonsInNba === 1 ? 'Rookie' : 'Year ' + st.seasonsInNba) : st.label),
       draft: d ? d.year + ' · Rd ' + d.round + ', No. ' + d.pick + ' · ' + d.team.abbr : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : 'TBD'),
-      ovr: ovr, tier: A.tier(ovr), level: A.level(ovr).label, trend: p.trend,
+      ovr: ovr, tier: A.tier(ovr), level: A.level(ovr).label, trend: live() ? null : p.trend,
       /* the sample's injuries belong to its rookie season */
       injury: CFG.preview === 'rookie' && !blank() ? p.injury || '' : '',
       bestPos: A.bestPosition(r), archetype: A.archetype(r).label,
@@ -652,31 +731,153 @@
      results for good in league_state 'hs:<year>' ({ weeks, games: { id:
      [game, ...] } }), pays each of them his game, and moves the date on. */
   function hsRow(year) { return (N && N.leagueState('hs:' + year)) || { weeks: 0, games: {} }; }
-  function hsTeamFor(p, year, state) {
-    var r = ratingsFor(p, state, year);
-    var me = { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean };
-    var us = EGE.hs.team(SAMPLE_PROGRAM, 'six:' + p.id + ':' + year, { with: [me], name: SCH.highSchoolOf(p.id).short });
-    return { me: me, us: us };
+  /* One game a school a week. The six play for four schools (Hatch and
+     Vitel are teammates at Bloomington): a school is one team with all of
+     its six on it, and when two of those schools meet (Normal Community
+     and Bloomington open the season against each other) it's one game, so
+     every one of the six in it has the same score. */
+  function hsSchools() {
+    var out = [];
+    S.players.forEach(function (p) { var s = SCH.highSchoolOf(p.id); if (s && out.indexOf(s.id) < 0) { out.push(s.id); } });
+    return out;
   }
-  /* one game, played now. salt > 0 is a re-roll (another seed, same opponent) */
+  function membersAt(schoolId) { return S.players.filter(function (p) { var s = SCH.highSchoolOf(p.id); return s && s.id === schoolId; }); }
+  function oppNameAt(sc, n) { return sc.opponents[(n - 1) % sc.opponents.length]; }
+  /* the game a school plays in week n: { schools: [one, or two of the six's
+     that meet], home: the home school when two meet, key } */
+  function hsMatch(schoolId, n) {
+    var sc = SCH.highSchools[schoolId];
+    var other = hsSchools().filter(function (o) {
+      var os = SCH.highSchools[o];
+      return o !== schoolId && os.short === oppNameAt(sc, n) && oppNameAt(os, n) === sc.short;
+    })[0] || null;
+    var pair = other ? [schoolId, other].sort() : [schoolId];
+    return { schools: pair, home: other ? pair[n % 2 === 1 ? 0 : 1] : null, key: pair.join('-') };
+  }
+  /* is the school at home in week n (every other week, from week 1) */
+  function hsHomeAt(schoolId, n) {
+    var m = hsMatch(schoolId, n);
+    return m.home ? m.home === schoolId : (n - 1) % 2 === 0;
+  }
+  /* the ids of the six in p's game that week */
+  function hsGroupIds(id, n) {
+    var out = [];
+    hsMatch(SCH.highSchoolOf(id).id, n).schools.forEach(function (sid) { membersAt(sid).forEach(function (p) { out.push(p.id); }); });
+    return out;
+  }
+  /* a school's seed: a school with one of the six keeps that player's (so
+     his teammates and opponents are the ones he has always had) */
+  function schoolSeed(schoolId, year) {
+    var m = membersAt(schoolId);
+    return m.length === 1 ? 'six:' + m[0].id + ':' + year : 'school:' + schoolId + ':' + year;
+  }
+  /* the school's team with its six at their ratings right now (and the hot
+     streaks burning in week n, when n is given) */
+  function hsTeamAt(schoolId, year, state, n) {
+    var sc = SCH.highSchools[schoolId];
+    var mine = membersAt(schoolId).map(function (p) {
+      var r = ratingsFor(p, state, year);
+      return { p: p, me: { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean }, streaks: [] };
+    });
+    var us = EGE.hs.team(SAMPLE_PROGRAM, schoolSeed(schoolId, year), { with: mine.map(function (x) { return x.me; }), name: sc.short });
+    if (n) {
+      mine.forEach(function (x) {
+        var lit = litFor(state, x.p.id).filter(function (l) { return l.year === year && l.level === 'hs'; });
+        x.streaks = ST.burningAt(lit, year, 'hs', n);
+        if (x.streaks.length) { us = EGE.hs.withStreak(us, x.p.id, ST.boosts(x.streaks)); }
+      });
+    }
+    return { us: us, mine: mine };
+  }
+  function hsTeamFor(p, year, state) {
+    var t = hsTeamAt(SCH.highSchoolOf(p.id).id, year, state);
+    return { us: t.us, me: t.mine.filter(function (x) { return x.p.id === p.id; })[0].me };
+  }
+  function lineIn(lines, id) {
+    return lines.filter(function (x) { return x.id === id; })[0] || { sec: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0 };
+  }
+
+  /* The week-n game of p's school, played now: { id: game } for every one
+     of the six in it. salt > 0 is a re-roll (another seed, same opponent).
+     Boosters (Website.md: they promise nothing, they heavily raise the
+     odds): economy.BOOST_ODDS of the time the game is played again, up to
+     HS_BOOST_TRIES times, until each boosted player in it has at least the
+     night his booster asks for (economy.boosters[kind].band, in grades of
+     z); the closest try if none gets there. */
+  var HS_BOOST_TRIES = 60;
   function playHsGame(p, year, n, state, salt) {
-    var t = hsTeamFor(p, year, state);
-    var lit = litFor(state, p.id).filter(function (l) { return l.year === year && l.level === 'hs'; });
-    var on = ST.burningAt(lit, year, 'hs', n);
-    var us = on.length ? EGE.hs.withStreak(t.us, p.id, ST.boosts(on)) : t.us;
-    var seedKey = 'six:' + p.id + ':' + year + (salt ? ':r' + salt : '');
-    var res = EGE.hs.playGame(us, seedKey, n - 1, oppMeanFor(p, year, n, t.us), { year: year });
-    var line = res.lines.filter(function (x) { return x.id === p.id; })[0];
-    var box = slimBox(line);
-    var pay = X.gamePay({ phase: 'hs', ovr: t.me.ovr, minutes: box.sec / 60, box: box });
-    return { n: n, home: res.home, us: res.us, them: res.them, won: res.won, opp: Math.round(res.opp * 10) / 10, box: box,
-      ovr: t.me.ovr, streaks: on.length ? on.map(function (l) { return { skill: l.skill, tier: l.tier }; }) : null,
-      pay: { xp: pay.xp, cash: pay.cash, grade: pay.grade ? pay.grade.label : '' } };
+    var m = hsMatch(SCH.highSchoolOf(p.id).id, n);
+    var sides = m.schools.map(function (id) { return hsTeamAt(id, year, state, n); });
+    var one = sides.length === 1;
+    var seedBase = (one ? schoolSeed(m.schools[0], year) : 'match:' + m.key + ':' + year + ':' + n) + (salt ? ':r' + salt : '');
+    var oppMean = one ? oppMeanFor(m.schools[0], year, n, sides[0].us) : null;
+    function take(k) {
+      var key = seedBase + (k ? ':b' + k : '');
+      var out = {};
+      if (one) {
+        var res = EGE.hs.playGame(sides[0].us, key, n - 1, oppMean, { year: year });
+        sides[0].mine.forEach(function (x) {
+          out[x.p.id] = { home: res.home, us: res.us, them: res.them, won: res.won, opp: res.opp, line: lineIn(res.lines, x.p.id), x: x };
+        });
+      } else {
+        var hi = m.schools.indexOf(m.home);
+        var both = [sides[hi], sides[1 - hi]];
+        var r = EGE.hs.playMatch(both[0].us, both[1].us, key, { year: year });
+        both.forEach(function (sd, s) {
+          sd.mine.forEach(function (x) {
+            out[x.p.id] = { home: s === 0, us: r.score[s], them: r.score[1 - s], won: r.score[s] > r.score[1 - s], opp: both[1 - s].us.strength,
+              line: lineIn(r.box[s], x.p.id), x: x };
+          });
+        });
+      }
+      Object.keys(out).forEach(function (id) {
+        var o = out[id];
+        o.box = slimBox(o.line);
+        o.pay = X.gamePay({ phase: 'hs', ovr: o.x.me.ovr, minutes: o.box.sec / 60, box: o.box });
+      });
+      return out;
+    }
+    var got = take(0);
+    var boosted = {};
+    Object.keys(got).forEach(function (id) { var k = boosterAt(state, id, year, n); if (k && BOOSTERS[k]) { boosted[id] = k; } });
+    var ids = Object.keys(boosted);
+    var shortOf = function (o, kind) { return o.box.sec <= 0 ? 9 : Math.max(0, BOOSTERS[kind].band[0] - o.pay.z); };
+    var short = function (t) { return ids.reduce(function (sum, id) { return sum + shortOf(t[id], boosted[id]); }, 0); };
+    if (ids.length && short(got) > 0 && EGE.rng('hs-boost:' + m.key + ':' + year + ':' + n + ':' + (salt || 0))() < X.BOOST_ODDS) {
+      for (var k = 1; k <= HS_BOOST_TRIES && short(got) > 0; k += 1) {
+        var t = take(k);
+        if (short(t) < short(got)) { got = t; }
+      }
+    }
+    var games = {};
+    Object.keys(got).forEach(function (id) {
+      var o = got[id];
+      var kind = boosted[id] || null;
+      games[id] = { n: n, home: o.home, us: o.us, them: o.them, won: o.won, opp: Math.round(o.opp * 10) / 10, box: o.box, ovr: o.x.me.ovr,
+        streaks: o.x.streaks.length ? o.x.streaks.map(function (l) { return { skill: l.skill, tier: l.tier }; }) : null,
+        booster: kind, boostHit: kind ? shortOf(o, kind) === 0 : null,
+        pay: { xp: o.pay.xp, cash: o.pay.cash, grade: o.pay.grade ? o.pay.grade.label : '' } };
+    });
+    return games;
+  }
+  /* week n's games for the six: { id: game }. only: just the game with that
+     one of the six in it. salts: { id: salt } used last time (never again) */
+  function playHsWeek(year, n, state, only, salts) {
+    var games = {};
+    var salt = {};
+    S.players.forEach(function (p) {
+      if (games[p.id] || (only && hsGroupIds(only, n).indexOf(p.id) === -1)) { return; }
+      var s;
+      do { s = 1 + Math.floor(Math.random() * 2147483646); } while (salts && s === salts[p.id]);
+      var got = playHsGame(p, year, n, state, s);
+      Object.keys(got).forEach(function (id) { games[id] = got[id]; salt[id] = s; });
+    });
+    return { games: games, salt: salt };
   }
   /* the opponent stays the one the season drew, whatever the re-roll */
-  function oppMeanFor(p, year, n, us) {
+  function oppMeanFor(schoolId, year, n, us) {
     var prog = EGE.hs.program[us.level] || EGE.hs.program.average;
-    var rnd = EGE.rng('hs-season:six:' + p.id + ':' + year);
+    var rnd = EGE.rng('hs-season:' + schoolSeed(schoolId, year));
     var g = function () { return Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd()); };
     var m = null;
     for (var i = 0; i < n; i += 1) { m = prog.opp + g() * prog.spread; }
@@ -688,7 +889,7 @@
     var t = hsTeamFor(p, year, state);
     var games = [];
     for (var n = 1; n <= HS_GAMES; n += 1) {
-      games.push(mine[n - 1] || { n: n, home: (n - 1) % 2 === 0, us: null, them: null, won: null, opp: null, box: null, upcoming: true });
+      games.push(mine[n - 1] || { n: n, home: hsHomeAt(SCH.highSchoolOf(p.id).id, n), us: null, them: null, won: null, opp: null, box: null, upcoming: true });
     }
     return {
       year: year, ovr: t.me.ovr, program: SAMPLE_PROGRAM, strength: Math.round(t.us.strength * 10) / 10,
@@ -801,7 +1002,7 @@
       status: jn < HS_GAMES ? 'junior' : (CFG.year >= T.classOf ? 'final' : (sn > 0 ? 'senior' : 'base')),
       junior: { gp: jl.length, games: HS_GAMES, pts: avg('pts'), reb: Math.round((avg('oreb') + avg('dreb')) * 10) / 10, ast: avg('ast'),
         min: jl.length ? Math.round(jl.reduce(function (s, l) { return s + l.box.sec; }, 0) / jl.length / 6) / 10 : 0 },
-      program: Object.assign({ sample: true }, EGE.hs.program[SAMPLE_PROGRAM]),
+      program: Object.assign({ sample: !live() }, EGE.hs.program[SAMPLE_PROGRAM]),
       nike: EGE.hs.NIKE_REP,
       camp: camp
     };
@@ -848,6 +1049,29 @@
 
   /* what the summer needs from you, for the bell: sign up, you're going,
      how it went (until the early signing period) */
+  /* your last two published high-school games, newest first */
+  function hsNews(p, c, state) {
+    if (!p || c.stage.level !== 'hs') { return []; }
+    var y = CFG.year;
+    var done = hsPlayed(y);
+    if (!done) { return []; }
+    var season = hsSeasonFor(p, y, state);
+    var weeks = T.weeks(y, 'hs');
+    var school = SCH.highSchoolOf(p.id);
+    var out = [];
+    for (var n = done; n >= Math.max(1, done - 1); n -= 1) {
+      var g = hsGameAt(season, n);
+      if (!g) { continue; }
+      var days = Math.max(0, Math.round(T.daysBetween(weeks[n - 1].end, CFG.date)));
+      var b = g.box;
+      out.push({ id: 'hs-' + y + '-' + n, kind: 'game', icon: 'schedule', ahead: days < 1,
+        time: days < 1 ? 'TODAY' : (days < 14 ? days + 'D' : Math.round(days / 7) + 'W'),
+        text: 'Week ' + n + ': ' + (g.won ? 'W' : 'L') + ' ' + g.us + '–' + g.them + ' ' + (g.home ? 'vs ' : '@ ') + school.opponents[(n - 1) % school.opponents.length] + '. ' +
+          (b.sec > 0 ? b.pts + ' pts, ' + (b.oreb + b.dreb) + ' reb, ' + b.ast + ' ast in ' + Math.round(b.sec / 60) + ' min' : 'Didn\'t play') +
+          ', +' + X.fmtXp(g.pay.xp) + (g.pay.cash ? ', +' + X.fmtCash(g.pay.cash) : '') + '.' });
+    }
+    return out;
+  }
   function campNews(p, state) {
     var y = T.classOf - 1;
     var sea = CP.season();
@@ -1009,20 +1233,45 @@
     var year = CFG.year;
     var n = hsPlayed(year);
     if (!n && year > T.classOf - 2) { year -= 1; n = HS_GAMES; }
-    var games = hsSeasonFor(p, year, state).games.slice(0, n).filter(function (g) { return g.box.sec > 0; });
+    var games = hsSeasonFor(p, year, state).games.slice(0, n).filter(function (g) { return g.box && g.box.sec > 0; });
     var sum = function (k) { return games.reduce(function (s, g) { return s + g.box[k]; }, 0); };
     var per = function (k) { return games.length ? Math.round(sum(k) / games.length * 10) / 10 : 0; };
-    var pct = function (m, a) { return sum(a) ? Math.round(sum(m) / sum(a) * 1000) / 10 : 0; };
+    /* no attempts: no percentage (null) */
+    var pct = function (m, a) { return sum(a) ? Math.round(sum(m) / sum(a) * 1000) / 10 : null; };
     return { gp: games.length, min: games.length ? Math.round(sum('sec') / games.length / 6) / 10 : 0, pts: per('pts'),
       reb: Math.round((per('oreb') + per('dreb')) * 10) / 10, ast: per('ast'), stl: per('stl'), blk: per('blk'),
       fg: pct('fgm', 'fga'), tp: pct('tpm', 'tpa') };
   }
 
   /* boosters stuck on games; Stogsdill starts with a gold one on week 9 */
+  /* a booster sits on one game of one season: u.placed keys are
+     '<season year>:<week>' (a bare '<week>' from before counts for the
+     season the site is in) */
+  function placedIn(u, year) {
+    var out = {};
+    var all = (u && u.placed) || {};
+    Object.keys(all).forEach(function (k) {
+      var i = k.indexOf(':');
+      if (i < 0) { if (year === CFG.year) { out[k] = all[k]; } return; }
+      if (Number(k.slice(0, i)) === year) { out[k.slice(i + 1)] = all[k]; }
+    });
+    return out;
+  }
+  function placedKey(u, year, week) {
+    var all = (u && u.placed) || {};
+    if (all[year + ':' + week]) { return year + ':' + week; }
+    return year === CFG.year && all[week] ? String(week) : null;
+  }
   function placedFor(id, state) {
-    if (state.users[id]) { return state.users[id].placed; }
+    if (state.users[id]) { return placedIn(state.users[id], CFG.year); }
     if (blank()) { return {}; }
     return id === 'stogsdill' ? { 9: 'gold' } : {};
+  }
+  /* the booster on one of his games ('' for none) */
+  function boosterAt(state, id, year, week) {
+    var u = state.users[id];
+    var m = u ? placedIn(u, year) : (year === CFG.year ? placedFor(id, state) : {});
+    return m[week] || '';
   }
 
   function find(id) {
@@ -1141,6 +1390,15 @@
         dateLabel: T.fmt(CFG.date), next: st.next, preview: T.now().label, previewKey: CFG.preview });
     },
 
+    /* the six's high-school season so far (Home, Teams, Scores): null once
+       they're past high school. { year, season, played, of, weeks (newest
+       first, a line per game), records } */
+    highSchool: function (year) {
+      var y = year || CFG.year;
+      if (y < T.classOf - 2 || y > T.classOf - 1 || (!year && groupLevel(careers(load())) !== 'hs')) { return ok(null); }
+      return ok({ year: y, season: T.seasonLabel(y), played: hsPlayed(y), of: HS_GAMES, weeks: hsWeeks(y), records: hsRecords(y) });
+    },
+
     /* Neon: GET /players?select=*,player_ratings(*) */
     listPlayers: function () {
       var state = load();
@@ -1204,7 +1462,8 @@
             g.reb = hg.box.oreb + hg.box.dreb;
             g.ast = hg.box.ast;
             g.box = Object.assign({}, hg.box, { min: Math.round(min) });
-            g.pay = X.gamePay({ phase: 'hs', ovr: hsYear.ovr, minutes: min, box: g.box });
+            /* graded against his overall when it was played (what it paid) */
+            g.pay = X.gamePay({ phase: 'hs', ovr: hg.ovr || hsYear.ovr, minutes: min, box: g.box });
           }
           return g;
         });
@@ -1327,6 +1586,7 @@
           var c = careers(state)[userId];
           if (settleCamp(state, userId)) { save(state); }
           campNews(find(userId), state).forEach(function (n) { mine.push(n); });
+          hsNews(find(userId), c, state).forEach(function (n) { mine.push(n); });
           var col = T.college(T.classOf - 1);
           if (c.stage.level === 'hs' && CFG.year === T.classOf - 1 && !savedCareer(state, userId).college && CFG.date <= col.lateSigningEnd) {
             mine.push({ id: 'career-offers-' + T.classOf, kind: 'career', icon: 'players', ahead: true, time: 'NOW',
@@ -1349,14 +1609,21 @@
 
     /* Neon: POST /rpc/mark_notifications_read */
     markNotificationsRead: function (userId) {
-      var state = load();
-      var all = S.notifications.league.concat(userId ? S.notifications.mine : []).map(function (n) { return n.id; });
-      T.calendar(CFG.year).concat(T.calendar(CFG.year + 1)).forEach(function (e) { all.push('cal-' + e.key + '-' + T.iso(e.date)); });
-      all.push('career-offers-' + T.classOf, 'camp-open-' + (T.classOf - 1), 'camp-signed-' + (T.classOf - 1), 'camp-result-' + (T.classOf - 1));
-      for (var dy = T.firstDraft; dy <= T.classOf + T.collegeYears; dy += 1) { all.push('career-declare-' + dy); }
-      if (userId) { user(state, userId).read = all; } else { state.guestRead = all; }
-      save(state);
-      return ok(true);
+      /* what's in the list now (a camp result or a week that isn't out yet
+         still comes in unread later), on top of what was read before */
+      return data.listNotifications(userId).then(function (list) {
+        var run = userId ? function (fn) { return change(fn, MINE); } : function (fn) { return Promise.resolve().then(fn); };
+        return run(function () {
+          var state = load();
+          var had = userId ? (user(state, userId).read || []) : (state.guestRead || []);
+          var all = had.slice();
+          list.concat(S.notifications.league, userId ? S.notifications.mine : []).forEach(function (n) { if (all.indexOf(n.id) === -1) { all.push(n.id); } });
+          all = all.slice(-200);
+          if (userId) { user(state, userId).read = all; } else { state.guestRead = all; }
+          save(state);
+          return ok(true);
+        });
+      });
     },
 
     /* Neon: GET /wallets?user_id=eq.<me> */
@@ -1380,23 +1647,25 @@
 
     /* Neon: POST /rpc/buy_rating { attribute, steps } -> checks XP server-side */
     buyRating: function (userId, key, steps) {
-      var state = load();
-      var u = user(state, userId);
-      var p = find(userId);
-      var attr = A.list.filter(function (a) { return a.key === key; })[0];
-      if (!attr) { return fail('Unknown rating'); }
-      if (attr.trainingOnly) { return fail(attr.label + ' only goes up through training.'); }
-      var before = ratingsFor(p, state);
-      var cost = X.costFor(before[key], steps);
-      if (!isFinite(cost)) { return fail(attr.label + ' is maxed out.'); }
-      if (cost > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(cost) + '.'); }
-      var ovrBefore = A.overall(before);
-      u.xp -= cost;
-      u.bumps[key] = (u.bumps[key] || 0) + steps;
-      log(u, 'points', attr.label + ' +' + steps, X.fmtXp(cost));
-      save(state);
-      var after = ratingsFor(p, state);
-      return ok({ cost: cost, rating: after[key], ovrBefore: ovrBefore, ovr: A.overall(after), xp: u.xp });
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var p = find(userId);
+        var attr = A.list.filter(function (a) { return a.key === key; })[0];
+        if (!attr) { return fail('Unknown rating'); }
+        if (attr.trainingOnly) { return fail(attr.label + ' only goes up through training.'); }
+        var before = ratingsFor(p, state);
+        var cost = X.costFor(before[key], steps);
+        if (!isFinite(cost)) { return fail(attr.label + ' is maxed out.'); }
+        if (cost > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(cost) + '.'); }
+        var ovrBefore = A.overall(before);
+        u.xp -= cost;
+        u.bumps[key] = (u.bumps[key] || 0) + steps;
+        log(u, 'points', attr.label + ' +' + steps, X.fmtXp(cost));
+        save(state);
+        var after = ratingsFor(p, state);
+        return ok({ cost: cost, rating: after[key], ovrBefore: ovrBefore, ovr: A.overall(after), xp: u.xp });
+      }, MINE);
     },
 
     /* Neon: GET /hot_streaks?player_id=eq.<me>
@@ -1439,40 +1708,44 @@
        in Postgres: high school only for now, a next game to start on, two
        burning at most, never two of the same skill */
     lightStreak: function (userId, streakId) {
-      var p = find(userId);
-      if (!p) { return fail('No player with id ' + userId); }
-      var state = load();
-      var u = user(state, userId);
-      var s = u.streaks.filter(function (x) { return x.id === streakId; })[0];
-      if (!s) { return fail('You don\'t have that streak.'); }
-      if (careers(state)[userId].level !== 'hs') { return fail('Streaks count in high-school games for now.'); }
-      var next = nextHsGame(p, state);
-      if (!next) { return fail('High school is over. Save it for college.'); }
-      var burning = u.lit.map(function (l) { return litStatus(l, next); }).filter(function (l) { return l.status === 'burning'; });
-      if (burning.length >= ST.MAX_LIT) { return fail('Two streaks are already burning. Light another when one cools off.'); }
-      if (burning.some(function (l) { return l.skill === s.skill; })) { return fail('Your ' + ST.skill[s.skill].label.toLowerCase() + ' streak is still burning.'); }
-      var t = ST.tiers[s.tier];
-      var l = { id: s.id, skill: s.skill, tier: s.tier, source: s.source, year: next.year, level: 'hs', from: next.n, games: t.games, lit: T.iso(CFG.date) };
-      u.streaks = u.streaks.filter(function (x) { return x.id !== streakId; });
-      u.lit.push(l);
-      log(u, 'streak', ST.label(s), '+' + t.plus + ' for ' + t.games + ' games, from game ' + next.n, 'good');
-      save(state);
-      return ok(litStatus(l, next));
+      return change(function () {
+        var p = find(userId);
+        if (!p) { return fail('No player with id ' + userId); }
+        var state = load();
+        var u = user(state, userId);
+        var s = u.streaks.filter(function (x) { return x.id === streakId; })[0];
+        if (!s) { return fail('You don\'t have that streak.'); }
+        if (careers(state)[userId].level !== 'hs') { return fail('Streaks count in high-school games for now.'); }
+        var next = nextHsGame(p, state);
+        if (!next) { return fail('High school is over. Save it for college.'); }
+        var burning = u.lit.map(function (l) { return litStatus(l, next); }).filter(function (l) { return l.status === 'burning'; });
+        if (burning.length >= ST.MAX_LIT) { return fail('Two streaks are already burning. Light another when one cools off.'); }
+        if (burning.some(function (l) { return l.skill === s.skill; })) { return fail('Your ' + ST.skill[s.skill].label.toLowerCase() + ' streak is still burning.'); }
+        var t = ST.tiers[s.tier];
+        var l = { id: s.id, skill: s.skill, tier: s.tier, source: s.source, year: next.year, level: 'hs', from: next.n, games: t.games, lit: T.iso(CFG.date) };
+        u.streaks = u.streaks.filter(function (x) { return x.id !== streakId; });
+        u.lit.push(l);
+        log(u, 'streak', ST.label(s), '+' + t.plus + ' for ' + t.games + ' games, from game ' + next.n, 'good');
+        save(state);
+        return ok(litStatus(l, next));
+      }, MINE);
     },
 
     /* Neon: POST /rpc/buy_booster { kind } -> boosters are the one thing
        outside attributes that XP buys (Sam, 2026-12-15) */
     buyBooster: function (userId, kind) {
-      var state = load();
-      var u = user(state, userId);
-      var b = BOOSTERS[kind];
-      if (!b) { return fail('Unknown booster'); }
-      if (b.price > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(b.price) + '.'); }
-      u.xp -= b.price;
-      u.boosters[kind] = (u.boosters[kind] || 0) + 1;
-      log(u, 'booster', b.name + ' (' + b.mult + ')', X.fmtXp(b.price));
-      save(state);
-      return ok({ xp: u.xp, count: u.boosters[kind] });
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var b = BOOSTERS[kind];
+        if (!b) { return fail('Unknown booster'); }
+        if (b.price > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(b.price) + '.'); }
+        u.xp -= b.price;
+        u.boosters[kind] = (u.boosters[kind] || 0) + 1;
+        log(u, 'booster', b.name + ' (' + b.mult + ')', X.fmtXp(b.price));
+        save(state);
+        return ok({ xp: u.xp, count: u.boosters[kind] });
+      }, MINE);
     },
 
     /* Neon: POST /rpc/train { attribute } -> the roll must happen in Postgres
@@ -1480,58 +1753,70 @@
        d12: 1 = overtrained (-3 back off the same rating), 2-3 = sore (-1 to a
        random rating), 4-12 = clean. */
     train: function (userId, key) {
-      var state = load();
-      var u = user(state, userId);
-      var p = find(userId);
-      var attr = A.list.filter(function (a) { return a.key === key; })[0];
-      if (!attr || !attr.trainingOnly) { return fail('Training works on Athletics ratings only.'); }
-      var price = X.trainingCost(u.training);
-      if (price > u.xp) { return fail('Not enough XP. Training costs ' + X.fmtXp(price) + '.'); }
-      var ovrBefore = A.overall(ratingsFor(p, state));
-      u.xp -= price;
-      u.training += 1;
-      u.bumps[key] = (u.bumps[key] || 0) + X.TRAINING_GAIN;
-      var roll = 1 + Math.floor(Math.random() * 12);
-      var downside = '';
-      if (roll === 1) {
-        u.bumps[key] -= 3;
-        downside = 'Overtrained: ' + attr.label + ' −3';
-      } else if (roll <= 3) {
-        var pick = A.list[Math.floor(Math.random() * A.list.length)];
-        u.bumps[pick.key] = (u.bumps[pick.key] || 0) - 1;
-        downside = 'Sore: ' + pick.label + ' −1';
-      }
-      log(u, 'training', attr.label + ' +' + X.TRAINING_GAIN + ' · rolled ' + roll, downside || 'Clean roll', downside ? 'bad' : 'good');
-      save(state);
-      return ok({ roll: roll, downside: downside, price: price, xp: u.xp,
-        ovrBefore: ovrBefore, ovr: A.overall(ratingsFor(p, state)), nextPrice: X.trainingCost(u.training) });
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var p = find(userId);
+        var attr = A.list.filter(function (a) { return a.key === key; })[0];
+        if (!attr || !attr.trainingOnly) { return fail('Training works on Athletics ratings only.'); }
+        var price = X.trainingCost(u.training);
+        if (price > u.xp) { return fail('Not enough XP. Training costs ' + X.fmtXp(price) + '.'); }
+        var ovrBefore = A.overall(ratingsFor(p, state));
+        u.xp -= price;
+        u.training += 1;
+        u.bumps[key] = (u.bumps[key] || 0) + X.TRAINING_GAIN;
+        var roll = 1 + Math.floor(Math.random() * 12);
+        var downside = '';
+        if (roll === 1) {
+          u.bumps[key] -= 3;
+          downside = 'Overtrained: ' + attr.label + ' −3';
+        } else if (roll <= 3) {
+          var pick = A.list[Math.floor(Math.random() * A.list.length)];
+          u.bumps[pick.key] = (u.bumps[pick.key] || 0) - 1;
+          downside = 'Sore: ' + pick.label + ' −1';
+        }
+        log(u, 'training', attr.label + ' +' + X.TRAINING_GAIN + ' · rolled ' + roll, downside || 'Clean roll', downside ? 'bad' : 'good');
+        save(state);
+        return ok({ roll: roll, downside: downside, price: price, xp: u.xp,
+          ovrBefore: ovrBefore, ovr: A.overall(ratingsFor(p, state)), nextPrice: X.trainingCost(u.training) });
+      }, MINE);
     },
 
     /* Neon: POST /rpc/place_booster { week, kind } -> only on unplayed games */
     placeBooster: function (userId, week, kind) {
-      var state = load();
-      var u = user(state, userId);
-      if (week < weekFor(careers(state)[userId].level)) { return fail('That game is already played.'); }
-      if (u.placed[week]) { return fail('That game already has a booster.'); }
-      if (Object.keys(u.placed).length >= CFG.boosterLimit) { return fail('You can place ' + CFG.boosterLimit + ' boosters a season.'); }
-      if (!u.boosters[kind]) { return fail('You have no ' + BOOSTERS[kind].name + 's.'); }
-      u.boosters[kind] -= 1;
-      u.placed[week] = kind;
-      save(state);
-      return ok(true);
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var level = careers(state)[userId].level;
+        var mine = placedIn(u, CFG.year);
+        if (!BOOSTERS[kind]) { return fail('No such booster.'); }
+        if (week < weekFor(level) || (level === 'hs' && week <= hsPlayed(CFG.year))) { return fail('That game is already played.'); }
+        if (mine[week]) { return fail('That game already has a booster.'); }
+        if (Object.keys(mine).length >= CFG.boosterLimit) { return fail('You can place ' + CFG.boosterLimit + ' boosters a season.'); }
+        if (!u.boosters[kind]) { return fail('You have no ' + BOOSTERS[kind].name + 's.'); }
+        u.boosters[kind] -= 1;
+        u.placed = u.placed || {};
+        u.placed[CFG.year + ':' + week] = kind;
+        save(state);
+        return ok(true);
+      }, MINE);
     },
 
     /* Neon: POST /rpc/peel_booster { week } */
     peelBooster: function (userId, week) {
-      var state = load();
-      var u = user(state, userId);
-      var kind = u.placed[week];
-      if (!kind) { return fail('No booster there.'); }
-      if (week < weekFor(careers(state)[userId].level)) { return fail('Played games keep their booster.'); }
-      delete u.placed[week];
-      u.boosters[kind] = (u.boosters[kind] || 0) + 1;
-      save(state);
-      return ok(true);
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var key = placedKey(u, CFG.year, week);
+        var kind = key && u.placed[key];
+        var level = careers(state)[userId].level;
+        if (!kind) { return fail('No booster there.'); }
+        if (week < weekFor(level) || (level === 'hs' && week <= hsPlayed(CFG.year))) { return fail('Played games keep their booster.'); }
+        delete u.placed[key];
+        u.boosters[kind] = (u.boosters[kind] || 0) + 1;
+        save(state);
+        return ok(true);
+      }, MINE);
     },
 
     /* Neon: GET /cards?owner_id=eq.<me>&order=created_at.desc */
@@ -1547,24 +1832,26 @@
 
     /* Neon: POST /rpc/open_pack { pack } -> the draw must happen in Postgres */
     openPack: function (userId, packId) {
-      var state = load();
-      var u = user(state, userId);
-      var pack = PACKS[packId];
-      if (!pack) { return fail('Unknown pack'); }
-      if (pack.price > u.cash) { return fail('Not enough cash. That pack costs ' + X.fmtCash(pack.price) + '.'); }
-      u.cash -= pack.price;
-      var pulled = [];
-      for (var i = 0; i < pack.cards; i += 1) {
-        var roll = Math.random() * 100;
-        var tier = 'basic';
-        Object.keys(pack.odds).some(function (t) { roll -= pack.odds[t]; tier = t; return roll < 0; });
-        var p = S.players[Math.floor(Math.random() * S.players.length)];
-        var card = { player: p.id, tier: tier, serial: u.cards.length + 1 };
-        u.cards.push(card);
-        pulled.push({ player: p.id, name: p.first + ' ' + p.last, last: p.last, tier: tier, serial: card.serial });
-      }
-      save(state);
-      return ok({ cards: pulled, cash: u.cash });
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var pack = PACKS[packId];
+        if (!pack) { return fail('Unknown pack'); }
+        if (pack.price > u.cash) { return fail('Not enough cash. That pack costs ' + X.fmtCash(pack.price) + '.'); }
+        u.cash -= pack.price;
+        var pulled = [];
+        for (var i = 0; i < pack.cards; i += 1) {
+          var roll = Math.random() * 100;
+          var tier = 'basic';
+          Object.keys(pack.odds).some(function (t) { roll -= pack.odds[t]; tier = t; return roll < 0; });
+          var p = S.players[Math.floor(Math.random() * S.players.length)];
+          var card = { player: p.id, tier: tier, serial: u.cards.length + 1 };
+          u.cards.push(card);
+          pulled.push({ player: p.id, name: p.first + ' ' + p.last, last: p.last, tier: tier, serial: card.serial });
+        }
+        save(state);
+        return ok({ cards: pulled, cash: u.cash });
+      }, MINE);
     },
 
     /* Neon: GET /sponsor_offers?player_id=eq.<me> and /sponsor_deals?player_id=eq.<me>
@@ -1575,7 +1862,7 @@
       if (careers(state)[userId].stage.level !== 'nba') {
         save(state);
         return ok({ offers: [], deals: u.deals.slice(), max: X.MAX_DEALS,
-          closed: 'Sponsors are for pros. In ' + T.seasonLabel(CFG.year) + ' an amateur can\'t take endorsement money (NCAA rules), so offers start once you\'re in the NBA.' });
+          closed: 'Sponsors start in the NBA.' });
       }
       var offers = sponsorOffersFor(u, find(userId), state);
       save(state);
@@ -1584,31 +1871,35 @@
 
     /* Neon: POST /rpc/sign_sponsor { offer_id } -> pays the signing bonus */
     signSponsor: function (userId, sponsorId) {
-      var state = load();
-      var u = user(state, userId);
-      if (careers(state)[userId].stage.level !== 'nba') { return fail('Sponsors are for pros only.'); }
-      var offers = sponsorOffersFor(u, find(userId), state);
-      var offer = offers.filter(function (o) { return o.sponsorId === sponsorId; })[0];
-      if (!offer) { return fail('That offer is gone.'); }
-      if (u.deals.length >= X.MAX_DEALS) { return fail('You already have ' + X.MAX_DEALS + ' sponsors. A deal has to run out first.'); }
-      if (u.deals.some(function (d) { return d.criterion === offer.criterion; })) { return fail('You already have a deal for that.'); }
-      var deal = Object.assign({ signed: CFG.year, seasonsLeft: offer.seasons, hits: 0, paid: offer.bonus }, offer);
-      u.deals.push(deal);
-      u.offers = offers.filter(function (o) { return o.sponsorId !== sponsorId; });
-      if (offer.pays === 'xp') { u.xp += offer.bonus; } else { u.cash += offer.bonus; }
-      var amount = offer.pays === 'xp' ? X.fmtXp(offer.bonus) : X.fmtCash(offer.bonus);
-      log(u, 'sponsor', offer.sponsor + ' · ' + offer.seasons + (offer.seasons === 1 ? ' season' : ' seasons'), '+' + amount + ' bonus', 'good');
-      save(state);
-      return ok({ deal: deal, xp: u.xp, cash: u.cash });
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        if (careers(state)[userId].stage.level !== 'nba') { return fail('Sponsors are for pros only.'); }
+        var offers = sponsorOffersFor(u, find(userId), state);
+        var offer = offers.filter(function (o) { return o.sponsorId === sponsorId; })[0];
+        if (!offer) { return fail('That offer is gone.'); }
+        if (u.deals.length >= X.MAX_DEALS) { return fail('You already have ' + X.MAX_DEALS + ' sponsors. A deal has to run out first.'); }
+        if (u.deals.some(function (d) { return d.criterion === offer.criterion; })) { return fail('You already have a deal for that.'); }
+        var deal = Object.assign({ signed: CFG.year, seasonsLeft: offer.seasons, hits: 0, paid: offer.bonus }, offer);
+        u.deals.push(deal);
+        u.offers = offers.filter(function (o) { return o.sponsorId !== sponsorId; });
+        if (offer.pays === 'xp') { u.xp += offer.bonus; } else { u.cash += offer.bonus; }
+        var amount = offer.pays === 'xp' ? X.fmtXp(offer.bonus) : X.fmtCash(offer.bonus);
+        log(u, 'sponsor', offer.sponsor + ' · ' + offer.seasons + (offer.seasons === 1 ? ' season' : ' seasons'), '+' + amount + ' bonus', 'good');
+        save(state);
+        return ok({ deal: deal, xp: u.xp, cash: u.cash });
+      }, MINE);
     },
 
     /* Neon: POST /rpc/decline_sponsor { offer_id } */
     declineSponsor: function (userId, sponsorId) {
-      var state = load();
-      var u = user(state, userId);
-      u.offers = sponsorOffersFor(u, find(userId), state).filter(function (o) { return o.sponsorId !== sponsorId; });
-      save(state);
-      return ok(true);
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        u.offers = sponsorOffersFor(u, find(userId), state).filter(function (o) { return o.sponsorId !== sponsorId; });
+        save(state);
+        return ok(true);
+      }, MINE);
     },
 
     /* --- careers ---------------------------------------------------------- */
@@ -1733,27 +2024,29 @@
        Nike invite in Postgres. One camp a summer; switch freely until the
        one you're signed up for starts. */
     signUpCamp: function (userId, campKey) {
-      var p = find(userId);
-      var camp = CP.camp[campKey];
-      if (!p) { return fail('No player with id ' + userId); }
-      if (!camp) { return fail('There\'s no camp called ' + campKey + '.'); }
-      var state = load();
-      var u = user(state, userId);
-      var st = CP.status(camp, CFG.date);
-      if (st === 'early') { return fail('Sign-ups open when your junior season ends, ' + T.fmt(CP.dates(camp).opens) + '.'); }
-      if (st !== 'open') { return fail('The ' + camp.name + ' has already started.'); }
-      if (u.camp && CP.camp[u.camp.key] && CP.status(CP.camp[u.camp.key], CFG.date) !== 'open') {
-        return fail('You\'re already at the ' + CP.camp[u.camp.key].name + '.');
-      }
-      var r = repFor(p, state);
-      if (!r || r.status === 'junior') { return fail('Sign-ups open when your junior season ends.'); }
-      var el = CP.eligible(camp, r.base.rep);
-      if (!el.ok) { return fail(el.why); }
-      if (u.camp && u.camp.key === campKey) { return ok({ camp: camp, dates: CP.dates(camp), same: true }); }
-      u.camp = { key: campKey, signed: T.iso(CFG.date), bumps: Object.assign({}, u.bumps) };
-      log(u, 'camp', 'Signed up: ' + camp.name, T.fmt(CP.dates(camp).start) + ' to ' + T.fmt(CP.dates(camp).end), 'good');
-      save(state);
-      return ok({ camp: camp, dates: CP.dates(camp) });
+      return change(function () {
+        var p = find(userId);
+        var camp = CP.camp[campKey];
+        if (!p) { return fail('No player with id ' + userId); }
+        if (!camp) { return fail('There\'s no camp called ' + campKey + '.'); }
+        var state = load();
+        var u = user(state, userId);
+        var st = CP.status(camp, CFG.date);
+        if (st === 'early') { return fail('Sign-ups open when your junior season ends, ' + T.fmt(CP.dates(camp).opens) + '.'); }
+        if (st !== 'open') { return fail('The ' + camp.name + ' has already started.'); }
+        if (u.camp && CP.camp[u.camp.key] && CP.status(CP.camp[u.camp.key], CFG.date) !== 'open') {
+          return fail('You\'re already at the ' + CP.camp[u.camp.key].name + '.');
+        }
+        var r = repFor(p, state);
+        if (!r || r.status === 'junior') { return fail('Sign-ups open when your junior season ends.'); }
+        var el = CP.eligible(camp, r.base.rep);
+        if (!el.ok) { return fail(el.why); }
+        if (u.camp && u.camp.key === campKey) { return ok({ camp: camp, dates: CP.dates(camp), same: true }); }
+        u.camp = { key: campKey, signed: T.iso(CFG.date), bumps: Object.assign({}, u.bumps) };
+        log(u, 'camp', 'Signed up: ' + camp.name, T.fmt(CP.dates(camp).start) + ' to ' + T.fmt(CP.dates(camp).end), 'good');
+        save(state);
+        return ok({ camp: camp, dates: CP.dates(camp) });
+      }, MINE);
     },
 
     /* Neon: GET /player_rep?player_id=eq.<me> (RLS: only its own player reads it)
@@ -1769,58 +2062,64 @@
 
     /* Neon: POST /rpc/commit_college { college } -> signing periods only */
     commitCollege: function (userId, collegeId) {
-      var state = load();
-      var p = find(userId);
-      var col = T.college(T.classOf - 1);
-      if (CFG.date < col.earlySigning || CFG.date > col.lateSigningEnd) {
-        return fail('You can sign between ' + T.fmt(col.earlySigning) + ' and ' + T.fmt(col.lateSigningEnd) + '.');
-      }
-      var offer = offersFor(p, state).filter(function (o) { return o.id === collegeId; })[0];
-      if (!offer) { return fail('That school hasn\'t offered you a scholarship.'); }
-      var u = user(state, userId);
-      if ((u.career || {}).college) {
-        return fail('You already signed with ' + SCH.college[u.career.college].name + '. A letter of intent is binding.');
-      }
-      u.career = Object.assign({}, u.career, { college: collegeId });
-      log(u, 'career', 'Signed with ' + offer.name, offer.conf, 'good');
-      save(state);
-      return ok({ college: offer });
+      return change(function () {
+        var state = load();
+        var p = find(userId);
+        var col = T.college(T.classOf - 1);
+        if (CFG.date < col.earlySigning || CFG.date > col.lateSigningEnd) {
+          return fail('You can sign between ' + T.fmt(col.earlySigning) + ' and ' + T.fmt(col.lateSigningEnd) + '.');
+        }
+        var offer = offersFor(p, state).filter(function (o) { return o.id === collegeId; })[0];
+        if (!offer) { return fail('That school hasn\'t offered you a scholarship.'); }
+        var u = user(state, userId);
+        if ((u.career || {}).college) {
+          return fail('You already signed with ' + SCH.college[u.career.college].name + '. A letter of intent is binding.');
+        }
+        u.career = Object.assign({}, u.career, { college: collegeId });
+        log(u, 'career', 'Signed with ' + offer.name, offer.conf, 'good');
+        save(state);
+        return ok({ college: offer });
+      }, MINE);
     },
 
     /* Neon: POST /rpc/declare_for_draft { year } */
     declareForDraft: function (userId, draftYear) {
-      var state = load();
-      var c = careers(state)[userId];
-      var el = T.eligibility(c, draftYear);
-      var n = T.nba(draftYear - 1).draft;
-      if (c.stage.level !== 'college') { return fail('Only college players declare as early entrants.'); }
-      if (el.status !== 'early') { return fail(el.text); }
-      if (CFG.date > n.earlyEntry) { return fail('The early-entry deadline (' + T.fmt(n.earlyEntry) + ') has passed.'); }
-      var u = user(state, userId);
-      var declared = Object.assign({}, (u.career || {}).declared);
-      declared[draftYear] = true;
-      u.career = Object.assign({}, u.career, { declared: declared });
-      log(u, 'career', 'Declared for the ' + draftYear + ' draft', el.canReturn ? 'can withdraw by ' + T.fmt(n.withdraw) : 'for good', 'good');
-      save(state);
-      return ok(true);
+      return change(function () {
+        var state = load();
+        var c = careers(state)[userId];
+        var el = T.eligibility(c, draftYear);
+        var n = T.nba(draftYear - 1).draft;
+        if (c.stage.level !== 'college') { return fail('Only college players declare as early entrants.'); }
+        if (el.status !== 'early') { return fail(el.text); }
+        if (CFG.date > n.earlyEntry) { return fail('The early-entry deadline (' + T.fmt(n.earlyEntry) + ') has passed.'); }
+        var u = user(state, userId);
+        var declared = Object.assign({}, (u.career || {}).declared);
+        declared[draftYear] = true;
+        u.career = Object.assign({}, u.career, { declared: declared });
+        log(u, 'career', 'Declared for the ' + draftYear + ' draft', el.canReturn ? 'can withdraw by ' + T.fmt(n.withdraw) : 'for good', 'good');
+        save(state);
+        return ok(true);
+      }, MINE);
     },
 
     /* Neon: POST /rpc/withdraw_from_draft { year } */
     withdrawFromDraft: function (userId, draftYear) {
-      var state = load();
-      var c = careers(state)[userId];
-      var el = T.eligibility(c, draftYear);
-      var n = T.nba(draftYear - 1).draft;
-      if (el.status !== 'declared' || !el.canWithdraw) { return fail('You can\'t take your name out of this draft.'); }
-      if (CFG.date > n.withdraw) { return fail('The withdrawal deadline (' + T.fmt(n.withdraw) + ') has passed.'); }
-      var u = user(state, userId);
-      var declared = Object.assign({}, (u.career || {}).declared);
-      declared[draftYear] = 'withdrew';
-      var withdrew = ((u.career || {}).withdrew || []).concat([draftYear]);
-      u.career = Object.assign({}, u.career, { declared: declared, withdrew: withdrew });
-      log(u, 'career', 'Withdrew from the ' + draftYear + ' draft', 'back to school');
-      save(state);
-      return ok(true);
+      return change(function () {
+        var state = load();
+        var c = careers(state)[userId];
+        var el = T.eligibility(c, draftYear);
+        var n = T.nba(draftYear - 1).draft;
+        if (el.status !== 'declared' || !el.canWithdraw) { return fail('You can\'t take your name out of this draft.'); }
+        if (CFG.date > n.withdraw) { return fail('The withdrawal deadline (' + T.fmt(n.withdraw) + ') has passed.'); }
+        var u = user(state, userId);
+        var declared = Object.assign({}, (u.career || {}).declared);
+        declared[draftYear] = 'withdrew';
+        var withdrew = ((u.career || {}).withdrew || []).concat([draftYear]);
+        u.career = Object.assign({}, u.career, { declared: declared, withdrew: withdrew });
+        log(u, 'career', 'Withdrew from the ' + draftYear + ' draft', 'back to school');
+        save(state);
+        return ok(true);
+      }, MINE);
     },
 
     /* Neon: GET /drafts?year=eq.<year>&order=pick (once it has happened)
@@ -1853,10 +2152,12 @@
     setPreview: function (key) {
       if (live()) {
         if (!N.admin) { return fail('Only the admin sets the date.'); }
-        var st = N.leagueState('settings') || {};
-        st.preview = key;
-        N.saveLeague('settings', st);
-        return N.whenSaved();
+        return change(function () {
+          var st = N.leagueState('settings') || {};
+          st.preview = key;
+          N.saveLeague('settings', st);
+          return ok(true);
+        });
       }
       T.setPreview(key);
       setLeague('date', null);
@@ -1889,12 +2190,33 @@
       /* changes: { xp, cash, repAdj, ratings: { key: value }, boosters: { kind: n } } */
       update: function (id, changes) {
         if (!isAdmin()) { return fail('Admins only.'); }
-        /* live: work on the newest copy, or the server refuses it as stale */
-        return fresh().then(function () { return adminUpdate(id, changes); });
+        return change(function () { return adminUpdate(id, changes); });
       },
       reset: function (id) {
         if (!isAdmin()) { return fail('Admins only.'); }
-        return fresh().then(function () { return adminReset(id); });
+        return change(function () { return adminReset(id); });
+      },
+      /* everyone at once (one save: all six or none): XP or cash added */
+      giveAll: function (what, amount) {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        if (what !== 'xp' && what !== 'cash') { return fail('XP or cash.'); }
+        var n = Math.round(Number(amount));
+        if (!isFinite(n) || !n) { return fail('Type an amount.'); }
+        return change(function () {
+          var all = S.players.map(function (p) {
+            var u = user(load(), p.id);
+            var c = {};
+            c[what] = Math.max(0, u[what] + n);
+            return adminUpdate(p.id, c);
+          });
+          return Promise.all(all).then(function () { return { what: what, amount: n }; });
+        });
+      },
+      resetAll: function () {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        return change(function () {
+          return Promise.all(S.players.map(function (p) { return adminReset(p.id); })).then(function () { return true; });
+        });
       },
 
       /* --- publishing weeks ---------------------------------------------------
@@ -1916,30 +2238,40 @@
       /* play the week's games (again, with reroll; one player with id) */
       playWeek: function (opts) {
         if (!isAdmin()) { return fail('Admins only.'); }
-        return fresh().then(function () { return playWeek(opts || {}); });
+        return change(function () { return playWeek(opts || {}); });
       },
       discardWeek: function () {
         if (!isAdmin()) { return fail('Admins only.'); }
-        setLeague('week-preview', { preview: null });
-        return whenLeagueSaved().then(weekStatus);
+        return change(function () {
+          setLeague('week-preview', { preview: null });
+          return ok(weekStatus());
+        });
       },
-      /* publish: keep the games, pay the six, post to Discord, next week */
+      /* publish: keep the games, pay the six and move the date on (all of
+         it or none), then post to Discord */
       publishWeek: function () {
         if (!isAdmin()) { return fail('Admins only.'); }
-        return fresh().then(publishWeek);
+        return change(publishWeek).then(function (r) {
+          if (!r.post || !EGE.discord) { return { post: null, sent: null, next: r.next, replayed: r.replayed }; }
+          return EGE.discord.post(r.label, r.post).then(function (sent) {
+            return { post: r.post, sent: sent, next: r.next, replayed: r.replayed };
+          }, function (err) {
+            return { post: r.post, sent: { sent: false, error: err.message }, next: r.next, replayed: r.replayed };
+          });
+        });
       },
       /* take the last published week back off the site: its games go back
          to waiting on the admin (re-roll them, publish again), the pay comes
          back off, and the date goes back to that week's Monday */
       unpublishWeek: function () {
         if (!isAdmin()) { return fail('Admins only.'); }
-        return fresh().then(unpublishWeek);
+        return change(unpublishWeek);
       },
       /* any date (Monday or not). Weeks of games it skips are played and
          published on the way, without a Discord post */
       setDate: function (isoDate) {
         if (!isAdmin()) { return fail('Admins only.'); }
-        return fresh().then(function () { return jumpTo(T.parse(isoDate)); });
+        return change(function () { return jumpTo(T.parse(isoDate)); });
       },
 
       /* forgotten password: free his login (live only) */

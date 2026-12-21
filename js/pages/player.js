@@ -8,7 +8,8 @@
    Sponsors: active deals, and on your own card this season's offers.
    Hot streaks: the ones burning (anyone sees those, on the schedule too),
    and on your own card the ones you have, to light.
-   Headshots: drop a picture at img/headshots/<id>.png (3:4, e.g. 600x800).
+   Headshots: drop a picture at img/headshots/<id>.png (3:4, e.g. 600x800)
+   and add the id to headshots in js/config.js.
    ========================================================================== */
 
 (function () {
@@ -77,16 +78,18 @@
       $('pos').textContent = 'POS ' + p.pos;
       $('ovr').textContent = p.ovr;
       $('ovr-tier').textContent = p.tier.toUpperCase() + ' TIER';
-      $('trend').textContent = p.trend > 0 ? '▲ +' + p.trend + ' this season' : (p.trend < 0 ? '▼ ' + p.trend + ' this season' : '— even this season');
+      $('trend').textContent = p.trend == null ? '' : (p.trend > 0 ? '▲ +' + p.trend + ' this season' : (p.trend < 0 ? '▼ ' + p.trend + ' this season' : '— even this season'));
       $('trend').className = 'ovr-orb__trend' + (p.trend < 0 ? ' loss' : '');
 
       /* headshot: a picture if there is one, the dashed slot if not */
-      var img = new Image();
-      img.className = 'headshot';
-      img.alt = p.name;
-      img.onload = function () { $('headshot').replaceChildren(img); };
-      img.src = 'img/headshots/' + p.id + '.png';
       $('headshot').innerHTML = '<div class="headshot headshot--empty" role="img" aria-label="No photo yet"></div>';
+      if ((EGE.config.headshots || []).indexOf(p.id) !== -1) {
+        var img = new Image();
+        img.className = 'headshot';
+        img.alt = p.name;
+        img.onload = function () { $('headshot').replaceChildren(img); };
+        img.src = 'img/headshots/' + p.id + '.png';
+      }
 
       var facts = [['HEIGHT', p.height], ['WEIGHT', p.weight], ['CONF', p.conference], ['EXP', p.experience], ['DRAFT', p.draft],
         ['LEVEL', p.level], ['BEST FIT', p.bestPos], ['ARCHETYPE', p.archetype]];
@@ -99,7 +102,7 @@
       $('gp').textContent = s.gp + ' GP · ' + s.min.toFixed(1) + ' MIN';
       $('averages').innerHTML = [['PTS', s.pts], ['REB', s.reb], ['AST', s.ast], ['STL', s.stl], ['BLK', s.blk], ['FG%', s.fg], ['3P%', s.tp]]
         .map(function (x) {
-          return '<div class="cell stat"><span class="lbl" style="font-size:18px">' + x[0] + '</span><span class="stat__value">' + (x[1] ? x[1].toFixed(1) : '—') + '</span></div>';
+          return '<div class="cell stat"><span class="lbl" style="font-size:18px">' + x[0] + '</span><span class="stat__value">' + (s.gp && x[1] != null ? x[1].toFixed(1) : '—') + '</span></div>';
         }).join('');
 
       function bar(label, n, about) {
@@ -142,7 +145,7 @@
           var pay = g.pay || {};
           var grade = pay.grade
             ? '<span class="grade grade--' + pay.grade.key + '" title="Game Score ' + pay.gameScore + ', expected ' + pay.expected + ' in ' + g.box.min + ' minutes">' + pay.grade.label + '</span>'
-            : '<span class="muted">—</span>';
+            : '<span class="muted">' + (g.box && g.box.sec > 0 ? '—' : 'DNP') + '</span>';
           var fire = (g.streaks || []).map(function (x) { return ui.flame(x.tier, 12, ST.label(x)); }).join('');
           return '<tr><td class="nowrap">' + g.week + (fire ? ' ' + fire : '') + '</td><td>' + (g.home ? 'vs ' : '@ ') + ui.esc(g.opp) + '</td>' +
             '<td class="' + (g.result === 'W' ? 'win' : (g.result === 'L' ? 'loss' : '')) + '">' + g.result + ' ' + g.score + '</td>' +
@@ -218,7 +221,7 @@
         : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : (c.draft ? 'Eligible ' + c.draft.year : 'TBD'));
       $('career-facts').innerHTML = [
         fact('NOW', c.stage.label), fact('TEAM', c.team.name),
-        fact('HIGH SCHOOL', 'Not picked yet (placeholder: ' + hs.short + ')'), fact('CLASS OF', String(T.classOf)),
+        fact('HIGH SCHOOL', EGE.neon && EGE.neon.live ? hs.name : 'Not picked yet (placeholder: ' + hs.short + ')'), fact('CLASS OF', String(T.classOf)),
         fact('COLLEGE', col ? col.name + (col.sample ? ' (sample)' : '') : (CFG.year < T.classOf ? 'Undecided' : 'None')),
         fact('DRAFT', draftFact)
       ].join('');
@@ -323,8 +326,11 @@
       var c = p.contract;
       var amateur = p.phase !== 'nba';
       $('contract-note').hidden = !amateur;
-      $('contract-note').textContent = 'No contract: ' + (p.phase === 'hs' ? 'high-school' : 'college') + ' players can\'t be paid. The first deal is a rookie-scale contract the day ' +
-        (mine ? 'you\'re' : 'he\'s') + ' drafted, and it pays the full XP salary whatever ' + (mine ? 'you\'re' : 'he\'s') + ' worth.';
+      $('contract-note').textContent = 'No contract until the draft.';
+      /* an amateur has nothing to sign yet: no salary table */
+      $('contract-facts').hidden = amateur;
+      $('salary-wrap').hidden = amateur;
+      if (amateur) { return; }
       var facts = [
         ['TEAM', c ? c.team : p.team], ['YEARS', c ? c.years + (c.rookie ? ' (rookie scale)' : '') : (amateur ? 'None' : 'TBD')], ['SALARY', c ? X.fmtMillions(c.aav) + ' a season' : 'TBD'],
         ['XP SALARY', c ? X.fmtXp(c.xp) + ' a season' : 'TBD'],

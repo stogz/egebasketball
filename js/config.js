@@ -28,7 +28,10 @@
     year: 1999,
     date: null,
     preview: null,
-    boosterLimit: 5          /* stickers a player can place in one season */
+    boosterLimit: 5,         /* stickers a player can place in one season */
+    /* the six who have a picture at img/headshots/<id>.png (3:4, e.g.
+       600x800); everyone else gets the dashed slot */
+    headshots: []
   };
 
   /* sample data in this browser (js/neon.js sets it at load and again once

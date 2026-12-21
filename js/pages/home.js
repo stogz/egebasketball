@@ -19,11 +19,13 @@
 
   EGE.view('home', { title: '', tab: 'home', mount: function (ctx, arg, signal) {
     var s = ctx.season;
+    var hs = s.level === 'hs';
     document.getElementById('live-chip').textContent = s.phase + (s.inSeason ? ' · WK ' + s.week : '');
+    if (hs) { document.getElementById('hero-go').href = '#scores'; }
     document.getElementById('season-list').innerHTML =
       '<li><a class="panel__link" href="#home" aria-current="true">' + ui.esc(ctx.season.label) + ' <span class="chip-live">LIVE</span></a></li>' +
       '<li><a class="panel__link" href="#timeline">Timeline · ' + ui.esc(s.dateLabel) + '</a></li>' +
-      '<li><a class="panel__link" href="#teams/standings">Standings</a></li>' +
+      (hs ? '<li><a class="panel__link" href="#scores">Scores</a></li>' : '<li><a class="panel__link" href="#teams/standings">Standings</a></li>') +
       (EGE.config.year <= EGE.timeline.classOf - 1 ? '<li><a class="panel__link" href="#camps">Summer camps</a></li>' : '') +
       '<li><a class="panel__link" href="#players">Season stats</a></li>';
 
@@ -39,7 +41,6 @@
           '<div class="rep-top"><span class="rep-num">' + r.rep + '</span><span class="rep-of">/ 100</span></div>' +
           '<div><span class="rep-tier">' + ui.esc(r.tier.label) + '</span>. ' + ui.esc(r.tier.note) + '</div>' +
           ui.repMeter(r.exact, r.nike) +
-          '<p style="margin:0;font-size:14px">' + ui.esc(ui.repNote(r)) + '</p>' +
           '<div class="row" style="gap:12px;font-size:14px"><a href="#' + ctx.me + '">Career tab ▸</a><a href="#ratings/rep">How Rep works ▸</a></div>';
       }, function () { /* not yours: nothing to show */ });
       /* the summer camp: from sign-ups until the early signing period */
@@ -56,7 +57,7 @@
         } else if (cm && cm.name) {
           body = '<p style="margin:0;font-size:15px">You\'re signed up for the <b>' + ui.esc(cm.name) + '</b>, ' + ui.esc(T.fmt(cm.dates.start, false)) + ' to ' + ui.esc(T.fmt(cm.dates.end, false)) + '.</p>';
         } else if (res.phase === 'junior') {
-          body = '<p style="margin:0;font-size:15px">After the junior season you pick one of five summer camps. Sign-ups open ' + ui.esc(T.fmt(res.opens, false)) + '.</p>';
+          body = '<p style="margin:0;font-size:15px">Sign-ups open ' + ui.esc(T.fmt(res.opens, false)) + '.</p>';
         } else {
           body = '<p style="margin:0;font-size:15px">Pick your summer camp. Five camps, five different payouts; Nike takes 70 Rep.</p>';
         }
@@ -80,7 +81,8 @@
 
     data.listPlayers().then(function (players) {
       document.getElementById('six').innerHTML = players.map(function (p) {
-        return '<a class="cell pcard" href="#' + p.id + '"><span class="pcard__headshot" aria-hidden="true"></span>' +
+        var initials = p.name.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
+        return '<a class="cell pcard" href="#' + p.id + '"><span class="pcard__headshot pcard__headshot--initials" aria-hidden="true">' + ui.esc(initials) + '</span>' +
           '<span class="pcard__text"><span class="pcard__name">' + ui.esc(p.name.toUpperCase()) + '</span>' +
           '<span class="pcard__meta' + (p.injury ? ' pcard__meta--out' : '') + '">' +
             (p.injury && p.phase === 'nba' ? ui.esc(p.injury) : ui.esc(p.teamShort) + ' · ' + ui.esc(p.experience)) + '</span></span>' + ui.tier(p.ovr) + '</a>';
@@ -91,9 +93,10 @@
       document.getElementById('leaders').innerHTML = '<div class="party" style="padding:10px"><div class="stack" style="gap:8px">' +
         cats.map(function (c) {
           var best = players.slice().sort(function (a, b) { return b.stats[c[0]] - a.stats[c[0]]; })[0];
+          var any = best.stats[c[0]] > 0;
           return '<div class="kv"><span class="lbl" style="font-size:20px">' + c[1] + '</span>' +
-            '<a href="#' + best.id + '" style="color:inherit">' + ui.esc(best.last.toUpperCase()) + '</a>' +
-            '<span class="stat__value" style="font-size:18px">' + best.stats[c[0]].toFixed(1) + '</span></div>';
+            (any ? '<a href="#' + best.id + '" style="color:inherit">' + ui.esc(best.last.toUpperCase()) + '</a>' : '<span class="muted">—</span>') +
+            '<span class="stat__value" style="font-size:18px">' + (any ? best.stats[c[0]].toFixed(1) : '—') + '</span></div>';
         }).join('') + '</div></div>';
 
       var legend = [['basic', 74], ['bronze', 75], ['silver', 80], ['gold', 85], ['diamond', 90], ['pink', 95], ['galaxy', 99]];
@@ -102,7 +105,27 @@
       }).join('');
     });
 
-    data.listScores().then(function (scores) {
+    /* high school: the last published week, a full line each, and the
+       six's records where the NBA standings go */
+    if (hs) {
+      data.highSchool().then(function (h) {
+        if (signal.aborted || !h) { return; }
+        var last = h.weeks[0];
+        document.getElementById('scores-title').textContent = last ? 'WEEK ' + last.n : 'THIS WEEK';
+        document.getElementById('score-list').innerHTML = last ? last.lines.map(function (l) {
+          return '<li class="score-row"><span class="score-row__who"><a class="score-row__name" href="#' + l.id + '">' + ui.esc(l.name.split(' ').pop().toUpperCase()) + '</a>' +
+            '<span class="score-row__line">' + (l.home ? 'vs ' : '@ ') + ui.esc(l.opp) + ' · ' + (l.min > 0 ? ui.esc(ui.statText(l.box)) : 'DNP') + '</span></span>' +
+            '<span class="score-row__result score-row__result--' + (l.won ? 'w' : 'l') + '">' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + '</span></li>';
+        }).join('') + '<li class="score-row"><a class="score-row__line" href="#scores">All weeks ▸</a></li>'
+          : '<li class="score-row"><span class="score-row__line">No games yet.' + (s.next ? ' Next: ' + ui.esc(s.next.label) + ', ' + ui.esc(EGE.timeline.fmt(s.next.date)) + '.' : '') + '</span></li>';
+        document.getElementById('hs-head').hidden = false;
+        document.getElementById('hs-win').hidden = false;
+        document.getElementById('hs-title').textContent = 'RECORDS.TXT · ' + h.season;
+        document.getElementById('hs-records').innerHTML = ui.hsRecordTable(h.records);
+        document.getElementById('standings').hidden = true;
+        document.getElementById('standings-grid').hidden = true;
+      });
+    } else data.listScores().then(function (scores) {
       if (!scores.length) {
         document.getElementById('score-list').innerHTML = '<li class="score-row"><span class="score-row__line">No games yet this season.' +
           (s.next ? ' Next: ' + ui.esc(s.next.label) + ', ' + ui.esc(EGE.timeline.fmt(s.next.date)) + '.' : '') + '</span></li>';
@@ -116,7 +139,7 @@
       }).join('');
     });
 
-    data.listStandings().then(function (st) {
+    if (!hs) data.listStandings().then(function (st) {
       if (st.note) {
         document.getElementById('east').innerHTML = '<p class="note-95" style="margin:8px">' + ui.esc(st.note) + '</p>';
         document.getElementById('west').innerHTML = '<p class="note-95" style="margin:8px"><a href="#timeline">See the timeline ▸</a></p>';

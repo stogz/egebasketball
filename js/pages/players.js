@@ -33,7 +33,7 @@
             (p.injury ? ' <span class="loss" style="font-size:13px">' + ui.esc(p.injury) + '</span>' : '') + '</th>' +
             '<td title="' + ui.esc(p.team) + '">' + ui.esc(p.teamShort) + '</td><td>' + p.pos + '</td><td class="num">' + s.gp + '</td><td class="num">' + s.min.toFixed(1) + '</td>' +
             '<td class="num">' + s.pts.toFixed(1) + '</td><td class="num">' + s.reb.toFixed(1) + '</td><td class="num">' + s.ast.toFixed(1) + '</td>' +
-            '<td class="num">' + s.fg.toFixed(1) + '</td><td class="num">' + (s.tp ? s.tp.toFixed(1) : '—') + '</td>' +
+            '<td class="num">' + (s.fg == null ? '—' : s.fg.toFixed(1)) + '</td><td class="num">' + (s.tp == null ? '—' : s.tp.toFixed(1)) + '</td>' +
             '<td class="num"><span style="display:inline-flex">' + ui.tier(p.ovr, 'sm', false) + '</span></td></tr>';
         }).join('') : '<tr><td colspan="11">No player matches "' + ui.esc(q) + '".</td></tr>';
       }
