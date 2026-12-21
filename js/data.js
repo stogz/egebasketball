@@ -301,6 +301,59 @@
     });
   }
   /* the last published high-school week, back off the site */
+  /* --- the admin's week picker ----------------------------------------------------
+     A season runs July 1 to June 30. Its weeks are every Monday-to-Sunday in
+     it: the six's season weeks are "Week n" (the level most of the six are at
+     that year), the ones before are "Preseason", after are "Offseason". */
+  function mondayOf(t) { return T.addDays(t, -((t.getUTCDay() + 6) % 7)); }
+  function levelIn(y) {
+    var cs = careers(load());
+    var count = {};
+    S.players.forEach(function (p) { var l = T.stage(cs[p.id], y).level; l = l === 'fa' ? 'nba' : l; count[l] = (count[l] || 0) + 1; });
+    return Object.keys(count).sort(function (a, b) { return count[b] - count[a]; })[0];
+  }
+  var LEVEL_LABEL = { hs: 'High school', college: 'College', nba: 'NBA', pre: '' };
+  function weekCalendar(y) {
+    var level = levelIn(y);
+    var season = level === 'pre' ? [] : T.weeks(y, level);
+    var first = mondayOf(T.date(y, 7, 1));
+    if (first < T.date(y, 7, 1)) { first = T.addDays(first, 7); }
+    var last = T.date(y + 1, 6, 30);
+    var out = [];
+    for (var m = first; m <= last; m = T.addDays(m, 7)) {
+      var end = T.addDays(m, 6);
+      var w = season.filter(function (x) { return T.iso(x.start) === T.iso(m); })[0];
+      var kind = w ? 'week' : (!season.length || m < season[0].start ? 'pre' : 'off');
+      out.push({ start: T.iso(m), end: T.iso(end), n: w ? w.n : null, kind: kind, level: level,
+        name: w ? 'Week ' + w.n : (kind === 'pre' ? 'Preseason' : 'Offseason'),
+        dates: T.fmt(m, false) + ' – ' + T.fmt(end) });
+    }
+    return out;
+  }
+  /* one week as the admin sees it: now, past (with the six's published
+     games) or ahead (go there: the weeks on the way are played) */
+  function weekView(isoStart) {
+    var m = T.parse(isoStart);
+    var now = mondayOf(CFG.date);
+    var y = T.seasonOf(m);
+    var wk = weekCalendar(y).filter(function (x) { return x.start === T.iso(m); })[0];
+    if (!wk) { return null; }
+    var out = { year: y, season: T.seasonLabel(y), week: wk, when: m < now ? 'past' : (m > now ? 'ahead' : 'now'),
+      lines: null, canTakeBack: false };
+    if (wk.level === 'hs' && wk.n && wk.n <= HS_GAMES) {
+      var row = hsRow(y);
+      out.game = wk.n;
+      if (wk.n <= (row.weeks || 0)) {
+        var games = {};
+        S.players.forEach(function (p) { var g = ((row.games || {})[p.id] || [])[wk.n - 1]; if (g) { games[p.id] = g; } });
+        out.lines = previewOut({ year: y, n: wk.n, start: wk.start, end: wk.end, games: games }).lines;
+        var l = lastPublished();
+        out.canTakeBack = !!(l && l.year === y && l.n === wk.n);
+      }
+    }
+    return out;
+  }
+
   function lastPublished() {
     var out = null;
     [T.classOf - 1, T.classOf - 2].forEach(function (y) {
@@ -1851,6 +1904,15 @@
         if (!isAdmin()) { return fail('Admins only.'); }
         return ok(weekStatus());
       },
+      /* the week picker: seasons, a season's weeks, one week */
+      seasons: function () {
+        var out = [];
+        for (var y = T.first; y <= T.last; y += 1) { out.push({ year: y, label: T.seasonLabel(y) }); }
+        return out;
+      },
+      weeks: function (y) { return weekCalendar(+y); },
+      weekView: function (isoStart) { return weekView(isoStart); },
+      thisMonday: function () { return T.iso(mondayOf(CFG.date)); },
       /* play the week's games (again, with reroll; one player with id) */
       playWeek: function (opts) {
         if (!isAdmin()) { return fail('Admins only.'); }

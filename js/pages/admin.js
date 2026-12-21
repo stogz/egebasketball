@@ -52,11 +52,85 @@
       fact('DATE', ui.esc(T.fmt(EGE.config.date)) + ' · ' + ui.esc(EGE.config.season)) +
       fact('YOU', ui.esc(ctx.player ? ctx.player.name : (ctx.me || '—')));
     var week = null;
-    function postHtml(msgs) {
-      return msgs.map(function (m, i) {
-        return '<div class="post-95" style="margin:8px"><div class="post-95__head">Message ' + (i + 1) + ' of ' + msgs.length + '</div><pre class="post-95__text">' + ui.esc(m) + '</pre></div>';
+    function wkBtn(k) { return document.querySelector('[data-wk="' + k + '"]'); }
+
+    /* the picker: a season, one of its weeks, arrows to walk week by week */
+    var thisMonday = data.admin.thisMonday();
+    var viewStart = thisMonday;
+    var weeksCache = {};
+    function weeksOf(y) { return weeksCache[y] || (weeksCache[y] = data.admin.weeks(y)); }
+    var seasons = data.admin.seasons();
+    $('adw-season').innerHTML = seasons.map(function (x) { return '<option value="' + x.year + '">' + ui.esc(x.label) + '</option>'; }).join('');
+    function seasonOfIso(iso) { return T.seasonOf(T.parse(iso)); }
+    function drawNav() {
+      var y = seasonOfIso(viewStart);
+      $('adw-season').value = String(y);
+      var list = weeksOf(y);
+      $('adw-week').innerHTML = list.map(function (w) {
+        return '<option value="' + w.start + '">' + ui.esc(w.name + ' · ' + w.dates) + (w.start === thisMonday ? ' ●' : '') + '</option>';
       }).join('');
+      $('adw-week').value = viewStart;
+      var i = list.map(function (w) { return w.start; }).indexOf(viewStart);
+      document.querySelector('[data-nav="-1"]').disabled = y <= seasons[0].year && i <= 0;
+      document.querySelector('[data-nav="1"]').disabled = y >= seasons[seasons.length - 1].year && i >= list.length - 1;
+      $('adw-today').hidden = viewStart === thisMonday;
     }
+    function step(dir) {
+      var y = seasonOfIso(viewStart);
+      var list = weeksOf(y);
+      var i = list.map(function (w) { return w.start; }).indexOf(viewStart) + dir;
+      if (i < 0) { if (y <= seasons[0].year) { return; } list = weeksOf(y - 1); i = list.length - 1; }
+      if (i >= list.length) { if (y >= seasons[seasons.length - 1].year) { return; } list = weeksOf(y + 1); i = 0; }
+      go(list[i].start);
+    }
+    function go(start) { viewStart = start; showWeek(); }
+    function showWeek(status) {
+      drawNav();
+      if (viewStart === thisMonday) {
+        return (status ? Promise.resolve(status) : data.admin.weekStatus()).then(drawWeek, failed);
+      }
+      drawOther(data.admin.weekView(viewStart));
+      return Promise.resolve();
+    }
+    on($('adw-nav'), 'click', function (e) {
+      var b = e.target.closest('[data-nav]');
+      if (b) { step(+b.getAttribute('data-nav')); }
+    });
+    on($('adw-today'), 'click', function () { go(thisMonday); });
+    on($('adw-season'), 'change', function () {
+      var y = +this.value;
+      var list = weeksOf(y);
+      var mine = list.filter(function (w) { return w.start === thisMonday; })[0];
+      var first = list.filter(function (w) { return w.kind === 'week'; })[0] || list[0];
+      go((mine || first).start);
+    });
+    on($('adw-week'), 'change', function () { go(this.value); });
+
+    /* any week but this one: what was published there, or a way to get there */
+    function drawOther(v) {
+      week = null;
+      ['play', 'reroll', 'discard', 'publish'].forEach(function (k) { wkBtn(k).hidden = true; });
+      wkBtn('go').hidden = !v || v.when !== 'ahead';
+      wkBtn('go').textContent = 'Go to this week';
+      wkBtn('unpublish').hidden = !v || !v.canTakeBack;
+      wkBtn('unpublish').textContent = 'Take back this week';
+      $('ad-week-note').hidden = true;
+      $('ad-week-wrap').hidden = !(v && v.lines);
+      if (v && v.lines) { $('ad-week').innerHTML = weekTable(v.lines, false); }
+    }
+    function weekTable(lines, reroll) {
+      return '<thead><tr><th scope="col">PLAYER</th><th scope="col" class="num">OVR</th><th scope="col">RESULT</th><th scope="col">OPP</th>' + ui.statHead() +
+        '<th scope="col">GRADE</th><th scope="col" class="num">XP</th><th scope="col" class="num">CASH</th>' + (reroll ? '<th scope="col"><span class="sr-only">Play again</span></th>' : '') + '</tr></thead><tbody>' +
+        lines.map(function (l) {
+          return '<tr' + (l.min ? '' : ' class="is-bench"') + '><th scope="row">' + ui.esc(l.name) + (l.streaks ? ' 🔥' : '') + '</th><td class="num">' + l.ovr + '</td>' +
+            '<td class="' + (l.won ? 'win' : 'loss') + '">' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + '</td>' +
+            '<td>' + (l.home ? 'vs ' : '@ ') + ui.esc(l.opp) + '</td>' +
+            ui.statCells(l.box) +
+            '<td>' + ui.esc(l.grade || '—') + '</td><td class="num adw__pay">' + ui.esc(X.fmtXp(l.xp)) + '</td><td class="num adw__pay">' + (l.cash ? ui.esc(X.fmtCash(l.cash)) : '—') + '</td>' +
+            (reroll ? '<td><button class="btn-95" type="button" data-reroll="' + l.id + '" title="Play ' + ui.esc(l.name) + '\'s game again" aria-label="Play ' + ui.esc(l.name) + '\'s game again">↻</button></td>' : '') + '</tr>';
+        }).join('') + '</tbody>';
+    }
+
     function drawWeek(w) {
       week = w;
       var pv = w.preview;
@@ -64,34 +138,24 @@
          that blocks publishing gets a line */
       var note = w.gap ? 'Weeks ' + (w.played + 1) + ' to ' + (w.game - 1) + ' aren\'t published yet.' : '';
       $('ad-week-note').hidden = !note;
-      $('adw-when').textContent = (w.games ? 'GAME ' + w.game + ' · ' : '') + String(w.week.label).toUpperCase();
       $('ad-week-note').innerHTML = note;
-      var btn = function (k) { return document.querySelector('[data-wk="' + k + '"]'); };
+      var btn = wkBtn;
       btn('play').hidden = !w.games || !!pv;
       btn('reroll').hidden = !pv;
       btn('discard').hidden = !pv;
       btn('publish').disabled = (w.games && !pv) || !!w.gap;
       btn('publish').textContent = w.games ? 'Publish the week' : 'Next week ▸';
+      btn('publish').hidden = false;
+      btn('go').hidden = true;
       btn('unpublish').hidden = !w.lastPublished || !!pv;
       if (w.lastPublished) { btn('unpublish').textContent = 'Take back ' + w.lastPublished.label; }
       $('ad-week-wrap').hidden = !pv;
-      $('ad-week-post').hidden = !pv;
       if (pv) {
-        $('ad-week').innerHTML = '<thead><tr><th scope="col">PLAYER</th><th scope="col" class="num">OVR</th><th scope="col">RESULT</th><th scope="col">OPP</th>' + ui.statHead() +
-          '<th scope="col">GRADE</th><th scope="col" class="num">XP</th><th scope="col" class="num">CASH</th><th scope="col"><span class="sr-only">Play again</span></th></tr></thead><tbody>' +
-          pv.lines.map(function (l) {
-            return '<tr' + (l.min ? '' : ' class="is-bench"') + '><th scope="row">' + ui.esc(l.name) + (l.streaks ? ' 🔥' : '') + '</th><td class="num">' + l.ovr + '</td>' +
-              '<td class="' + (l.won ? 'win' : 'loss') + '">' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + '</td>' +
-              '<td>' + (l.home ? 'vs ' : '@ ') + ui.esc(l.opp) + '</td>' +
-              ui.statCells(l.box) +
-              '<td>' + ui.esc(l.grade || '—') + '</td><td class="num adw__pay">' + ui.esc(X.fmtXp(l.xp)) + '</td><td class="num adw__pay">' + (l.cash ? ui.esc(X.fmtCash(l.cash)) : '—') + '</td>' +
-              '<td><button class="btn-95" type="button" data-reroll="' + l.id + '" title="Play ' + ui.esc(l.name) + '\'s game again" aria-label="Play ' + ui.esc(l.name) + '\'s game again">↻</button></td></tr>';
-          }).join('') + '</tbody>';
-        $('ad-week-post-body').innerHTML = postHtml(pv.post);
+        $('ad-week').innerHTML = weekTable(pv.lines, true);
       }
     }
     function weekBusy(yes, text) {
-      Array.prototype.forEach.call(document.querySelectorAll('#ad-week-actions button, #ad-week [data-reroll]'), function (b) { b.disabled = yes; });
+      Array.prototype.forEach.call(document.querySelectorAll('#ad-week-actions button, #ad-week [data-reroll], #adw-nav button, #adw-nav select'), function (b) { b.disabled = yes; });
       if (yes) { msg(text); }
     }
     function weekAct(go, text, after) {
@@ -117,10 +181,19 @@
           });
         });
       }
+      if (k === 'go') {
+        var to = viewStart;
+        arm(b, 'go', b.textContent, function () {
+          weekAct(function () { return data.admin.setDate(to); }, 'Going there (and playing the weeks on the way)…', function (r) {
+            try { window.sessionStorage.setItem('ege.admin.msg', 'The league is on ' + T.fmt(T.parse(to)) + '.' + (r.played ? ' Played and published ' + r.played + ' week' + (r.played === 1 ? '' : 's') + ' on the way.' : '')); } catch (err) { /* fine */ }
+            location.reload();
+          });
+        });
+      }
       if (k === 'discard') { weekAct(function () { return data.admin.discardWeek(); }, 'Throwing it away…'); }
       if (k === 'publish') {
         weekAct(function () { return data.admin.publishWeek(); }, 'Publishing…', function (r) {
-          var said = r.post ? (r.sent && r.sent.sent ? 'Published and posted to Discord.' : 'Published. Not posted to Discord: ' + ((r.sent && r.sent.error) || 'no webhook') + ' Use Send in DISCORD.EXE.') : 'On to the next week.';
+          var said = r.post ? (r.sent && r.sent.sent ? 'Published and posted to Discord.' : 'Published. Not posted to Discord: ' + ((r.sent && r.sent.error) || 'no webhook') + '') : 'On to the next week.';
           try { window.sessionStorage.setItem('ege.admin.msg', said); } catch (err) { /* fine */ }
           location.reload();
         });
@@ -131,36 +204,11 @@
       if (b) { weekAct(function () { return data.admin.playWeek({ id: b.getAttribute('data-reroll') }); }, 'Playing his game again…'); }
     });
 
-    /* jump to a date */
-    $('ad-date').value = T.iso(EGE.config.date);
-    $('ad-date-pick').innerHTML = '<option value="">Or pick…</option>' + [{ date: T.iso(T.weeks(T.classOf - 2, 'hs')[0].start), label: 'Start of the junior season' }]
-      .concat(T.previews).map(function (p) { return '<option value="' + p.date + '">' + ui.esc(T.fmt(T.parse(p.date)) + ' · ' + p.label) + '</option>'; }).join('');
-    on($('ad-date-pick'), 'change', function () { if (this.value) { $('ad-date').value = this.value; } });
-    on($('ad-date-go'), 'click', function () {
-      var v = $('ad-date').value;
-      if (!v) { msg('Pick a date.'); return; }
-      if (v === T.iso(EGE.config.date)) { msg('The league is already on that date.'); return; }
-      var btn = this;
-      btn.disabled = true;
-      msg('Moving the date (and playing any weeks on the way)…');
-      setTimeout(function () {
-        data.admin.setDate(v).then(function (r) {
-          try { window.sessionStorage.setItem('ege.admin.msg', 'The date is ' + T.fmt(T.parse(v)) + '.' + (r.played ? ' Played and published ' + r.played + ' week' + (r.played === 1 ? '' : 's') + ' on the way.' : '')); } catch (err) { /* fine */ }
-          location.reload();
-        }, function (e) { btn.disabled = false; failed(e); });
-      }, 30);
-    });
-
     /* --- Discord ------------------------------------------------------------------- */
     function drawDiscord() {
       var d = EGE.discord.status();
       $('ad-hook').placeholder = d.hooked ? 'Saved: ' + d.hint + ' (paste a new one to replace it)' : 'https://discord.com/api/webhooks/...';
-      $('ad-hook-note').textContent = d.hooked ? 'A webhook is saved.' : 'No webhook yet: posts are kept here and can be sent once one is saved.';
-      /* no post log here (Sam asked for it gone): one button for the last post */
-      var last = d.posts[0];
-      var rp = $('ad-repost');
-      rp.hidden = !last;
-      if (last) { rp.textContent = (last.sent ? 'Post ' : 'Send ') + last.label.replace(/,.*$/, '') + (last.sent ? ' again' : ''); rp.setAttribute('data-send', last.id); rp.disabled = false; }
+      $('ad-hook-note').textContent = d.hooked ? 'A webhook is saved.' : 'No webhook yet.';
     }
     on($('ad-hook-save'), 'click', function () {
       var v = $('ad-hook').value;
@@ -169,11 +217,6 @@
     });
     on($('ad-hook-test'), 'click', function () {
       EGE.discord.test().then(function () { msg('Test sent. Check the channel.'); }, function (e) { msg('Test not sent: ' + (e.message === 'Failed to fetch' ? 'couldn\'t reach Discord.' : e.message)); });
-    });
-    on($('ad-repost'), 'click', function () {
-      var b = this;
-      b.disabled = true;
-      EGE.discord.send(b.getAttribute('data-send')).then(function (r) { drawDiscord(); msg(r.sent ? 'Sent.' : 'Not sent: ' + r.error); }, function (e) { b.disabled = false; failed(e); });
     });
 
     /* --- everyone ------------------------------------------------------------------ */
@@ -283,7 +326,7 @@
         players = res[0];
         drawPlayers();
         drawEditor();
-        drawWeek(res[1]);
+        showWeek(res[1]);
         drawDiscord();
       }, failed);
     }
