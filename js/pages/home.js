@@ -81,7 +81,8 @@
 
     data.listPlayers().then(function (players) {
       document.getElementById('six').innerHTML = players.map(function (p) {
-        return '<a class="cell pcard" href="#' + p.id + '"><span class="pcard__headshot" aria-hidden="true"></span>' +
+        var initials = p.name.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
+        return '<a class="cell pcard" href="#' + p.id + '"><span class="pcard__headshot pcard__headshot--initials" aria-hidden="true">' + ui.esc(initials) + '</span>' +
           '<span class="pcard__text"><span class="pcard__name">' + ui.esc(p.name.toUpperCase()) + '</span>' +
           '<span class="pcard__meta' + (p.injury ? ' pcard__meta--out' : '') + '">' +
             (p.injury && p.phase === 'nba' ? ui.esc(p.injury) : ui.esc(p.teamShort) + ' · ' + ui.esc(p.experience)) + '</span></span>' + ui.tier(p.ovr) + '</a>';

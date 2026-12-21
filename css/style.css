@@ -1079,3 +1079,5 @@ a.taskbar__tray:hover { text-decoration: underline; }
 .sidebar .inventory__note { margin-left: auto; }
 /* an empty collection spans the whole grid */
 .card-grid > p:only-child { grid-column: 1 / -1; }
+/* no headshots yet: the player's initials, like the login tiles */
+.pcard__headshot--initials { display: flex; align-items: center; justify-content: center; font-family: var(--font-pixel); font-size: 18px; letter-spacing: 1px; color: var(--orange, #ff8a1f); }
