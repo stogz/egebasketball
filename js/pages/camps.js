@@ -88,13 +88,10 @@
       ['OFFERS', cm.offers.length ? cm.offers.map(function (o) { return ui.esc(o.name); }).join(', ') : 'None']
     ].map(function (f) { return '<div class="fact"><span class="fact__label">' + f[0] + '</span><span class="fact__value">' + f[1] + '</span></div>'; }).join('');
     var games = '<div class="well table-wrap"><table class="table-95 table-95--compact box-95"><thead><tr><th scope="col">GAME</th><th scope="col">RESULT</th>' +
-      '<th scope="col" class="num">MIN</th><th scope="col" class="num">PTS</th><th scope="col" class="num">REB</th><th scope="col" class="num">AST</th>' +
-      '<th scope="col" class="num">STL</th><th scope="col" class="num">BLK</th><th scope="col" class="num">TO</th><th scope="col" class="num">FG</th><th scope="col" class="num">3PT</th></tr></thead><tbody>' +
+      ui.statHead() + '</tr></thead><tbody>' +
       cm.games.map(function (g) {
         var b = g.box;
-        return '<tr><td>' + g.n + '</td><td class="nowrap">' + (g.won ? 'W ' : 'L ') + g.us + '–' + g.them + '</td><td class="num">' + Math.round(b.sec / 60) + '</td>' +
-          '<td class="num">' + b.pts + '</td><td class="num">' + (b.oreb + b.dreb) + '</td><td class="num">' + b.ast + '</td><td class="num">' + b.stl + '</td>' +
-          '<td class="num">' + b.blk + '</td><td class="num">' + b.tov + '</td><td class="num nowrap">' + b.fgm + '-' + b.fga + '</td><td class="num nowrap">' + b.tpm + '-' + b.tpa + '</td></tr>';
+        return '<tr><td>' + g.n + '</td><td class="nowrap">' + (g.won ? 'W ' : 'L ') + g.us + '–' + g.them + '</td>' + ui.statCells(b) + '</tr>';
       }).join('') + '</tbody></table></div>';
     var a = cm.avg;
     return head +

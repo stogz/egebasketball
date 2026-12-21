@@ -215,7 +215,7 @@
       var opp = school.opponents[(g.n - 1) % school.opponents.length];
       return { id: p.id, name: p.first + ' ' + p.last, school: school.short, opp: opp, home: g.home, won: g.won, us: g.us, them: g.them,
         pts: g.box.pts, reb: g.box.oreb + g.box.dreb, ast: g.box.ast, stl: g.box.stl, blk: g.box.blk,
-        fg: g.box.fgm + '-' + g.box.fga, min: Math.round(g.box.sec / 60), ovr: g.ovr, grade: g.pay.grade, xp: g.pay.xp, cash: g.pay.cash, streaks: g.streaks };
+        fg: g.box.fgm + '-' + g.box.fga, min: Math.round(g.box.sec / 60), box: g.box, ovr: g.ovr, grade: g.pay.grade, xp: g.pay.xp, cash: g.pay.cash, streaks: g.streaks };
     }).filter(Boolean);
     return { year: pv.year, n: pv.n, start: pv.start, end: pv.end, lines: lines, post: hsPost(pv, lines) };
   }
@@ -351,12 +351,17 @@
   }
 
   /* the Discord post for a high-school week (messages under 2,000 characters) */
+  /* the full stat line for a post (the same stats as EGE.ui.statCells) */
+  function statText(b) {
+    return b.pts + ' PTS, ' + (b.oreb + b.dreb) + ' REB, ' + b.ast + ' AST, ' + b.stl + ' STL, ' + b.blk + ' BLK, ' + b.tov + ' TO, ' +
+      b.fgm + '-' + b.fga + ' FG, ' + b.tpm + '-' + b.tpa + ' 3P, ' + b.ftm + '-' + b.fta + ' FT in ' + Math.round(b.sec / 60) + ' MIN';
+  }
   function hsPost(pv, lines) {
     var site = 'https://stogz.github.io/egebasketball/';
     var head = '🏀 **EGE in the NBA · High school, week ' + pv.n + '** (' + T.fmt(T.parse(pv.start), false) + ' – ' + T.fmt(T.parse(pv.end)) + ')';
     var body = lines.map(function (l) {
       return '• **' + l.name + '** (' + l.school + ') ' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + ' ' + (l.home ? 'vs ' : '@ ') + l.opp + ': ' +
-        (l.min > 0 ? l.pts + ' pts, ' + l.reb + ' reb, ' + l.ast + ' ast in ' + l.min + ' min' : 'didn\'t get off the bench') +
+        (l.min > 0 ? statText(l.box) : 'didn\'t get off the bench') +
         (l.grade ? ' · ' + l.grade : '') + (l.streaks ? ' · 🔥 ' + l.streaks.map(function (x) { return x.tier; }).join(', ') : '');
     });
     var best = lines.slice().sort(function (a, b) { return (b.pts + b.reb + b.ast) - (a.pts + a.reb + a.ast); })[0];
@@ -980,13 +985,15 @@
     var s = p.stats;
     var minutes = Math.max(10, Math.round(s.min + rnd() * 8 - 4));
     var tpm = s.tp ? Math.min(Math.floor(pts / 3), Math.round(rnd() * 4)) : 0;
+    /* attempts from makes at about 36%, with no extra roll so the games after it don't change */
+    var tpa = s.tp ? Math.max(tpm, Math.round(tpm / 0.36) + (pts % 2)) : 0;
     var ftm = Math.min(pts - 3 * tpm, Math.round(pts * (0.12 + rnd() * 0.12)));
     var fgm2 = Math.max(0, Math.floor((pts - 3 * tpm - ftm) / 2));
     ftm = pts - 3 * tpm - 2 * fgm2;
     var fgm = fgm2 + tpm;
     var fga = Math.max(fgm, Math.round(fgm / (s.fg / 100) + rnd() * 2 - 1));
     var oreb = Math.round(reb * (0.15 + rnd() * 0.2));
-    return { min: minutes, pts: pts, fgm: fgm, fga: fga, tpm: tpm, ftm: ftm, fta: ftm + Math.round(rnd() * 2),
+    return { min: minutes, pts: pts, fgm: fgm, fga: Math.max(fga, tpa), tpm: tpm, tpa: tpa, ftm: ftm, fta: ftm + Math.round(rnd() * 2),
       oreb: oreb, dreb: reb - oreb, ast: ast, stl: Math.round(rnd() * s.stl * 2), blk: Math.round(rnd() * s.blk * 2),
       tov: Math.round(rnd() * 4), pf: 1 + Math.round(rnd() * 3) };
   }

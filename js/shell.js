@@ -41,6 +41,32 @@
         (mark ? '<div class="rep-meter__scale"><span>0</span><span style="left:' + mark + '%">NIKE ' + mark + '</span><span>100</span></div>' : '');
     },
 
+    /* the stat line every simulated game keeps (Sam: MIN PTS REB AST STL BLK
+       TO FG FGA 3P 3PA FT FTA). box is a game's box: sec or min, oreb + dreb
+       or reb, the rest by name. statHead() for the <th>s, statCells(box) for
+       the <td>s (an unplayed game gets dashes) */
+    STAT_COLS: ['MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'TO', 'FG', 'FGA', '3P', '3PA', 'FT', 'FTA'],
+    statLine: function (b) {
+      b = b || {};
+      var n = function (v) { return +v || 0; };
+      var min = b.sec != null ? Math.round(b.sec / 60) : n(b.min);
+      var reb = b.oreb != null || b.dreb != null ? n(b.oreb) + n(b.dreb) : n(b.reb);
+      return [min, n(b.pts), reb, n(b.ast), n(b.stl), n(b.blk), n(b.tov), n(b.fgm), n(b.fga), n(b.tpm), n(b.tpa), n(b.ftm), n(b.fta)];
+    },
+    statHead: function () {
+      return ui.STAT_COLS.map(function (c) { return '<th scope="col" class="num">' + c + '</th>'; }).join('');
+    },
+    statCells: function (b) {
+      if (!b) { return ui.STAT_COLS.map(function () { return '<td class="num muted">—</td>'; }).join(''); }
+      return ui.statLine(b).map(function (v) { return '<td class="num">' + v + '</td>'; }).join('');
+    },
+    /* the same line as text, for posts: "12 PTS, 5 REB, ... in 24 MIN" */
+    statText: function (b) {
+      var l = ui.statLine(b);
+      return l[1] + ' PTS, ' + l[2] + ' REB, ' + l[3] + ' AST, ' + l[4] + ' STL, ' + l[5] + ' BLK, ' + l[6] + ' TO, ' +
+        l[7] + '-' + l[8] + ' FG, ' + l[9] + '-' + l[10] + ' 3P, ' + l[11] + '-' + l[12] + ' FT in ' + l[0] + ' MIN';
+    },
+
     /* a hot streak's flame in its tier's colour (js/streaks.js) */
     flame: function (tier, size, title) {
       var t = EGE.streaks.tiers[tier];

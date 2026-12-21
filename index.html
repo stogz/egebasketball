@@ -317,7 +317,6 @@
     <section class="window" aria-labelledby="ad-title">
       <div class="titlebar" id="ad-title">ADMIN.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="dialog__body">
-        <p style="margin:0">Total control of the league. Every change here is saved for everyone right away and noted in that player's history.</p>
         <div class="facts" id="ad-facts"></div>
         <p class="soft-95" style="margin:0" id="ad-msg" aria-live="polite"></p>
       </div>
@@ -326,7 +325,7 @@
     <section class="window" aria-labelledby="adw-title">
       <div class="titlebar" id="adw-title">THIS_WEEK.EXE</div>
       <div class="dialog__body">
-        <p style="margin:0" id="ad-week-note"></p>
+        <p class="soft-95" style="margin:0" id="ad-week-note" hidden></p>
         <div class="row" style="flex-wrap:wrap;gap:8px" id="ad-week-actions">
           <button class="btn-95 btn-95--default" type="button" data-wk="play">Play the week</button>
           <button class="btn-95" type="button" data-wk="reroll">Play them all again</button>
@@ -336,20 +335,18 @@
           <a class="btn-95 ml-auto" href="#sim">NBA sim ▸</a>
         </div>
       </div>
-      <div class="well table-wrap" id="ad-week-wrap" hidden><table class="table-95 table-95--compact" id="ad-week"></table></div>
+      <div class="well table-wrap" id="ad-week-wrap" hidden><table class="table-95 table-95--compact box-95" id="ad-week"></table></div>
       <div id="ad-week-post" hidden></div>
       <div class="toolbar-95">
         <label>Jump to <input class="field-95" type="date" id="ad-date" min="1995-07-01" max="2019-06-30"></label>
         <select class="field-95" id="ad-date-pick" aria-label="Or pick a point on the timeline"></select>
         <button class="btn-95" type="button" id="ad-date-go">Go</button>
-        <span class="soft-95">Weeks of games on the way are played and published, without a Discord post.</span>
       </div>
     </section>
 
     <section class="window" aria-labelledby="add-title">
       <div class="titlebar" id="add-title">DISCORD.EXE</div>
       <div class="dialog__body">
-        <p style="margin:0">Published weeks post to your Discord channel through a webhook (channel settings › Integrations › Webhooks › New Webhook › Copy Webhook URL). Only admins can see it once it's saved.</p>
         <div class="row" style="flex-wrap:wrap;gap:8px">
           <label style="flex:1 1 360px;display:flex;gap:6px;align-items:center">Webhook <input class="field-95" style="flex:1" type="password" id="ad-hook" autocomplete="off" placeholder="https://discord.com/api/webhooks/..."></label>
           <button class="btn-95" type="button" id="ad-hook-save">Save</button>
@@ -402,7 +399,6 @@
     <section class="window" aria-labelledby="sim-title">
       <div class="titlebar" id="sim-title">SIM_ADMIN.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="dialog__body">
-        <p style="margin:0">Play the next two weeks, look them over, play any game (or all of them) again, then publish. Nobody else sees a game until it's published. Every game is played possession by possession from the real rosters; the six join once they're on NBA rosters.</p>
         <div class="facts" id="sim-facts"></div>
         <div class="row" style="flex-wrap:wrap;gap:8px" id="sim-actions">
           <button class="btn-95 btn-95--default" type="button" data-act="next">Play the next two weeks</button>
@@ -533,7 +529,7 @@
         </div>
       </div>
       <div role="tabpanel" id="tab-log" aria-labelledby="t-log" hidden>
-        <div class="well table-wrap" style="margin:8px"><table class="table-95 table-95--compact" id="log"></table></div>
+        <div class="well table-wrap" style="margin:8px"><table class="table-95 table-95--compact box-95" id="log"></table></div>
         <p class="note-95" style="margin:0 8px 8px">Every game is graded against what this overall should produce in those minutes, so a 95 and a 72 having the same kind of night are paid the same. <a href="#ratings/xp">How XP works ▸</a></p>
       </div>
       <div role="tabpanel" id="tab-awards" aria-labelledby="t-awards" class="dialog__body" hidden>
