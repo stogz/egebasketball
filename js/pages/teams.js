@@ -15,7 +15,7 @@
       '<th scope="col" class="num">W</th><th scope="col" class="num">L</th><th scope="col" class="num">PCT</th><th scope="col" class="num">GB</th></tr></thead><tbody>' +
       rows.map(function (r) {
         var cut = r.rank === st.playoffLine || r.rank === st.playInLine ? ' style="box-shadow: inset 0 -2px var(--w95-navy)"' : '';
-        return '<tr' + cut + '><td>' + r.rank + '</td><th scope="row"><a href="#team/' + r.id + '" title="' + ui.esc(r.full) + '">' + ui.esc(r.team) + '</a></th><td class="num">' + r.w +
+        return '<tr' + cut + '><td>' + r.rank + '</td><th scope="row"><a class="team-cell" href="#team/' + r.id + '" title="' + ui.esc(r.full) + '">' + ui.teamLogo(r.id, EGE.config.year) + ui.esc(r.team) + '</a></th><td class="num">' + r.w +
           '</td><td class="num">' + r.l + '</td><td class="num">' + r.pct + '</td><td class="num">' + r.gb + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -42,7 +42,7 @@
       document.getElementById('fm-table').innerHTML = '<thead><tr><th scope="col">TEAM</th><th scope="col" class="num">W-L</th>' +
         '<th scope="col">MODE</th><th scope="col">WHY</th><th scope="col">LOOKING FOR</th></tr></thead><tbody>' +
         rows.map(function (t) {
-          return '<tr><th scope="row" class="nowrap"><a href="#team/' + t.id + '">' + ui.esc(t.full) + '</a></th>' +
+          return '<tr><th scope="row" class="nowrap"><a class="team-cell" href="#team/' + t.id + '">' + ui.teamLogo(t.id, EGE.config.year) + ui.esc(t.full) + '</a></th>' +
             '<td class="num nowrap">' + t.w + '-' + t.l + '</td><td>' + ui.modeChip(t.mode) + '</td><td>' + ui.esc(t.why) + '</td>' +
             '<td>' + t.needs.slice(0, 2).map(function (n) { return ui.esc(n.label); }).join(', ') + '</td></tr>';
         }).join('') + '</tbody>';
@@ -78,7 +78,7 @@
       document.getElementById('fo-table').innerHTML = '<thead><tr><th scope="col">TEAM</th><th scope="col">FRONT-OFFICE THEME</th>' +
         I.categories.map(function (c) { return '<th scope="col" title="' + ui.esc(c.label) + '">' + c.short + '</th>'; }).join('') +
         '</tr></thead><tbody>' + league.map(function (t) {
-          return '<tr><th scope="row" class="nowrap">' + ui.esc(t.full) + ' <span class="muted">' + t.conf.charAt(0) + '</span></th>' +
+          return '<tr><th scope="row" class="nowrap"><span class="team-cell">' + ui.teamLogo(t.id, year) + ui.esc(t.full) + '&nbsp;<span class="muted">' + t.conf.charAt(0) + '</span></span></th>' +
             '<td title="' + ui.esc(t.theme.blurb) + '">' + ui.esc(t.theme.label) + '</td>' +
             I.categories.map(function (c) {
               var o = t.identity[c.key];
@@ -131,8 +131,9 @@
     });
     EGE.data.listPlayers().then(function (players) {
       document.getElementById('six-teams').innerHTML = players.map(function (p) {
-        var link = p.teamId && p.phase === 'nba' ? '#team/' + p.teamId : '#' + p.id;
-        return '<a class="cell pcard" style="background:var(--party-cell)" href="' + link + '">' + EGE.icon('teams', 36) +
+        var nba = p.teamId && p.phase === 'nba';
+        var link = nba ? '#team/' + p.teamId : '#' + p.id;
+        return '<a class="cell pcard" style="background:var(--party-cell)" href="' + link + '">' + ((nba && ui.teamLogo(p.teamId, EGE.config.year, 'md')) || EGE.icon('teams', 36)) +
           '<span class="pcard__text"><span class="pcard__name">' + ui.esc(p.name.toUpperCase()) + '</span>' +
           '<span class="pcard__meta">' + ui.esc(p.team) + (p.conference ? ' · ' + ui.esc(p.conference) : '') + '</span></span></a>';
       }).join('');

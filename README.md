@@ -46,6 +46,8 @@ Each view is a `<template id="view-NAME">` in `index.html` and a script in
 css/style.css        the whole look (tokens, components, layout)
 fonts/               FF Gothic One Two Condensed, display font, ALL CAPS only
 img/                 the spinning logo ball (+ a still frame for reduced motion)
+img/logos/           main team logos, <nickname><first season>.svg: hawks2007.svg is Atlanta
+                     from 2007-08 until hawks2015.svg takes over
 img/headshots/       drop <player id>.png here (3:4) and the player card uses it
 icons/*.svg          one-colour 12x12 pixel icons (js/icons.js inlines them)
 js/config.js         settings and the Neon URLs
@@ -60,6 +62,7 @@ js/economy.js        XP and cash: prices, game pay, contracts and XP salary,
                      sponsors, boosters, aging (every number in one place)
 js/lineup.js         five players as a unit: spacing, playmaking, lobs, matchups
 js/franchises.js     the 29 (then 30) franchises from 1997-98, moves, front-office themes
+js/logos.js          which logo each team wore in which season (files in img/logos)
 js/identities.js     team identities: 5 philosophies, era curves, tendencies, system fit
 js/management.js     the front-office AI: five modes, what a team weighs in the
                      draft/trades/FA, roster needs by archetype, trade targets
@@ -96,6 +99,7 @@ tools/season-check.js checks schedules, batches, playoffs, boosters and LIVES (n
 tools/hs-check.js    checks high-school games, Rep, offers and game grades (node tools/hs-check.js)
 tools/streak-check.js checks hot streaks in the rules, the game and the data (node tools/streak-check.js)
 tools/camp-check.js  checks the camps against the spec, the grading on the engine, the payouts and the data (node tools/camp-check.js)
+tools/logo-check.js  checks the team logos and prints which one each team wears when (node tools/logo-check.js)
 ```
 
 ## Ratings and overall
