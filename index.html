@@ -323,25 +323,28 @@
     </section>
 
     <section class="window adw" aria-labelledby="adw-title">
-      <div class="titlebar" id="adw-title">THIS_WEEK.EXE <span class="adw__when" id="adw-when"></span></div>
+      <div class="titlebar" id="adw-title">THIS_WEEK.EXE</div>
+      <div class="toolbar-95 adw__bar adw__nav" id="adw-nav">
+        <button class="btn-95 adw__arrow" type="button" data-nav="-1" aria-label="Previous week">◀</button>
+        <select class="field-95" id="adw-season" aria-label="Season"></select>
+        <select class="field-95 adw__weeksel" id="adw-week" aria-label="Week"></select>
+        <button class="btn-95 adw__arrow" type="button" data-nav="1" aria-label="Next week">▶</button>
+        <button class="btn-95" type="button" id="adw-today" hidden>This week</button>
+        <span class="adw__gap"></span>
+        <span class="adw__tag" id="adw-tag"></span>
+      </div>
       <div class="toolbar-95 adw__bar" id="ad-week-actions">
         <button class="btn-95 btn-95--default" type="button" data-wk="play">Play the week</button>
         <button class="btn-95 btn-95--default" type="button" data-wk="publish">Publish the week</button>
         <button class="btn-95" type="button" data-wk="reroll">↻ Play them all again</button>
         <button class="btn-95" type="button" data-wk="discard">Throw away</button>
-        <span class="adw__gap"></span>
-        <button class="btn-95" type="button" data-wk="unpublish">Take back the last week</button>
-      </div>
-      <p class="soft-95 adw__note" id="ad-week-note" hidden></p>
-      <div class="well table-wrap" id="ad-week-wrap" hidden><table class="table-95 table-95--compact box-95 adw__table" id="ad-week"></table></div>
-      <details class="adw__post" id="ad-week-post" hidden><summary class="btn-95">Discord post</summary><div id="ad-week-post-body"></div></details>
-      <div class="toolbar-95 adw__bar">
-        <label>Jump to <input class="field-95" type="date" id="ad-date" min="1995-07-01" max="2019-06-30"></label>
-        <select class="field-95" id="ad-date-pick" aria-label="Or pick a point on the timeline"></select>
-        <button class="btn-95" type="button" id="ad-date-go">Go</button>
+        <button class="btn-95 btn-95--default" type="button" data-wk="go">Go to this week</button>
+        <button class="btn-95" type="button" data-wk="unpublish">Take back this week</button>
         <span class="adw__gap"></span>
         <a class="btn-95" href="#sim">NBA sim ▸</a>
       </div>
+      <p class="soft-95 adw__note" id="ad-week-note" hidden></p>
+      <div class="well table-wrap" id="ad-week-wrap" hidden><table class="table-95 table-95--compact box-95 adw__table" id="ad-week"></table></div>
     </section>
 
     <section class="window" aria-labelledby="add-title">
@@ -351,7 +354,6 @@
           <label style="flex:1 1 360px;display:flex;gap:6px;align-items:center">Webhook <input class="field-95" style="flex:1" type="password" id="ad-hook" autocomplete="off" placeholder="https://discord.com/api/webhooks/..."></label>
           <button class="btn-95" type="button" id="ad-hook-save">Save</button>
           <button class="btn-95" type="button" id="ad-hook-test">Send a test</button>
-          <button class="btn-95" type="button" id="ad-repost" hidden></button>
         </div>
         <p class="soft-95" style="margin:0" id="ad-hook-note"></p>
       </div>
