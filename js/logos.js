@@ -8,7 +8,7 @@
    Grizzlies, then Memphis's.
 
    Main logos only (Sam: no alternates, no text logos), except where his zip
-   had just alternates and he picked one: the Mavericks' ball from 2001, and
+   had just alternates and he picked one: the Mavericks' horse from 2001, and
    the Suns' sunburst and phoenix. To add one, drop the file in img/logos
    and add its year here.
    ========================================================================== */
