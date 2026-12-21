@@ -1,12 +1,12 @@
 /* ==========================================================================
    EGE in the NBA: site settings
-   The database is Neon (project summer-frost-55284735). Until the tables and
-   the Data API are set up, js/data.js runs on the sample data in
-   js/sample-data.js and keeps your changes in this browser only.
-
-   To switch to Neon later, fill these in and swap the stubs in js/data.js
-   and js/auth.js for real calls. Never put a database password here: this
-   file is public. The Data API URL and the Neon Auth URL are safe to share.
+   The database is Neon (project summer-frost-55284735, branch production).
+   The tables and the functions that guard every write are in
+   neon/schema.sql; js/neon.js talks to them. Both URLs are public on
+   purpose (every visitor's browser calls them); never put a database
+   password or connection string here.
+   Add ?demo to the address to use sample data in this browser instead
+   (?live switches back).
    ========================================================================== */
 
 (function () {
@@ -16,9 +16,9 @@
 
   EGE.config = {
     /* https://<endpoint>.apirest.<region>.aws.neon.tech/neondb/rest/v1 */
-    neonDataApiUrl: '',
+    neonDataApiUrl: 'https://ep-dawn-field-bdqby087.apirest.c-8.us-east-2.aws.neon.tech/neondb/rest/v1',
     /* the Neon Auth (Better Auth) URL from the Neon console */
-    neonAuthUrl: '',
+    neonAuthUrl: 'https://ep-dawn-field-bdqby087.neonauth.c-8.us-east-2.aws.neon.tech/neondb/auth',
 
     /* where the site is on the timeline. js/timeline.js sets these at load
        from the preview date (#timeline): year is the season's first year
@@ -31,6 +31,7 @@
     boosterLimit: 5          /* stickers a player can place in one season */
   };
 
-  /* true while there is no Neon URL: the data layer uses sample data */
+  /* sample data in this browser (js/neon.js sets it at load and again once
+     it knows whether the database answered) */
   EGE.config.demo = !EGE.config.neonDataApiUrl;
 }());

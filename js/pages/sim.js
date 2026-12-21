@@ -3,8 +3,8 @@
    Simulation section (Website.md): play the next two weeks, look them
    over, play a game or all of them again, publish (with the Discord
    post). Booster and LIVE tests on stand-ins until the six are on NBA
-   rosters. Reached from the footer; the real site will show it to admins
-   only (Neon Auth), like EGE Football's admin page.
+   rosters. Reached from the footer; with Neon, admins only (players.is_admin
+   in neon/schema.sql), like EGE Football's admin page.
    ========================================================================== */
 
 (function () {
@@ -22,6 +22,13 @@
   }
 
   EGE.view('sim', { title: 'Sim', tab: 'teams', mount: function (ctx, arg, signal) {
+    /* live: admins only (the server refuses anyone else's league saves too) */
+    if (!EGE.auth.isAdmin()) {
+      document.getElementById('sim').innerHTML = '<section class="window"><div class="titlebar">SIM_ADMIN.EXE</div><div class="dialog__body">' +
+        '<p class="note-95" style="margin:0">The sim is for admins. ' + (ctx.me ? 'Your account isn\'t one.' : '<a href="#login/sim">Log in ▸</a>') +
+        ' Published games are on <a href="#scores">Scores ▸</a></p></div></section>';
+      return;
+    }
     var year = EGE.config.year;
     var status = null;
     var resetArmed = false;

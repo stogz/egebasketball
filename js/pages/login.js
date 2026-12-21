@@ -20,7 +20,8 @@
     $('pw-show').innerHTML = EGE.icon('show-password');
     $('note').innerHTML = EGE.icon('log-in') +
       '<span>No email, no reset link. Forgot your password? Ask an admin to set a new one.' +
-      (EGE.config.demo ? '<br><b>Sample mode:</b> passwords aren\'t checked yet. The real login comes with Neon Auth.' : '') + '</span>';
+      (EGE.config.demo ? '<br><b>Sample mode:</b> passwords aren\'t checked and nothing leaves this browser.' +
+        (EGE.neon && EGE.neon.error ? ' (The database couldn\'t be reached: ' + ui.esc(EGE.neon.error) + ')' : '') : '') + '</span>';
 
     if (ctx.me) {
       $('step-pick').querySelector('p').innerHTML = 'You\'re logged in as <b>' + ui.esc(ctx.player.name) + '</b>. Pick someone else to switch.';
@@ -49,7 +50,7 @@
       $('step-pw').hidden = false;
       $('pw-initials').textContent = picked.initials;
       $('pw-name').textContent = picked.name;
-      $('pw-hint').textContent = isNew ? 'First time here. Set a password (6+ characters).' : 'Welcome back. Type your password.';
+      $('pw-hint').textContent = isNew ? 'First time here. Set a password (' + (EGE.config.demo ? 6 : 8) + '+ characters). Whoever sets it first owns this player, so only set your own.' : 'Welcome back. Type your password.';
       $('pw-label').textContent = isNew ? 'New password' : 'Password';
       $('pw').setAttribute('autocomplete', isNew ? 'new-password' : 'current-password');
       $('pw2-wrap').hidden = !isNew;
@@ -77,10 +78,14 @@
       e.preventDefault();
       $('pw-error').textContent = '';
       var go = isNew ? auth.createPassword(picked.id, $('pw').value, $('pw2').value) : auth.signIn(picked.id, $('pw').value);
+      var btn = $('pw-go');
+      btn.disabled = true;
       go.then(function (id) {
+        btn.disabled = false;
         /* rebuild the header for the new player, then go on */
         return EGE.shell.refresh().then(function () { location.hash = '#' + (dest || id); });
       }, function (err) {
+        btn.disabled = false;
         $('pw-error').textContent = err.message;
       });
     });

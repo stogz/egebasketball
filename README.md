@@ -48,7 +48,8 @@ fonts/               FF Gothic One Two Condensed, display font, ALL CAPS only
 img/                 the spinning logo ball (+ a still frame for reduced motion)
 img/headshots/       drop <player id>.png here (3:4) and the player card uses it
 icons/*.svg          one-colour 12x12 pixel icons (js/icons.js inlines them)
-js/config.js         settings, and the Neon URLs once they exist
+js/config.js         settings and the Neon URLs
+js/neon.js           Neon Auth logins, reading and saving rows (neon/schema.sql)
 js/rng.js            seeded random numbers (sample data, sample identities)
 js/timeline.js       the calendar 1995-96 to 2018-19 (high school, college, NBA),
                      era rules, lockouts, lottery odds, draft deadlines, each
@@ -431,19 +432,39 @@ about +9 FT%. `node tools/streak-check.js` checks the rules, measures every
 skill and tier in the engine against the table the help page shows, and
 plays a sample senior year with streaks lit.
 
-## The data is a stub for now
+## Accounts and saves (Neon)
 
-The database is **Neon**. Until its tables and Data API are set up, `js/data.js`
-serves the sample data and keeps XP, cash, purchases, boosters, sponsors and cards in your browser
-(`localStorage`). "Reset sample data" in the footer clears them. The season sim keeps
-its published seasons in the browser too (`ege.sim.v1`, cleared by the reset on `#sim`);
-`js/sim-data.js` names the Neon tables they move to. The login is a
-stub too: it accepts any password of 6+ characters.
+The site is live on **Neon** (project `summer-frost-55284735`, branch `production`):
 
-Going live means filling in `js/config.js` and swapping each function in
-`js/data.js` and `js/auth.js` for a real call; each one has a comment naming
-the table or RPC it should hit. Anything that spends XP or cash or rolls dice
-(points, boosters, training, packs, signing a sponsor) has to run in a
-Postgres function so the browser can't cheat.
+- **Logins** are Neon Auth (Better Auth), called with `fetch` from `js/neon.js`.
+  You still pick yourself and type a password (8+ characters); behind the scenes
+  each of the six is a Neon Auth user with a made-up email, `<id>@ege-nba.invalid`,
+  that nobody sees and nothing is ever sent to. The first password set for a
+  player claims him. To free a player (forgotten password), an admin deletes his
+  Neon Auth user and sets `players.user_id` to null.
+- **Saves**: each player's XP, cash, purchases, boosters, sponsors, cards, streaks
+  and camps are one row in `saves`, read by everyone and written only by that
+  player, through the `save_player` function (it checks who you are and refuses
+  a save made from a stale copy). The footer light shows SAVING / SAVED / NOT SAVED.
+- **The sim**: each published season is a row in `league_state` (`sim:1999`), read
+  by everyone; the two weeks waiting on the admin are `sim-preview`, which only
+  admins can read. Only admins (`players.is_admin`, Sam to start) see `#sim` and
+  can save the league. A LIVE page checks every 15 seconds for the admin's start.
+- Rows are cached in the browser with their version, so a visit only downloads
+  what changed (the free plan has 5 GB a month of egress).
+
+**Setting it up** (once): run `neon/schema.sql` in the Neon SQL editor on the
+`production` branch, and add the site's address (`https://stogz.github.io`) under
+Neon Auth > Settings > trusted domains.
+
+**Sample mode**: add `?demo` to the address to use the old sample data in this
+browser only (`?live` switches back). The site also falls back to it, with a note
+on the login page, if Neon can't be reached. "Reset sample data" in the footer
+clears it. The tools in `tools/` always run in sample mode.
+
+**Still to do**: purchases are worked out in the browser and the whole save is
+sent, so the server checks *who* saves but not *what* they bought. Each function in
+`js/data.js` names the Postgres function (RPC) that should take over, so XP and
+cash can't be edited by hand.
 
 Unknowns (teams, positions, heights, jerseys) stay **TBD**.
