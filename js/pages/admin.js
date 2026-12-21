@@ -60,18 +60,10 @@
     function drawWeek(w) {
       week = w;
       var pv = w.preview;
-      var note = '<b>' + ui.esc(w.levelLabel) + ', ' + ui.esc(w.week.label) + '.</b> ';
-      if (w.games) {
-        note += 'Game ' + w.game + ' of ' + w.gamesInSeason + ' for each of the six. ' + (pv ? 'Look it over, play any game again with its ↻, then publish: the results stay for good, everyone is paid, the post goes to Discord and the date moves to ' + ui.esc(w.nextLabel) + '.' :
-          'Play it to see the results. Nobody else sees them until you publish. Each game is played with the ratings he has right now.');
-      } else if (w.gap) {
-        note += 'Weeks ' + (w.played + 1) + ' to ' + (w.game - 1) + ' were never published. Jump back to week ' + (w.played + 1) + ' to publish them one by one, or jump ahead to play them all.';
-      } else if (w.notBuilt) {
-        note += 'The six\'s ' + ui.esc(w.levelLabel.toLowerCase()) + ' weeks aren\'t built yet. "Publish the week" moves the date to ' + ui.esc(w.nextLabel) + '. The NBA itself plays on the NBA sim.';
-      } else {
-        note += 'No games for the six this week. "Publish the week" moves the date to ' + ui.esc(w.nextLabel) + '.';
-      }
-      if (w.events.length) { note += '<br>This week: ' + w.events.map(ui.esc).join(' · ') + '.'; }
+      /* no explanations here (Sam asked for them gone); only the one thing
+         that blocks publishing gets a line */
+      var note = w.gap ? 'Weeks ' + (w.played + 1) + ' to ' + (w.game - 1) + ' aren\'t published yet.' : '';
+      $('ad-week-note').hidden = !note;
       $('ad-week-note').innerHTML = note;
       var btn = function (k) { return document.querySelector('[data-wk="' + k + '"]'); };
       btn('play').hidden = !w.games || !!pv;
@@ -84,11 +76,11 @@
       $('ad-week-wrap').hidden = !pv;
       $('ad-week-post').hidden = !pv;
       if (pv) {
-        $('ad-week').innerHTML = '<thead><tr><th scope="col">PLAYER</th><th scope="col">GAME</th><th scope="col">LINE</th><th scope="col">GRADE</th><th scope="col" class="num">PAYS</th><th scope="col"></th></tr></thead><tbody>' +
+        $('ad-week').innerHTML = '<thead><tr><th scope="col">PLAYER</th><th scope="col">GAME</th>' + ui.statHead() + '<th scope="col">GRADE</th><th scope="col" class="num">PAYS</th><th scope="col"></th></tr></thead><tbody>' +
           pv.lines.map(function (l) {
-            return '<tr><th scope="row">' + ui.esc(l.name) + ' <span class="soft-95">' + l.ovr + '</span></th>' +
+            return '<tr><th scope="row">' + ui.esc(l.name) + ' <span class="soft-95">' + l.ovr + '</span>' + (l.streaks ? ' 🔥' : '') + '</th>' +
               '<td>' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + ' ' + (l.home ? 'vs ' : '@ ') + ui.esc(l.opp) + '</td>' +
-              '<td>' + l.min + ' min · ' + l.pts + ' pts, ' + l.reb + ' reb, ' + l.ast + ' ast · ' + l.fg + ' FG' + (l.streaks ? ' · 🔥' : '') + '</td>' +
+              ui.statCells(l.box) +
               '<td>' + ui.esc(l.grade || '—') + '</td><td class="num">' + ui.esc(X.fmtXp(l.xp)) + (l.cash ? ' · ' + ui.esc(X.fmtCash(l.cash)) : '') + '</td>' +
               '<td><button class="btn-95" type="button" data-reroll="' + l.id + '" title="Play his game again">↻</button></td></tr>';
           }).join('') + '</tbody>';

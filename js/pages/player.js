@@ -136,7 +136,7 @@
     function drawLog() {
       var played = player.schedule.filter(function (g) { return g.played; });
       $('log').innerHTML = '<thead><tr><th scope="col">WK</th><th scope="col">OPP</th><th scope="col">RESULT</th>' +
-        '<th scope="col" class="num">MIN</th><th scope="col" class="num">PTS</th><th scope="col" class="num">REB</th><th scope="col" class="num">AST</th>' +
+        ui.statHead() +
         '<th scope="col">GRADE</th><th scope="col" class="num">XP</th><th scope="col" class="num">CASH</th></tr></thead><tbody>' +
         played.slice().reverse().map(function (g) {
           var pay = g.pay || {};
@@ -146,7 +146,7 @@
           var fire = (g.streaks || []).map(function (x) { return ui.flame(x.tier, 12, ST.label(x)); }).join('');
           return '<tr><td class="nowrap">' + g.week + (fire ? ' ' + fire : '') + '</td><td>' + (g.home ? 'vs ' : '@ ') + ui.esc(g.opp) + '</td>' +
             '<td class="' + (g.result === 'W' ? 'win' : (g.result === 'L' ? 'loss' : '')) + '">' + g.result + ' ' + g.score + '</td>' +
-            '<td class="num">' + (g.box ? g.box.min : 0) + '</td><td class="num">' + g.pts + '</td><td class="num">' + g.reb + '</td><td class="num">' + g.ast + '</td>' +
+            ui.statCells(g.box || {}) +
             '<td>' + grade + '</td><td class="num">' + (pay.xp || 0) + '</td><td class="num">' + X.fmtCash(pay.cash || 0) + '</td></tr>';
         }).join('') + '</tbody>';
     }
@@ -453,7 +453,7 @@
           var current = g.week === player.week ? ' class="is-picking"' : '';
           return '<tr' + current + '><td>' + g.week + '</td><td>' + (g.home ? 'vs ' : '@ ') + ui.esc(g.opp) + '</td>' +
             '<td' + (g.played ? ' class="' + (g.result === 'W' ? 'win' : (g.result === 'L' ? 'loss' : '')) + '"' : '') + '>' + (g.played ? g.result + ' ' + g.score : (g.week === player.week ? 'THIS WEEK' : 'Upcoming')) + '</td>' +
-            '<td>' + (g.played ? g.pts + ' PTS · ' + g.reb + ' REB · ' + g.ast + ' AST' : '') + '</td>' +
+            '<td class="nowrap">' + (g.played ? ui.esc(ui.statText(g.box)) : '') + '</td>' +
             '<td><span class="streak-cell">' + (g.streaks || []).map(function (x) { return ui.flame(x.tier, 12, ST.label(x)); }).join('') + '</span></td>' +
             '<td style="padding-top:4px;padding-bottom:4px">' + cell + '</td></tr>';
         }).join('') + '</tbody>';
