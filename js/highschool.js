@@ -290,6 +290,7 @@
     programs: PROGRAMS,
     program: PROGRAM,
     team: team,
+    style: styleFor,
     strength: strength,
     playSeason: playSeason,
     playGame: playGame,

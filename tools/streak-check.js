@@ -10,9 +10,11 @@
      without the streak): every skill's number moves the right way, and
      the average game grade goes up hot < flaming < blazing; MEASURED (what
      the help page shows) still matches the engine;
-   - in the data layer: a lit streak replays exactly the games it covers,
-     ends with the season, two burn at most, never two of the same skill,
-     high school only for now, and the overall doesn't move.
+   - in the data layer: the summer camp hands them out when it ends (here
+     the Regional Skills Camp: one blazing, two flaming, two hot); a lit
+     streak replays exactly the games it covers, ends with the season, two
+     burn at most, never two of the same skill, high school only for now,
+     and the overall doesn't move.
    --measure prints a fresh MEASURED table for js/streaks.js.
    ========================================================================== */
 
@@ -29,7 +31,7 @@ var MEASURE = args.indexOf('--measure') !== -1;
 
 var FILES = ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js',
   'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js',
-  'js/real-data.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js', 'js/streaks.js',
+  'js/real-data.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js',
   'js/sample-data.js', 'js/data.js'];
 function boot(preview, store) {
   store = store || {};
@@ -231,14 +233,23 @@ if (MEASURE) {
 }
 
 /* --- 3. in the data layer ------------------------------------------------------------ */
-console.log('\nIN THE DATA LAYER (sample, Stogsdill)');
+console.log('\nIN THE DATA LAYER (sample, Stogsdill at the Regional Skills Camp)');
 (async function () {
-  var a = boot('signing');
+  /* a save where Stogsdill signed up for Regional in the summer of 1996 */
+  var summer = boot('hs-summer');
+  summer.EGE.auth = { current: function () { return 'stogsdill'; } };
+  var before = await summer.EGE.data.getStreaks('stogsdill');
+  await summer.EGE.data.signUpCamp('stogsdill', 'regional');
+  function camped() { return JSON.parse(JSON.stringify(summer.store)); }
+
+  var a = boot('signing', camped());
   var D = a.EGE.data;
   var st = await D.getStreaks('stogsdill');
   var plainPlayer = await D.getPlayer('stogsdill');
-  check('Each of the six starts with a sample set: one of each tier', st.owned.length === 3 && ST.order.every(function (t) { return st.owned.some(function (s) { return s.tier === t; }); }),
-    st.owned.map(function (s) { return s.label; }).join(', '));
+  var tiersOf = function (list) { return ST.order.map(function (t) { return list.filter(function (s) { return s.tier === t; }).length; }).join('/'); };
+  check('None before the camps; the camp hands them out when it ends (Regional: 2 hot, 2 flaming, 1 blazing)',
+    before.owned.length === 0 && st.owned.length === 5 && tiersOf(st.owned) === '2/2/1' && st.owned.every(function (s) { return /Regional/.test(s.source); }),
+    'before: ' + before.owned.length + '; after: ' + st.owned.map(function (s) { return s.label; }).join(', '));
   var blazing = st.owned.filter(function (s) { return s.tier === 'blazing'; })[0];
   var flaming = st.owned.filter(function (s) { return s.tier === 'flaming'; })[0];
   var hot = st.owned.filter(function (s) { return s.tier === 'hot'; })[0];
@@ -250,7 +261,7 @@ console.log('\nIN THE DATA LAYER (sample, Stogsdill)');
     l1.from === 1 && l1.year === 1996 && l2.from === 1 && /Two streaks/.test(third), 'blazing from game ' + l1.from + ' of ' + l1.season + '; third: ' + third);
 
   var withS = boot('hs-senior', a.store);
-  var noS = boot('hs-senior');
+  var noS = boot('hs-senior', camped());
   var p1 = await withS.EGE.data.getPlayer('stogsdill');
   var p0 = await noS.EGE.data.getPlayer('stogsdill');
   var covered = p1.schedule.map(function (g) { return !!(g.streaks && g.streaks.length); });
@@ -262,7 +273,7 @@ console.log('\nIN THE DATA LAYER (sample, Stogsdill)');
   check('The overall doesn\'t move', p1.ovr === p0.ovr && plainPlayer.ovr === (await boot('signing').EGE.data.getPlayer('stogsdill')).ovr, 'overall ' + p0.ovr + ' -> ' + p1.ovr);
 
   /* lit late: cut off at the end of the season */
-  var late = boot('hs-senior');
+  var late = boot('hs-senior', camped());
   var lst = await late.EGE.data.getStreaks('stogsdill');
   var b2 = lst.owned.filter(function (s) { return s.tier === 'blazing'; })[0];
   var lateLit = await late.EGE.data.lightStreak('stogsdill', b2.id);
@@ -276,7 +287,7 @@ console.log('\nIN THE DATA LAYER (sample, Stogsdill)');
   try { await after.EGE.data.lightStreak('stogsdill', ast.owned[0].id); } catch (e) { col = e.message; }
   check('In college and the NBA they wait (high-school games only, for now)', !ast.canLight && /high-school/.test(col), ast.why);
 
-  var same = boot('signing');
+  var same = boot('signing', camped());
   var sst = await same.EGE.data.getStreaks('stogsdill');
   await same.EGE.data.lightStreak('stogsdill', sst.owned[0].id);
   /* a second streak of the same skill: give him one and try */

@@ -25,6 +25,7 @@
   var T = EGE.timeline;
   var SCH = EGE.schools;
   var ST = EGE.streaks;
+  var CP = EGE.camps;
   var CFG = EGE.config;
 
   /* v2: XP and cash replaced credits and diamonds, so v1 saves are ignored */
@@ -103,32 +104,19 @@
       };
     }
     var u = state.users[id];
-    /* hot streaks (saves from before them get the sample set) */
-    if (!u.streaks) { u.streaks = sampleStreaks(id); }
+    /* hot streaks: the summer camps hand them out (a save from before the
+       camps keeps the sample set it was given then) */
+    if (!u.streaks) { u.streaks = []; }
     if (!u.lit) { u.lit = []; }
     return u;
   }
 
   /* --- hot streaks (js/streaks.js) ------------------------------------------------
-     Yours (u.streaks, not lit yet) and the ones you've lit (u.lit: skill,
-     tier, the season and level, the game it starts with and how many it
-     lasts). Until the training camps hand them out (the next part), each
-     of the six starts with a SAMPLE set: one of each tier, in skills his
-     position uses. Neon: hot_streaks (id, player_id, skill, tier, source,
-     lit_at, season, level, from_game, games), lit through an RPC that
-     checks the rules on the server. */
-  function sampleStreaks(id) {
-    var p = find(id);
-    if (!p) { return []; }
-    var rnd = seed('streaks:' + id);
-    var used = {};
-    return ST.order.map(function (tier, i) {
-      var skill = ST.drawSkill(rnd, p.lean);
-      for (var k = 0; used[skill] && k < 20; k += 1) { skill = ST.drawSkill(rnd, p.lean); }
-      used[skill] = true;
-      return { id: 'sample-' + (i + 1), skill: skill, tier: tier, source: 'Sample' };
-    });
-  }
+     Yours (u.streaks, not lit yet: the summer camp hands them out) and the
+     ones you've lit (u.lit: skill, tier, the season and level, the game it
+     starts with and how many it lasts). Neon: hot_streaks (id, player_id,
+     skill, tier, source, lit_at, season, level, from_game, games), lit
+     through an RPC that checks the rules on the server. */
   function litFor(state, id) { return ((state.users[id] || {}).lit) || []; }
 
   /* his next game in high school: { year, n }, or null once it's over.
@@ -287,6 +275,58 @@
   }
   function repLine(season, g) { return { box: g.box, opp: g.opp, mates: season.mates, us: season.strength, won: g.won }; }
 
+  /* --- summer camps (js/camps.js) ------------------------------------------------
+     His pick (u.camp: the camp, the day he signed up and the points he had
+     bought by then, which count at the camp) or, once the camps have
+     started without one, the sample's (SAMPLE_CAMP: it counts for Rep and
+     offers like the sample college does, but pays nothing). The week is
+     played from his junior-year ratings plus those points against the
+     camp's field, and kept with the high-school seasons (`ege.hs.v1`).
+     Neon: camp_signups (player_id, camp, signed_at), camp_results
+     (player_id, camp, games, z, grade, rep_move, xp, streaks, offers),
+     played by the admin sim when the camp ends; its XP and streaks are
+     paid then, the way game pay is. */
+  var SAMPLE_CAMP = { stogsdill: 'fivestar', stewart: 'nike', parr: 'abcd', clark: 'university', hatch: 'regional', vitel: 'abcd' };
+  function campPick(p, state, rep) {
+    var mine = (state.users[p.id] || {}).camp;
+    if (mine && CP.camp[mine.key]) { return { key: mine.key, bumps: mine.bumps || {}, signed: mine.signed, sample: false }; }
+    var key = SAMPLE_CAMP[p.id] || 'fivestar';
+    if (!CP.eligible(CP.camp[key], rep).ok) { key = 'abcd'; }
+    if (CFG.date < CP.dates(CP.camp[key]).start) { return null; }
+    return { key: key, bumps: {}, signed: null, sample: true };
+  }
+  function gradeByKey(k) { return CP.grades.filter(function (g) { return g.key === k; })[0]; }
+  function campResult(p, pick, rep) {
+    var camp = CP.camp[pick.key];
+    var r = baseRatings(p, baseAt(p, T.classOf - 2));
+    Object.keys(pick.bumps).forEach(function (k) { if (r[k] != null) { r[k] = clamp(r[k] + pick.bumps[k], 25, 99); } });
+    var sig = Object.keys(pick.bumps).sort().map(function (k) { return k + pick.bumps[k]; }).join(',');
+    var key = 'camp:' + p.id + ':' + camp.key + ':' + EGE.game.VERSION + ':' + sig + ':' + Math.round(rep * 10);
+    var store = hsStore();
+    if (!store[key]) {
+      var me = { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean };
+      var res = CP.attend(camp.key, me, rep, SCH.highSchoolOf(p.id).state, 'six:' + p.id);
+      res.games = res.games.map(function (g) { return Object.assign({}, g, { box: slimBox(g.box) }); });
+      res.grade = res.grade.key;
+      store[key] = res;
+      hsSave();
+    }
+    return Object.assign({}, store[key], { grade: gradeByKey(store[key].grade) });
+  }
+  /* where his summer stands: { pick, camp, status, result, delta } (rep:
+     his Rep after the junior year, which the camp moves) */
+  function campFor(p, state, rep) {
+    var pick = campPick(p, state, rep);
+    if (!pick) { return { pick: null, camp: null, status: CFG.date < CP.season().opens ? 'early' : 'open' }; }
+    var camp = CP.camp[pick.key];
+    var out = { pick: pick, camp: camp, status: CP.status(camp, CFG.date), sample: pick.sample };
+    if (out.status === 'done') {
+      out.result = campResult(p, pick, rep);
+      out.delta = CP.repDelta(camp, out.result.z, rep);
+    }
+    return out;
+  }
+
   /* Rep at the site's date: the base from the junior year (an estimate
      while it's still going), then every senior-year game. The scouts' eye
      reads his overall: as it was for a season that's over, with the
@@ -302,6 +342,12 @@
     var b = EGE.hs.rep.base(lines, SAMPLE_PROGRAM, eye(junior));
     var rep = b.rep;
     var history = [{ year: junior, n: jn, rep: rep, label: jn < HS_GAMES ? 'Junior year so far' : 'Junior year' }];
+    /* the summer camp, once the junior year is over */
+    var camp = jn >= HS_GAMES ? campFor(p, state, rep) : null;
+    if (camp && camp.result) {
+      rep = EGE.hs.rep.adjust(rep, camp.delta);
+      history.push({ year: senior, camp: camp.camp.key, label: camp.camp.name, rep: rep, delta: camp.delta, grade: camp.result.grade.label });
+    }
     var sn = hsPlayed(senior);
     if (sn > 0) {
       var ss = hsSeasonFor(p, senior, state);
@@ -319,7 +365,8 @@
       junior: { gp: jl.length, games: HS_GAMES, pts: avg('pts'), reb: Math.round((avg('oreb') + avg('dreb')) * 10) / 10, ast: avg('ast'),
         min: jl.length ? Math.round(jl.reduce(function (s, l) { return s + l.box.sec; }, 0) / jl.length / 6) / 10 : 0 },
       program: Object.assign({ sample: true }, EGE.hs.program[SAMPLE_PROGRAM]),
-      nike: EGE.hs.NIKE_REP
+      nike: EGE.hs.NIKE_REP,
+      camp: camp
     };
   }
 
@@ -330,9 +377,81 @@
     var r = repFor(p, state);
     var ovr = A.overall(ratingsFor(p, state, T.classOf - 1));
     var list = SCH.offers({ rep: r ? r.exact : null, ovr: ovr, state: hs.state }, seed('offers:' + p.id), 6);
+    /* the summer camp's offers stand whatever Rep does next */
+    var camp = r && r.camp && r.camp.result ? r.camp.result.offers : [];
+    if (camp.length) {
+      list = camp.concat(list.filter(function (o) { return !camp.some(function (c) { return c.id === o.id; }); }))
+        .sort(function (a, b) { return b.prestige - a.prestige || b.interest - a.interest; });
+    }
     /* the timeline has all six in college in 1997: a Rep too low for any
        offer still finds a program that takes him on his overall */
     return list.length ? list : SCH.offers({ ovr: Math.max(ovr, 47), state: hs.state }, seed('offers:' + p.id), 2);
+  }
+
+  /* a camp you picked pays once it's over: its XP and its hot streaks.
+     True if it just paid (the caller saves). */
+  function settleCamp(state, id) {
+    var u = state.users[id];
+    if (!u || !u.camp || u.campPaid || !CP.camp[u.camp.key]) { return false; }
+    var camp = CP.camp[u.camp.key];
+    if (CP.status(camp, CFG.date) !== 'done') { return false; }
+    var p = find(id);
+    var r = p ? repFor(p, state) : null;
+    var cm = r && r.camp;
+    if (!cm || !cm.result || cm.sample) { return false; }
+    var res = cm.result;
+    u.xp += res.xp;
+    res.streaks.forEach(function (s, i) {
+      u.streaks.push({ id: 'camp-' + camp.key + '-' + (i + 1), skill: s.skill, tier: s.tier, source: camp.name });
+    });
+    u.campPaid = { key: camp.key, xp: res.xp, streaks: res.streaks.length, grade: res.grade.label, at: T.iso(CFG.date) };
+    log(u, 'camp', camp.short + ' camp: ' + res.grade.label.toLowerCase() + ' week', '+' + X.fmtXp(res.xp) + ' · ' + res.streaks.length + ' hot streaks', 'good');
+    return true;
+  }
+
+  /* what the summer needs from you, for the bell: sign up, you're going,
+     how it went (until the early signing period) */
+  function campNews(p, state) {
+    var y = T.classOf - 1;
+    var sea = CP.season();
+    if (!p || CFG.date < sea.opens || CFG.date >= T.college(y).earlySigning) { return []; }
+    var r = repFor(p, state);
+    var cm = r && r.camp;
+    var u = state.users[p.id] || {};
+    if (!cm) { return []; }
+    if (!u.camp && !cm.pick) {
+      var open = CP.list.filter(function (c) { return CP.status(c, CFG.date) === 'open'; });
+      if (!open.length) { return []; }
+      return [{ id: 'camp-open-' + y, kind: 'career', icon: 'hot-streak', ahead: true, time: 'NOW',
+        text: 'Summer camp sign-ups are open: pick one on the Camps page. ' + open[0].short + ' closes ' + T.fmt(CP.dates(open[0]).closes) + '.' }];
+    }
+    if (u.camp && cm.status !== 'done') {
+      return [{ id: 'camp-signed-' + y, kind: 'career', icon: 'hot-streak', ahead: true, time: 'NOW',
+        text: 'You\'re signed up for the ' + cm.camp.name + ', ' + T.fmt(CP.dates(cm.camp).start) + ' to ' + T.fmt(CP.dates(cm.camp).end) + '.' }];
+    }
+    if (u.camp && cm.result) {
+      return [{ id: 'camp-result-' + y, kind: 'career', icon: 'hot-streak', ahead: true, time: 'NOW',
+        text: 'A ' + cm.result.grade.label.toLowerCase() + ' week at the ' + cm.camp.name + ': Rep ' + (cm.delta >= 0 ? '+' : '') + cm.delta.toFixed(1) +
+          ', ' + X.fmtXp(cm.result.xp) + ', ' + cm.result.streaks.length + ' hot streaks' + (cm.result.offers.length ? ', ' + cm.result.offers.length + ' offer' + (cm.result.offers.length === 1 ? '' : 's') : '') + '.' }];
+    }
+    return [];
+  }
+
+  /* the summer as anyone sees it: which camp, how he played, the offers it
+     brought (his Rep change stays his own) */
+  function campPublic(cm) {
+    if (!cm || !cm.camp) { return null; }
+    var out = { key: cm.camp.key, name: cm.camp.name, short: cm.camp.short, where: cm.camp.where, status: cm.status, sample: !!cm.sample,
+      dates: CP.dates(cm.camp) };
+    if (cm.result) {
+      out.grade = cm.result.grade;
+      out.avg = cm.result.avg;
+      out.gp = cm.result.games.length;
+      out.z = cm.result.z;
+      out.offers = cm.result.offers.map(function (o) { return { id: o.id, name: o.name, prestige: o.prestige }; });
+      out.streaks = cm.result.streaks.length;
+    }
+    return out;
   }
 
   /* a sample prospect for the draft: the six at the end of a college season */
@@ -363,7 +482,10 @@
   /* every one of the six at the site's date: stage, team, draft */
   var careerCache = { key: null, value: null };
   function careers(state) {
-    var key = JSON.stringify(Object.keys(state.users).map(function (id) { return [id, savedCareer(state, id), (state.users[id] || {}).bumps, (state.users[id] || {}).lit]; })) + CFG.preview;
+    var key = JSON.stringify(Object.keys(state.users).map(function (id) {
+      var u = state.users[id] || {};
+      return [id, savedCareer(state, id), u.bumps, u.lit, u.camp];
+    })) + CFG.preview;
     if (careerCache.key === key) { return careerCache.value; }
     var now = CFG.date;
     var signingOver = now > T.college(T.classOf - 1).lateSigningEnd;
@@ -763,6 +885,8 @@
         mine = [];
         if (userId) {
           var c = careers(state)[userId];
+          if (settleCamp(state, userId)) { save(state); }
+          campNews(find(userId), state).forEach(function (n) { mine.push(n); });
           var col = T.college(T.classOf - 1);
           if (c.stage.level === 'hs' && CFG.year === T.classOf - 1 && !savedCareer(state, userId).college && CFG.date <= col.lateSigningEnd) {
             mine.push({ id: 'career-offers-' + T.classOf, kind: 'career', icon: 'players', ahead: true, time: 'NOW',
@@ -788,7 +912,7 @@
       var state = load();
       var all = S.notifications.league.concat(userId ? S.notifications.mine : []).map(function (n) { return n.id; });
       T.calendar(CFG.year).concat(T.calendar(CFG.year + 1)).forEach(function (e) { all.push('cal-' + e.key + '-' + T.iso(e.date)); });
-      all.push('career-offers-' + T.classOf);
+      all.push('career-offers-' + T.classOf, 'camp-open-' + (T.classOf - 1), 'camp-signed-' + (T.classOf - 1), 'camp-result-' + (T.classOf - 1));
       for (var dy = T.firstDraft; dy <= T.classOf + T.collegeYears; dy += 1) { all.push('career-declare-' + dy); }
       if (userId) { user(state, userId).read = all; } else { state.guestRead = all; }
       save(state);
@@ -799,6 +923,7 @@
     getWallet: function (userId) {
       var state = load();
       var u = user(state, userId);
+      settleCamp(state, userId);
       save(state);
       return ok({ xp: u.xp, cash: u.cash });
     },
@@ -807,6 +932,7 @@
     getInventory: function (userId) {
       var state = load();
       var u = user(state, userId);
+      settleCamp(state, userId);
       save(state);
       return ok({ boosters: Object.assign({}, u.boosters), streaks: u.streaks.slice(), log: u.log.slice(), training: u.training,
         trainingPrice: X.trainingCost(u.training) });
@@ -841,6 +967,7 @@
       if (!p) { return fail('No player with id ' + userId); }
       var state = load();
       var u = user(state, userId);
+      settleCamp(state, userId);
       save(state);
       var next = nextHsGame(p, state);
       var lit = u.lit.map(function (l) { return litStatus(l, next); });
@@ -1087,6 +1214,12 @@
         open: CFG.date >= col.earlySigning && CFG.date <= col.lateSigningEnd,
         before: CFG.date < col.earlySigning };
       if (CFG.year >= T.classOf - 1 && CFG.date <= col.lateSigningEnd) { out.offers = offersFor(p, state); }
+      /* the summer camp after the junior year */
+      if (CFG.year >= T.classOf - 2 && CFG.year <= T.classOf - 1) {
+        var rr = repFor(p, state);
+        out.camp = rr && rr.status !== 'junior' ? campPublic(rr.camp) : null;
+        out.campOpens = CP.season().opens;
+      }
 
       /* the draft at the end of this season */
       if (c.stage.level === 'college' || (c.stage.level === 'hs' && CFG.year === T.classOf - 1)) {
@@ -1103,6 +1236,84 @@
         }
       }
       return ok(out);
+    },
+
+    /* Neon: GET /camps, camp_signups and camp_results (your Rep change: RLS)
+       The five camps; where each of the six went and how it went once
+       it's over; and for you (userId = the logged-in player): your pick,
+       your result with its Rep change, and what you can sign up for. */
+    getCamps: function (userId) {
+      var state = load();
+      var me = EGE.auth && EGE.auth.current();
+      var mine = !!userId && me === userId && !!find(userId);
+      if (mine) { user(state, userId); if (settleCamp(state, userId)) { save(state); } }
+      var junior = T.classOf - 2;
+      var sea = CP.season();
+      var out = {
+        year: CFG.year, date: CFG.date, opens: sea.opens, firstStart: sea.firstStart, lastEnd: sea.lastEnd,
+        phase: CFG.year < junior ? 'before' : (CFG.date < sea.opens ? 'junior' : (CFG.date <= sea.lastEnd ? 'summer' : (CFG.year < T.classOf ? 'senior' : 'after'))),
+        camps: CP.list.map(function (c) {
+          return Object.assign({}, c, { dates: CP.dates(c), status: CP.status(c, CFG.date), outlook: CP.outlook(c) });
+        }),
+        report: CFG.year < junior ? [] : S.players.map(function (p) {
+          var r = repFor(p, state);
+          return { id: p.id, name: p.first + ' ' + p.last, last: p.last, camp: campPublic(r && r.camp) };
+        })
+      };
+      if (mine) {
+        var p = find(userId);
+        var u = user(state, userId);
+        var r = repFor(p, state);
+        var cm = r && r.camp;
+        var baseRep = r ? r.base.rep : null;
+        var locked = !!(u.camp && CP.camp[u.camp.key] && CP.status(CP.camp[u.camp.key], CFG.date) !== 'open');
+        var why = '';
+        if (CFG.year < junior || (r && r.status === 'junior')) { why = 'Sign-ups open when your junior season ends, ' + T.fmt(sea.opens) + '.'; }
+        else if (CFG.year >= T.classOf || CFG.date > sea.lastEnd) { why = 'The summer camps are over.'; }
+        else if (locked) { why = 'You\'re at the ' + CP.camp[u.camp.key].name + '.'; }
+        out.mine = {
+          id: userId, rep: r ? r.exact : null, baseRep: baseRep, repStatus: r ? r.status : null,
+          pick: u.camp ? Object.assign({ name: CP.camp[u.camp.key].name }, u.camp) : null,
+          camp: cm && cm.camp ? Object.assign(campPublic(cm), { delta: cm.delta, move: cm.result ? cm.result.move : null,
+            xp: cm.result ? cm.result.xp : null, streaks: cm.result ? cm.result.streaks : null, games: cm.result ? cm.result.games : null,
+            offers: cm.result ? cm.result.offers : null, per32: cm.result ? cm.result.per32 : null, ovr: cm.result ? cm.result.ovr : null }) : null,
+          paid: u.campPaid || null, locked: locked, why: why,
+          options: CP.list.map(function (c) {
+            var el = CP.eligible(c, baseRep);
+            var st = CP.status(c, CFG.date);
+            var reason = why || (st !== 'open' ? (st === 'early' ? 'Opens ' + T.fmt(CP.dates(c).opens) + '.' : 'Sign-ups closed ' + T.fmt(CP.dates(c).closes) + '.') : (el.ok ? '' : el.why));
+            return { key: c.key, can: !reason, why: reason, chosen: !!(u.camp && u.camp.key === c.key) };
+          })
+        };
+      }
+      return ok(out);
+    },
+
+    /* Neon: POST /rpc/sign_up_camp { camp } -> checks the dates and the
+       Nike invite in Postgres. One camp a summer; switch freely until the
+       one you're signed up for starts. */
+    signUpCamp: function (userId, campKey) {
+      var p = find(userId);
+      var camp = CP.camp[campKey];
+      if (!p) { return fail('No player with id ' + userId); }
+      if (!camp) { return fail('There\'s no camp called ' + campKey + '.'); }
+      var state = load();
+      var u = user(state, userId);
+      var st = CP.status(camp, CFG.date);
+      if (st === 'early') { return fail('Sign-ups open when your junior season ends, ' + T.fmt(CP.dates(camp).opens) + '.'); }
+      if (st !== 'open') { return fail('The ' + camp.name + ' has already started.'); }
+      if (u.camp && CP.camp[u.camp.key] && CP.status(CP.camp[u.camp.key], CFG.date) !== 'open') {
+        return fail('You\'re already at the ' + CP.camp[u.camp.key].name + '.');
+      }
+      var r = repFor(p, state);
+      if (!r || r.status === 'junior') { return fail('Sign-ups open when your junior season ends.'); }
+      var el = CP.eligible(camp, r.base.rep);
+      if (!el.ok) { return fail(el.why); }
+      if (u.camp && u.camp.key === campKey) { return ok({ camp: camp, dates: CP.dates(camp), same: true }); }
+      u.camp = { key: campKey, signed: T.iso(CFG.date), bumps: Object.assign({}, u.bumps) };
+      log(u, 'camp', 'Signed up: ' + camp.name, T.fmt(CP.dates(camp).start) + ' to ' + T.fmt(CP.dates(camp).end), 'good');
+      save(state);
+      return ok({ camp: camp, dates: CP.dates(camp) });
     },
 
     /* Neon: GET /player_rep?player_id=eq.<me> (RLS: only its own player reads it)

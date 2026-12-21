@@ -12,7 +12,8 @@
    Plays out whole careers with the real prices from js/economy.js: high-
    school junior in 1995-96, senior in 1996-97, college from 1997-98, the
    draft once the player is a D-I star (70) or after four college seasons,
-   then the NBA until 37. Every game pays by grade, NBA players sign
+   then the NBA until 37. Every game pays by grade (and the summer camp
+   after the junior year pays its XP), NBA players sign
    contracts that pay XP salary and take sponsor deals, Athletics age from
    30, and the XP gets spent between every block of games by one of five
    spending styles:
@@ -302,6 +303,14 @@ function career(seed, style, opts) {
     p.income.games += playGames(p, phase, games, style, opts);
     if (phase === 'nba' && p.rnd() < 0.5) { p.income.games += playGames(p, phase, 6 + Math.floor(p.rnd() * 11), style, { nfl: opts.nfl, playoff: true }); }
     if (phase === 'nba') { staticDeals(p); }
+    /* the summer camp after the junior year (js/camps.js): one of the five
+       at random, its XP score 3 or 5, the showcases paid by the week */
+    if (year === 1995) {
+      var camp = [[3, true], [3, true], [5, false], [3, false], [5, false]][Math.floor(p.rnd() * 5)];
+      var campXp = X.campXp(camp[0], camp[1] ? gauss(p.rnd) : null);
+      p.xp += campXp;
+      p.income.games += campXp;
+    }
     STYLES[style](p, false);
     seasonXp = (p.income.games - before.games) + (p.income.salary - before.salary) + (p.income.sponsor - before.sponsor);
     var o = ovr(p.ratings);

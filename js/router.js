@@ -15,6 +15,7 @@
      #teams/modes               every front office's mode this season
      #team/lal                  one team: mode, needs, weights, trade targets
      #ratings/ai                how the front-office AI works
+     #camps                     the summer camps after the junior year
      #stogsdill                 a player's card (any player's id)
 
    Each view is a <template id="view-NAME"> in index.html plus a script in

@@ -24,6 +24,7 @@
       '<li><a class="panel__link" href="#home" aria-current="true">' + ui.esc(ctx.season.label) + ' <span class="chip-live">LIVE</span></a></li>' +
       '<li><a class="panel__link" href="#timeline">Timeline · ' + ui.esc(s.dateLabel) + '</a></li>' +
       '<li><a class="panel__link" href="#teams/standings">Standings</a></li>' +
+      (EGE.config.year <= EGE.timeline.classOf - 1 ? '<li><a class="panel__link" href="#camps">Summer camps</a></li>' : '') +
       '<li><a class="panel__link" href="#players">Season stats</a></li>';
 
     var portal = document.getElementById('portal');
@@ -41,6 +42,29 @@
           '<p style="margin:0;font-size:14px">' + ui.esc(ui.repNote(r)) + '</p>' +
           '<div class="row" style="gap:12px;font-size:14px"><a href="#' + ctx.me + '">Career tab ▸</a><a href="#ratings/rep">How Rep works ▸</a></div>';
       }, function () { /* not yours: nothing to show */ });
+      /* the summer camp: from sign-ups until the early signing period */
+      data.getCamps(ctx.me).then(function (res) {
+        var m = res.mine;
+        var T = EGE.timeline;
+        if (signal.aborted || !m || res.phase === 'before' || res.phase === 'after' || EGE.config.date >= T.college(T.classOf - 1).earlySigning) { return; }
+        var cm = m.camp;
+        var body;
+        if (cm && cm.grade) {
+          body = '<p style="margin:0;font-size:15px"><b>' + ui.esc(cm.short) + ' camp: ' + ui.esc(cm.grade.label.toLowerCase()) + ' week.</b> ' +
+            (cm.sample ? 'The sample\'s pick: it paid nothing.' : 'Rep ' + (cm.delta >= 0 ? '+' : '') + cm.delta.toFixed(1) + ', ' + EGE.economy.fmtXp(cm.xp) + ', ' + cm.streaks.length + ' hot streaks') +
+            (cm.offers.length ? ', ' + cm.offers.length + ' offer' + (cm.offers.length === 1 ? '' : 's') : '') + '.</p>';
+        } else if (cm && cm.name) {
+          body = '<p style="margin:0;font-size:15px">You\'re signed up for the <b>' + ui.esc(cm.name) + '</b>, ' + ui.esc(T.fmt(cm.dates.start, false)) + ' to ' + ui.esc(T.fmt(cm.dates.end, false)) + '.</p>';
+        } else if (res.phase === 'junior') {
+          body = '<p style="margin:0;font-size:15px">After the junior season you pick one of five summer camps. Sign-ups open ' + ui.esc(T.fmt(res.opens, false)) + '.</p>';
+        } else {
+          body = '<p style="margin:0;font-size:15px">Pick your summer camp. Five camps, five different payouts; Nike takes 70 Rep.</p>';
+        }
+        document.getElementById('camp-panel').hidden = false;
+        document.getElementById('camp-icon').innerHTML = EGE.icon('camp', 12);
+        document.getElementById('camp-body').innerHTML = body +
+          '<div class="row" style="gap:12px;font-size:14px"><a href="#camps' + (cm && cm.grade ? '/mine' : '') + '">' + (cm ? 'Camps ▸' : 'Pick a camp ▸') + '</a><a href="#ratings/camps">How camps work ▸</a></div>';
+      }, function () { /* nothing to show */ });
       /* hot streaks: what's burning and what's ready (where they count) */
       data.getStreaks(ctx.me).then(function (st) {
         if (signal.aborted || (st.level !== 'hs' && !st.burning.length)) { return; }

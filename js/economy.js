@@ -62,6 +62,7 @@
     collegeXp: 75, collegeCash: 25,
     nbaXp: 20, nbaCash: 60,
     salaryXp: 500,       /* a full XP salary, every offseason */
+    campXp: 100,         /* a summer camp, per point of its XP score (1-5) */
     dealEvXp: 130,       /* what one XP sponsor deal pays in a season, on average */
     dealEvCash: 350,
     agingStart: 28       /* first offseason Athletics slip */
@@ -94,6 +95,18 @@
      offseason: 150, 300, 600 ... then a d12 for the risk (js/data.js). */
   var TRAINING_GAIN = 3;
   function trainingCost(timesThisOffseason) { return TUNE.trainingBase * Math.pow(2, timesThisOffseason); }
+
+  /* --- summer camps (js/camps.js) -------------------------------------------------
+     The camp's XP score (Sam's 1-5) x campXp: 3 is 300 XP, 5 is 500, a
+     third to a half of a high-school season's game pay (tools/economy-sim.js
+     keeps a smart spender's overall entering college on Sam's ladder with
+     it). The national showcases pay
+     by performance too (z: how far above or below his level the week was),
+     from x0.4 for a disaster to x1.6 for a dominant week. */
+  function campXp(score, z) {
+    var m = z == null ? 1 : Math.max(0.4, Math.min(1.6, 1 + 0.35 * z));
+    return round5(TUNE.campXp * score * m);
+  }
 
   /* --- boosters (the exception: bought with XP) ----------------------------------
      Stuck on an upcoming game from the player page, five a season. They
@@ -471,6 +484,7 @@
     costFor: costFor,
     TRAINING_GAIN: TRAINING_GAIN,
     trainingCost: trainingCost,
+    campXp: campXp,
     phases: PHASES,
     grades: GRADES,
     gameScore: gameScore,

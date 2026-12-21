@@ -246,6 +246,8 @@
       add(n.draft.date, 'nba-draft', 'nba', n.draft.year + ' NBA Draft');
       add(n.freeAgency, 'nba-fa', 'nba', 'Free agency opens');
     }
+    /* the summer camps after the junior year (js/camps.js) */
+    if (EGE.camps) { EGE.camps.calendar(y).forEach(function (e) { out.push(e); }); }
     return out.sort(function (a, b) { return a.date - b.date; });
   }
 
@@ -348,6 +350,7 @@
   var PREVIEWS = [
     { key: 'hs-junior', label: 'Junior year of high school', date: '1996-01-15' },
     { key: 'hs-summer', label: 'Summer 1996: after the junior year', date: '1996-06-15' },
+    { key: 'hs-camp', label: 'Summer 1996: after the camps', date: '1996-08-05' },
     { key: 'signing', label: 'Senior year: signing day', date: '1996-11-13' },
     { key: 'hs-senior', label: 'Senior year: February', date: '1997-02-24' },
     { key: 'college-fr', label: 'Freshman season in college', date: '1998-01-26' },
