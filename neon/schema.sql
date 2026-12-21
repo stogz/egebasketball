@@ -53,9 +53,13 @@ create table if not exists public.league_state (
   updated_at  timestamptz not null default now()
 );
 
-insert into public.league_state (key, admin_only) values ('sim-preview', true), ('settings', false)
+insert into public.league_state (key, admin_only) values
+  ('sim-preview', true), ('settings', false), ('week-preview', true), ('discord', true)
 on conflict (key) do nothing;
--- 'settings' holds what the admin sets for everyone: { preview: <timeline key> }
+-- 'settings': what the admin sets for everyone, { date: 'YYYY-MM-DD' }
+-- 'hs:<year>': the six's published high-school games { weeks, games }
+-- 'week-preview': the week the admin has played but not published (admins only)
+-- 'discord': the webhook and the last 40 posts (admins only: the webhook is a secret)
 
 -- --- who is asking -------------------------------------------------------
 create or replace function public.me() returns text
@@ -138,7 +142,7 @@ begin
    where key = p_key and version = p_version
    returning version into v_new;
   if v_new is null then
-    if p_version = 0 and p_key ~ '^sim:[0-9]{4}$' and not exists (select 1 from public.league_state where key = p_key) then
+    if p_version = 0 and p_key ~ '^(sim|hs):[0-9]{4}$' and not exists (select 1 from public.league_state where key = p_key) then
       insert into public.league_state (key, state, version) values (p_key, p_state, 1) returning version into v_new;
     else
       raise exception 'stale';

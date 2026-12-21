@@ -467,6 +467,24 @@ site's date for everyone (`league_state` 'settings'; the timeline switcher is
 locked for everyone else); and open the sim (`#sim`). Saves for other players go
 through `admin_save_player`, which checks `players.is_admin`.
 
+**Publishing weeks** (`#admin`, THIS_WEEK): the league's date sits on a Monday
+(`league_state` 'settings' `{ date }`; it started at Nov 20, 1995, the week the
+junior season opens). In high school each of the six plays one game a week. "Play
+the week" plays the six's games with the ratings they have right then (and any hot
+streak they've lit). Nobody else sees them while you look them over and re-roll any
+game (↻) or all of them. "Publish the week" keeps the results for good
+(`league_state` 'hs:<year>'), pays each player his game's XP and cash (noted in his
+history), posts the week to Discord and moves the date to the next Monday. "Jump to"
+moves the date anywhere, and weeks of games on the way are played and published
+without a post. College and NBA weeks for the six aren't built yet. The NBA league
+itself still plays two weeks at a time on `#sim`.
+
+**Discord** (`#admin`, DISCORD): paste a channel webhook (channel settings ›
+Integrations › Webhooks). It's kept in `league_state` 'discord', which only admins
+can read. Publishing a week on `#admin` or `#sim` sends the post straight from your
+browser, and the last 40 posts are kept with whether they went out, so one that
+didn't can be sent again.
+
 **Setting it up** (once): run `neon/schema.sql` in the Neon SQL editor on the
 `production` branch, and add the site's address (`https://stogz.github.io`) under
 Neon Auth > Settings > trusted domains.

@@ -162,6 +162,177 @@
     return saveAs(state, id).then(function () { return true; });
   }
 
+  /* --- the admin's weeks (data.admin.weekStatus ... setDate) --------------------- */
+  var WEEK_KEY = 'ege.week.v1';      /* sample mode: the week waiting on the admin, this browser */
+  function getLeague(key) {
+    if (live()) { return N.leagueState(key); }
+    try { return (JSON.parse(window.localStorage.getItem(WEEK_KEY)) || {})[key] || null; } catch (e) { return null; }
+  }
+  function setLeague(key, value) {
+    if (live()) { N.saveLeague(key, value); return; }
+    var all = {};
+    try { all = JSON.parse(window.localStorage.getItem(WEEK_KEY)) || {}; } catch (e) { all = {}; }
+    all[key] = value;
+    try { window.localStorage.setItem(WEEK_KEY, JSON.stringify(all)); } catch (e) { /* this visit only */ }
+  }
+  function whenLeagueSaved() { return live() ? N.whenSaved() : ok(true); }
+
+  /* the week the date sits in, and what's in it */
+  function weekStatus() {
+    var d = CFG.date;
+    var y = CFG.year;
+    var state = load();
+    var cs = careers(state);
+    var level = groupLevel(cs);
+    var w = level === 'hs' ? T.weekOf(y, 'hs', d) : null;
+    var start = w ? w.start : d;
+    var end = w ? w.end : T.addDays(d, 6);
+    var played = level === 'hs' ? hsPlayed(y) : 0;
+    var n = w && w.n <= HS_GAMES ? w.n : null;
+    var games = n && n === played + 1;
+    var pvRow = getLeague('week-preview');
+    var pv = pvRow && pvRow.preview && pvRow.preview.year === y && pvRow.preview.n === n ? pvRow.preview : null;
+    var next = T.addDays(end, 1);
+    var cal = T.calendar(y).concat(T.calendar(y + 1)).filter(function (e) { return e.date >= start && e.date <= end; });
+    return {
+      date: T.iso(d), dateLabel: T.fmt(d), season: CFG.season, year: y, level: level,
+      levelLabel: level === 'hs' ? 'High school' : level === 'college' ? 'College' : level === 'nba' ? 'NBA' : level,
+      week: { n: w ? w.n : null, start: T.iso(start), end: T.iso(end), label: T.fmt(start, false) + ' – ' + T.fmt(end) },
+      games: !!games, game: n, played: played, gamesInSeason: HS_GAMES,
+      gap: n && n > played + 1 ? n - played - 1 : 0,
+      notBuilt: level !== 'hs' && level !== 'pre',
+      events: cal.map(function (e) { return T.fmt(e.date, false) + ': ' + e.label; }),
+      next: T.iso(next), nextLabel: T.fmt(next),
+      preview: pv ? previewOut(pv) : null
+    };
+  }
+  function previewOut(pv) {
+    var lines = S.players.map(function (p) {
+      var g = pv.games[p.id];
+      if (!g) { return null; }
+      var school = SCH.highSchoolOf(p.id);
+      var opp = school.opponents[(g.n - 1) % school.opponents.length];
+      return { id: p.id, name: p.first + ' ' + p.last, school: school.short, opp: opp, home: g.home, won: g.won, us: g.us, them: g.them,
+        pts: g.box.pts, reb: g.box.oreb + g.box.dreb, ast: g.box.ast, stl: g.box.stl, blk: g.box.blk,
+        fg: g.box.fgm + '-' + g.box.fga, min: Math.round(g.box.sec / 60), ovr: g.ovr, grade: g.pay.grade, xp: g.pay.xp, cash: g.pay.cash, streaks: g.streaks };
+    }).filter(Boolean);
+    return { year: pv.year, n: pv.n, start: pv.start, end: pv.end, lines: lines, post: hsPost(pv, lines) };
+  }
+
+  function playWeek(opts) {
+    var ws = weekStatus();
+    if (!ws.games) { return fail(ws.gap ? 'Weeks before this one aren\'t published. Set the date back to week ' + (ws.played + 1) + ', or jump ahead (that plays them).' : 'No games for the six this week.'); }
+    var state = load();
+    var row = getLeague('week-preview');
+    var old = row && row.preview && row.preview.year === ws.year && row.preview.n === ws.game ? row.preview : null;
+    var pv = old && opts.id ? old : { year: ws.year, n: ws.game, start: ws.week.start, end: ws.week.end, games: {}, salt: {} };
+    S.players.forEach(function (p) {
+      if (opts.id && p.id !== opts.id && old) { return; }
+      var salt = (pv.salt[p.id] || 0) + (opts.reroll || opts.id ? 1 : 0);
+      pv.salt[p.id] = salt;
+      pv.games[p.id] = playHsGame(p, ws.year, ws.game, state, salt);
+    });
+    setLeague('week-preview', { preview: pv });
+    return whenLeagueSaved().then(weekStatus);
+  }
+
+  /* keep the week's games for good and pay for them */
+  function commitWeek(pv, state) {
+    var key = 'hs:' + pv.year;
+    var row = getLeague(key) || { weeks: 0, games: {} };
+    row.games = row.games || {};
+    S.players.forEach(function (p) {
+      var g = pv.games[p.id];
+      if (!g) { return; }
+      row.games[p.id] = (row.games[p.id] || []).slice(0, pv.n - 1);
+      row.games[p.id][pv.n - 1] = g;
+      var u = user(state, p.id);
+      u.xp += g.pay.xp;
+      u.cash += g.pay.cash;
+      var school = SCH.highSchoolOf(p.id);
+      log(u, 'game', 'Week ' + pv.n + ': ' + (g.won ? 'W' : 'L') + ' ' + g.us + '–' + g.them + ' ' + (g.home ? 'vs ' : '@ ') + school.opponents[(pv.n - 1) % school.opponents.length] +
+        ' · ' + g.box.pts + ' pts' + (g.pay.grade ? ' · ' + g.pay.grade : ''), '+' + X.fmtXp(g.pay.xp) + (g.pay.cash ? ' · +' + X.fmtCash(g.pay.cash) : ''));
+    });
+    row.weeks = pv.n;
+    setLeague(key, row);
+    if (live()) {
+      S.players.forEach(function (p) { if (pv.games[p.id]) { if (p.id === N.me) { save(state); } else { N.adminSavePlayer(p.id, state.users[p.id]); } } });
+    } else {
+      save(state);
+    }
+  }
+  function moveDate(t) {
+    if (live()) {
+      var st = N.leagueState('settings') || {};
+      st.date = T.iso(t);
+      delete st.preview;
+      N.saveLeague('settings', st);
+    } else {
+      setLeague('date', T.iso(t));
+    }
+  }
+  function publishWeek() {
+    var ws = weekStatus();
+    var post = null;
+    if (ws.games) {
+      var row = getLeague('week-preview');
+      var pv = row && row.preview;
+      if (!pv || pv.year !== ws.year || pv.n !== ws.game) { return fail('Play the week first, then look it over.'); }
+      var out = previewOut(pv);
+      commitWeek(pv, load());
+      setLeague('week-preview', { preview: null });
+      post = out.post;
+    } else if (ws.gap) {
+      return fail('Weeks before this one aren\'t published yet.');
+    }
+    moveDate(T.parse(ws.next));
+    return whenLeagueSaved().then(function () {
+      if (!post || !EGE.discord) { return { post: null, sent: null, next: ws.next }; }
+      return EGE.discord.post('High school week ' + ws.game + ', ' + ws.week.label, post).then(function (r) {
+        return { post: post, sent: r, next: ws.next };
+      });
+    });
+  }
+  /* to any date: weeks of games on the way are played and published (no post) */
+  function jumpTo(t) {
+    if (!t || isNaN(t.getTime())) { return fail('That isn\'t a date.'); }
+    var state = load();
+    var played = 0;
+    [T.classOf - 2, T.classOf - 1].forEach(function (y) {
+      var have = hsPlayed(y);
+      T.weeks(y, 'hs').forEach(function (w) {
+        if (w.n > HS_GAMES || w.n <= have || w.end >= t) { return; }
+        var pv = { year: y, n: w.n, start: T.iso(w.start), end: T.iso(w.end), games: {}, salt: {} };
+        S.players.forEach(function (p) { pv.games[p.id] = playHsGame(p, y, w.n, state, 0); });
+        commitWeek(pv, state);
+        played += 1;
+      });
+    });
+    setLeague('week-preview', { preview: null });
+    moveDate(t);
+    return whenLeagueSaved().then(function () { return { played: played }; });
+  }
+
+  /* the Discord post for a high-school week (messages under 2,000 characters) */
+  function hsPost(pv, lines) {
+    var site = 'https://stogz.github.io/egebasketball/';
+    var head = '🏀 **EGE in the NBA · High school, week ' + pv.n + '** (' + T.fmt(T.parse(pv.start), false) + ' – ' + T.fmt(T.parse(pv.end)) + ')';
+    var body = lines.map(function (l) {
+      return '• **' + l.name + '** (' + l.school + ') ' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + ' ' + (l.home ? 'vs ' : '@ ') + l.opp + ': ' +
+        (l.min > 0 ? l.pts + ' pts, ' + l.reb + ' reb, ' + l.ast + ' ast in ' + l.min + ' min' : 'didn\'t get off the bench') +
+        (l.grade ? ' · ' + l.grade : '') + (l.streaks ? ' · 🔥 ' + l.streaks.map(function (x) { return x.tier; }).join(', ') : '');
+    });
+    var best = lines.slice().sort(function (a, b) { return (b.pts + b.reb + b.ast) - (a.pts + a.reb + a.ast); })[0];
+    var tail = best && best.pts + best.reb + best.ast > 0 ? ['', '⭐ Player of the week: **' + best.name + '**, ' + best.pts + ' pts, ' + best.reb + ' reb, ' + best.ast + ' ast.'] : [];
+    var msgs = [];
+    var cur = head;
+    body.concat(tail).concat(['', site]).forEach(function (line) {
+      if ((cur + '\n' + line).length > 1900) { msgs.push(cur); cur = line; } else { cur += '\n' + line; }
+    });
+    msgs.push(cur);
+    return msgs;
+  }
+
   function freshSave() {
     return {
       xp: BLANK.xp, cash: BLANK.cash,
@@ -344,6 +515,7 @@
      again (same opponent, same seed) with the boosted ratings; the rest
      stay as they were. Replays are kept with the season. */
   function hsSeasonFor(p, year, state) {
+    if (live()) { return liveHsSeason(p, year, state); }
     var base = hsSeason(p, year);
     var lit = litFor(state, p.id).filter(function (l) { return l.year === year && l.level === 'hs'; });
     if (!lit.length) { return base; }
@@ -372,8 +544,61 @@
     if (fresh) { hsSave(); }
     return Object.assign({}, base, { games: games });
   }
+  /* --- live high school: the admin publishes it a week at a time -------------------
+     Each week's game for each of the six is played when the admin opens the
+     week (#admin), with his ratings right then (and any hot streak he has
+     lit), so what you buy shows up in the next game. Publishing keeps the
+     results for good in league_state 'hs:<year>' ({ weeks, games: { id:
+     [game, ...] } }), pays each of them his game, and moves the date on. */
+  function hsRow(year) { return (N && N.leagueState('hs:' + year)) || { weeks: 0, games: {} }; }
+  function hsTeamFor(p, year, state) {
+    var r = ratingsFor(p, state, year);
+    var me = { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean };
+    var us = EGE.hs.team(SAMPLE_PROGRAM, 'six:' + p.id + ':' + year, { with: [me], name: SCH.highSchoolOf(p.id).short });
+    return { me: me, us: us };
+  }
+  /* one game, played now. salt > 0 is a re-roll (another seed, same opponent) */
+  function playHsGame(p, year, n, state, salt) {
+    var t = hsTeamFor(p, year, state);
+    var lit = litFor(state, p.id).filter(function (l) { return l.year === year && l.level === 'hs'; });
+    var on = ST.burningAt(lit, year, 'hs', n);
+    var us = on.length ? EGE.hs.withStreak(t.us, p.id, ST.boosts(on)) : t.us;
+    var seedKey = 'six:' + p.id + ':' + year + (salt ? ':r' + salt : '');
+    var res = EGE.hs.playGame(us, seedKey, n - 1, oppMeanFor(p, year, n, t.us), { year: year });
+    var line = res.lines.filter(function (x) { return x.id === p.id; })[0];
+    var box = slimBox(line);
+    var pay = X.gamePay({ phase: 'hs', ovr: t.me.ovr, minutes: box.sec / 60, box: box });
+    return { n: n, home: res.home, us: res.us, them: res.them, won: res.won, opp: Math.round(res.opp * 10) / 10, box: box,
+      ovr: t.me.ovr, streaks: on.length ? on.map(function (l) { return { skill: l.skill, tier: l.tier }; }) : null,
+      pay: { xp: pay.xp, cash: pay.cash, grade: pay.grade ? pay.grade.label : '' } };
+  }
+  /* the opponent stays the one the season drew, whatever the re-roll */
+  function oppMeanFor(p, year, n, us) {
+    var prog = EGE.hs.program[us.level] || EGE.hs.program.average;
+    var rnd = EGE.rng('hs-season:six:' + p.id + ':' + year);
+    var g = function () { return Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd()); };
+    var m = null;
+    for (var i = 0; i < n; i += 1) { m = prog.opp + g() * prog.spread; }
+    return m;
+  }
+  function liveHsSeason(p, year, state) {
+    var row = hsRow(year);
+    var mine = (row.games || {})[p.id] || [];
+    var t = hsTeamFor(p, year, state);
+    var games = [];
+    for (var n = 1; n <= HS_GAMES; n += 1) {
+      games.push(mine[n - 1] || { n: n, home: (n - 1) % 2 === 0, us: null, them: null, won: null, opp: null, box: null, upcoming: true });
+    }
+    return {
+      year: year, ovr: t.me.ovr, program: SAMPLE_PROGRAM, strength: Math.round(t.us.strength * 10) / 10,
+      mates: Math.round(EGE.hs.strength(t.us.roster.filter(function (x) { return x.id !== p.id; })) * 10) / 10,
+      games: games
+    };
+  }
+
   /* games of a high-school season played by the site's date (one a week, as the game log shows them) */
   function hsPlayed(year) {
+    if (live()) { return Math.min(HS_GAMES, hsRow(year).weeks || 0); }
     if (year < CFG.year) { return HS_GAMES; }
     if (year > CFG.year) { return 0; }
     return Math.max(0, Math.min(HS_GAMES, weekFor('hs') - 1));
@@ -1531,6 +1756,7 @@
         return N.whenSaved();
       }
       T.setPreview(key);
+      setLeague('date', null);
       return ok(true);
     },
 
@@ -1568,6 +1794,35 @@
         return fresh().then(function () { return adminReset(id); });
       },
 
+      /* --- publishing weeks ---------------------------------------------------
+         The league's date sits on a Monday; "the week" runs to Sunday. In
+         high school each of the six plays one game a week. */
+      weekStatus: function () {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        return ok(weekStatus());
+      },
+      /* play the week's games (again, with reroll; one player with id) */
+      playWeek: function (opts) {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        return fresh().then(function () { return playWeek(opts || {}); });
+      },
+      discardWeek: function () {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        setLeague('week-preview', { preview: null });
+        return whenLeagueSaved().then(weekStatus);
+      },
+      /* publish: keep the games, pay the six, post to Discord, next week */
+      publishWeek: function () {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        return fresh().then(publishWeek);
+      },
+      /* any date (Monday or not). Weeks of games it skips are played and
+         published on the way, without a Discord post */
+      setDate: function (isoDate) {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        return fresh().then(function () { return jumpTo(T.parse(isoDate)); });
+      },
+
       /* forgotten password: free his login (live only) */
       release: function (id) {
         if (!isAdmin()) { return fail('Admins only.'); }
@@ -1583,4 +1838,10 @@
   };
 
   EGE.data = data;
+
+  /* sample mode: the date the admin portal moved to, in this browser */
+  if (!(N && N.wanted)) {
+    var sampleDate = getLeague('date');
+    if (sampleDate) { T.forceDate(sampleDate); }
+  }
 }());

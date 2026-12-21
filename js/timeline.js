@@ -362,6 +362,15 @@
   /* live: the admin sets the date for everyone (league_state 'settings',
      js/neon.js); that wins over this browser's own pick */
   var forced = null;
+  var forcedDate = null;
+  /* live: any day the admin picks (publishing a week moves it on) */
+  function forceDate(iso) {
+    var t = parse(iso);
+    if (!t || isNaN(t.getTime())) { return false; }
+    forcedDate = t;
+    applyNow();
+    return true;
+  }
   function force(key) {
     if (!PREVIEWS.some(function (p) { return p.key === key; })) { return false; }
     forced = key;
@@ -380,6 +389,10 @@
 
   /* the level a date is "in" for the six as a group, for the header */
   function now() {
+    if (forcedDate) {
+      var fy = seasonOf(forcedDate);
+      return { key: 'date:' + iso(forcedDate), label: 'The league\'s date', date: forcedDate, year: fy, season: seasonLabel(fy), live: true };
+    }
     var key = previewKey();
     var p = PREVIEWS.filter(function (x) { return x.key === key; })[0];
     var t = parse(p.date);
@@ -439,7 +452,8 @@
     previewKey: previewKey,
     setPreview: setPreview,
     force: force,
-    forced: function () { return forced; }
+    forceDate: forceDate,
+    forced: function () { return forcedDate ? iso(forcedDate) : forced; }
   };
 
   applyNow();
@@ -447,8 +461,8 @@
   if (EGE.neon) {
     EGE.neon.onBoot = EGE.neon.onBoot || [];
     EGE.neon.onBoot.unshift(function () {
-      var st = EGE.neon.leagueState('settings');
-      force((st && st.preview) || DEFAULT_PREVIEW);
+      var st = EGE.neon.leagueState('settings') || {};
+      if (st.date) { forceDate(st.date); } else { force(st.preview || DEFAULT_PREVIEW); }
     });
   }
 }());

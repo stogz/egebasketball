@@ -141,7 +141,7 @@
       busy(true, text);
       /* let the "Playing…" paint before the sim takes the main thread */
       setTimeout(function () {
-        promise().then(function (s) { busy(false); draw(s); msg(after || ''); }).catch(function (e) { busy(false); if (status) { draw(status); } msg(e.message); });
+        promise().then(function (s) { busy(false); draw(s); msg(s.discordNote || after || ''); }).catch(function (e) { busy(false); if (status) { draw(status); } msg(e.message); });
       }, 30);
     }
 
@@ -154,7 +154,17 @@
       if (a === 'reroll') { act(function () { return data.simReroll(); }, 'Playing them all again…'); }
       if (a === 'discard') { act(function () { return data.simDiscard(); }); }
       if (a === 'publish') {
-        act(function () { return data.simPublish(); }, 'Publishing…', 'Published. The Discord post is below.');
+        var label = status && status.preview ? 'NBA ' + status.label + ', ' + T.fmt(T.parse(status.preview.start), false) + ' – ' + T.fmt(T.parse(status.preview.end)) : 'NBA';
+        act(function () {
+          return data.simPublish().then(function (s) {
+            /* and to Discord, through the webhook saved in #admin */
+            if (!s.posted || !EGE.discord) { return s; }
+            return EGE.discord.post(label, s.posted).then(function (r) {
+              s.discordNote = r.sent ? 'Published and posted to Discord.' : 'Published. Not posted to Discord: ' + r.error + ' Send it again from Admin.';
+              return s;
+            }, function () { return s; });
+          });
+        }, 'Publishing…', '');
       }
       if (a === 'reset') {
         if (!resetArmed) { resetArmed = true; b.textContent = 'Click again: drops everything published'; return; }
