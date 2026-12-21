@@ -28,10 +28,21 @@
     if (live()) { return N.leagueState('discord') || {}; }
     try { return JSON.parse(window.localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
   }
-  function write(row) {
-    if (live()) { N.saveLeague('discord', row); return N.whenSaved(); }
+  /* change the row: fn(row) edits it. Live, as one save on the newest copy
+     (js/neon.js transact: fn runs again if it changed meanwhile) */
+  function update(fn) {
+    if (live()) {
+      return N.transact(function () {
+        var row = read();
+        var out = fn(row);
+        N.saveLeague('discord', row);
+        return out;
+      });
+    }
+    var row = read();
+    var out = fn(row);
     try { window.localStorage.setItem(KEY, JSON.stringify(row)); } catch (e) { /* this visit only */ }
-    return Promise.resolve(true);
+    return Promise.resolve(out);
   }
   function isAdmin() { return !!(EGE.auth && EGE.auth.isAdmin()); }
 
@@ -65,17 +76,16 @@
       if (!isAdmin()) { return Promise.reject(new Error('Admins only.')); }
       url = String(url || '').trim();
       if (url && !HOOK.test(url)) { return Promise.reject(new Error('That isn\'t a Discord webhook URL (https://discord.com/api/webhooks/...).')); }
-      var row = read();
-      row.webhook = url || null;
-      return write(row);
+      return update(function (row) { row.webhook = url || null; return true; });
     },
     /* keep the post, then send it. Resolves { sent, error } (never rejects on Discord's side) */
     post: function (label, messages) {
       if (!isAdmin()) { return Promise.reject(new Error('Admins only.')); }
-      var row = read();
       var entry = { id: Date.now().toString(36), label: label, messages: messages, at: new Date().toISOString(), sent: null, error: null };
-      row.posts = [entry].concat(row.posts || []).slice(0, KEEP);
-      return write(row).then(function () { return EGE.discord.send(entry.id); });
+      return update(function (row) {
+        row.posts = [entry].concat((row.posts || []).filter(function (p) { return p.id !== entry.id; })).slice(0, KEEP);
+        return true;
+      }).then(function () { return EGE.discord.send(entry.id); });
     },
     /* send a kept post (again) */
     send: function (id) {
@@ -83,18 +93,18 @@
       var row = read();
       var entry = (row.posts || []).filter(function (p) { return p.id === id; })[0];
       if (!entry) { return Promise.reject(new Error('No such post.')); }
-      if (!row.webhook) {
-        entry.error = 'No webhook saved yet.';
-        return write(row).then(function () { return { sent: false, error: entry.error }; });
+      /* how it went, kept with the post (a "Post again" button needs it) */
+      function mark(sent, error) {
+        return update(function (fresh) {
+          fresh.posts = (fresh.posts || []).map(function (p) { return p.id === id ? Object.assign({}, p, { sent: sent, error: error }) : p; });
+          return true;
+        }).then(function () { return { sent: !!sent, error: error }; }, function () { return { sent: !!sent, error: error }; });
       }
+      if (!row.webhook) { return mark(null, 'No webhook saved yet.'); }
       return sendAll(row.webhook, entry.messages).then(function () {
-        entry.sent = new Date().toISOString(); entry.error = null;
+        return mark(new Date().toISOString(), null);
       }, function (err) {
-        entry.error = err.message === 'Failed to fetch' ? 'Couldn\'t reach Discord.' : err.message;
-      }).then(function () {
-        var fresh = read();
-        fresh.posts = (fresh.posts || []).map(function (p) { return p.id === id ? entry : p; });
-        return write(fresh).then(function () { return { sent: !!entry.sent, error: entry.error }; });
+        return mark(null, err.message === 'Failed to fetch' ? 'Couldn\'t reach Discord.' : err.message);
       });
     },
     /* a test message, to check the webhook */

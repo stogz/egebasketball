@@ -110,14 +110,23 @@
   var BLANK = { xp: 5000, cash: S.startCash };
   function blank() { return live(); }
   function isAdmin() { return !!(EGE.auth && EGE.auth.isAdmin()); }
-  /* save someone's player: yours as usual, anyone else's only by the admin */
-  function saveAs(state, id) {
-    if (!live()) { save(state); return ok(true); }
+
+  /* a change, saved all or nothing. Live (js/neon.js transact): on the
+     newest copy, every row it touches in one request, done again on the
+     newest copy if someone else saved one of them meanwhile; it resolves
+     once the server has it. fn makes its changes and returns ok(..) or
+     fail(..). Sample mode: run as it is. MINE: a player's own purchase
+     (skips the first sync if the last one is a few seconds old). */
+  function change(fn, opts) { return live() ? N.transact(fn, opts) : Promise.resolve().then(fn); }
+  var MINE = { fresh: 4000 };
+  /* save one of the six's players: yours, or (the admin, inside change())
+     anyone's */
+  function saveUser(state, id) {
+    if (!live()) { save(state); return; }
     if (id === N.me) { save(state); } else { N.adminSavePlayer(id, state.users[id]); }
-    return N.whenSaved();
   }
+  function saveAs(state, id) { saveUser(state, id); return ok(true); }
   /* the admin portal's changes (data.admin) */
-  function fresh() { return live() ? N.sync(true) : ok(true); }
   function adminUpdate(id, changes) {
     var p = find(id);
     if (!p) { return fail('No player with id ' + id); }
@@ -175,7 +184,6 @@
     all[key] = value;
     try { window.localStorage.setItem(WEEK_KEY, JSON.stringify(all)); } catch (e) { /* this visit only */ }
   }
-  function whenLeagueSaved() { return live() ? N.whenSaved() : ok(true); }
 
   /* the week the date sits in, and what's in it */
   function weekStatus() {
@@ -240,7 +248,7 @@
       pv.games[p.id] = playHsGame(p, ws.year, ws.game, state, salt);
     });
     setLeague('week-preview', { preview: pv });
-    return whenLeagueSaved().then(weekStatus);
+    return ok(weekStatus());
   }
 
   /* keep the week's games for good and pay for them */
@@ -262,11 +270,7 @@
     });
     row.weeks = pv.n;
     setLeague(key, row);
-    if (live()) {
-      S.players.forEach(function (p) { if (pv.games[p.id]) { if (p.id === N.me) { save(state); } else { N.adminSavePlayer(p.id, state.users[p.id]); } } });
-    } else {
-      save(state);
-    }
+    S.players.forEach(function (p) { if (pv.games[p.id]) { saveUser(state, p.id); } });
   }
   function moveDate(t) {
     if (live()) {
@@ -293,12 +297,7 @@
       return fail('Weeks before this one aren\'t published yet.');
     }
     moveDate(T.parse(ws.next));
-    return whenLeagueSaved().then(function () {
-      if (!post || !EGE.discord) { return { post: null, sent: null, next: ws.next }; }
-      return EGE.discord.post('High school week ' + ws.game + ', ' + ws.week.label, post).then(function (r) {
-        return { post: post, sent: r, next: ws.next };
-      });
-    });
+    return ok({ post: post, label: post ? 'High school week ' + ws.game + ', ' + ws.week.label : null, next: ws.next });
   }
   /* the last published high-school week, back off the site */
   /* --- the admin's week picker ----------------------------------------------------
@@ -379,14 +378,13 @@
       u.xp = Math.max(0, u.xp - ((g.pay && g.pay.xp) || 0));
       u.cash = Math.max(0, u.cash - ((g.pay && g.pay.cash) || 0));
       log(u, 'admin', 'Week ' + last.n + ' taken back by the admin', '-' + X.fmtXp((g.pay && g.pay.xp) || 0) + ((g.pay && g.pay.cash) ? ' · -' + X.fmtCash(g.pay.cash) : ''), 'bad');
-      if (live()) { if (p.id === N.me) { save(state); } else { N.adminSavePlayer(p.id, state.users[p.id]); } }
+      saveUser(state, p.id);
     });
-    if (!live()) { save(state); }
     last.row.weeks = last.n - 1;
     setLeague('hs:' + last.year, last.row);
     setLeague('week-preview', { preview: pv });
     moveDate(w.start);
-    return whenLeagueSaved().then(function () { return { year: last.year, n: last.n, date: T.iso(w.start) }; });
+    return ok({ year: last.year, n: last.n, date: T.iso(w.start) });
   }
 
   /* to any date: weeks of games on the way are played and published (no post) */
@@ -406,7 +404,7 @@
     });
     setLeague('week-preview', { preview: null });
     moveDate(t);
-    return whenLeagueSaved().then(function () { return { played: played }; });
+    return ok({ played: played });
   }
 
   /* the Discord post for a high-school week (messages under 2,000 characters) */
@@ -446,7 +444,7 @@
   function load() {
     if (live()) {
       var users = {};
-      Object.keys(N.saves).forEach(function (id) { users[id] = N.saveState(id); });
+      N.saveIds().forEach(function (id) { users[id] = N.saveState(id); });
       var guest = null;
       try { guest = JSON.parse(window.localStorage.getItem(GUEST_KEY)); } catch (e) { guest = null; }
       return { users: users, guestRead: (guest && guest.read) || [] };
@@ -458,8 +456,8 @@
       var me = N.me;
       if (me && state.users[me]) {
         var now = JSON.stringify(state.users[me]);
-        var before = N.saves[me] ? JSON.stringify(N.saves[me].state) : null;
-        if (now !== before) { N.savePlayer(me, state.users[me]); }
+        var had = N.saveState(me);
+        if (now !== (had ? JSON.stringify(had) : null)) { N.savePlayer(me, state.users[me]); }
       }
       try { window.localStorage.setItem(GUEST_KEY, JSON.stringify({ read: state.guestRead || [] })); } catch (e) { /* this visit only */ }
       return;
@@ -1380,23 +1378,25 @@
 
     /* Neon: POST /rpc/buy_rating { attribute, steps } -> checks XP server-side */
     buyRating: function (userId, key, steps) {
-      var state = load();
-      var u = user(state, userId);
-      var p = find(userId);
-      var attr = A.list.filter(function (a) { return a.key === key; })[0];
-      if (!attr) { return fail('Unknown rating'); }
-      if (attr.trainingOnly) { return fail(attr.label + ' only goes up through training.'); }
-      var before = ratingsFor(p, state);
-      var cost = X.costFor(before[key], steps);
-      if (!isFinite(cost)) { return fail(attr.label + ' is maxed out.'); }
-      if (cost > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(cost) + '.'); }
-      var ovrBefore = A.overall(before);
-      u.xp -= cost;
-      u.bumps[key] = (u.bumps[key] || 0) + steps;
-      log(u, 'points', attr.label + ' +' + steps, X.fmtXp(cost));
-      save(state);
-      var after = ratingsFor(p, state);
-      return ok({ cost: cost, rating: after[key], ovrBefore: ovrBefore, ovr: A.overall(after), xp: u.xp });
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var p = find(userId);
+        var attr = A.list.filter(function (a) { return a.key === key; })[0];
+        if (!attr) { return fail('Unknown rating'); }
+        if (attr.trainingOnly) { return fail(attr.label + ' only goes up through training.'); }
+        var before = ratingsFor(p, state);
+        var cost = X.costFor(before[key], steps);
+        if (!isFinite(cost)) { return fail(attr.label + ' is maxed out.'); }
+        if (cost > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(cost) + '.'); }
+        var ovrBefore = A.overall(before);
+        u.xp -= cost;
+        u.bumps[key] = (u.bumps[key] || 0) + steps;
+        log(u, 'points', attr.label + ' +' + steps, X.fmtXp(cost));
+        save(state);
+        var after = ratingsFor(p, state);
+        return ok({ cost: cost, rating: after[key], ovrBefore: ovrBefore, ovr: A.overall(after), xp: u.xp });
+      }, MINE);
     },
 
     /* Neon: GET /hot_streaks?player_id=eq.<me>
@@ -1439,40 +1439,44 @@
        in Postgres: high school only for now, a next game to start on, two
        burning at most, never two of the same skill */
     lightStreak: function (userId, streakId) {
-      var p = find(userId);
-      if (!p) { return fail('No player with id ' + userId); }
-      var state = load();
-      var u = user(state, userId);
-      var s = u.streaks.filter(function (x) { return x.id === streakId; })[0];
-      if (!s) { return fail('You don\'t have that streak.'); }
-      if (careers(state)[userId].level !== 'hs') { return fail('Streaks count in high-school games for now.'); }
-      var next = nextHsGame(p, state);
-      if (!next) { return fail('High school is over. Save it for college.'); }
-      var burning = u.lit.map(function (l) { return litStatus(l, next); }).filter(function (l) { return l.status === 'burning'; });
-      if (burning.length >= ST.MAX_LIT) { return fail('Two streaks are already burning. Light another when one cools off.'); }
-      if (burning.some(function (l) { return l.skill === s.skill; })) { return fail('Your ' + ST.skill[s.skill].label.toLowerCase() + ' streak is still burning.'); }
-      var t = ST.tiers[s.tier];
-      var l = { id: s.id, skill: s.skill, tier: s.tier, source: s.source, year: next.year, level: 'hs', from: next.n, games: t.games, lit: T.iso(CFG.date) };
-      u.streaks = u.streaks.filter(function (x) { return x.id !== streakId; });
-      u.lit.push(l);
-      log(u, 'streak', ST.label(s), '+' + t.plus + ' for ' + t.games + ' games, from game ' + next.n, 'good');
-      save(state);
-      return ok(litStatus(l, next));
+      return change(function () {
+        var p = find(userId);
+        if (!p) { return fail('No player with id ' + userId); }
+        var state = load();
+        var u = user(state, userId);
+        var s = u.streaks.filter(function (x) { return x.id === streakId; })[0];
+        if (!s) { return fail('You don\'t have that streak.'); }
+        if (careers(state)[userId].level !== 'hs') { return fail('Streaks count in high-school games for now.'); }
+        var next = nextHsGame(p, state);
+        if (!next) { return fail('High school is over. Save it for college.'); }
+        var burning = u.lit.map(function (l) { return litStatus(l, next); }).filter(function (l) { return l.status === 'burning'; });
+        if (burning.length >= ST.MAX_LIT) { return fail('Two streaks are already burning. Light another when one cools off.'); }
+        if (burning.some(function (l) { return l.skill === s.skill; })) { return fail('Your ' + ST.skill[s.skill].label.toLowerCase() + ' streak is still burning.'); }
+        var t = ST.tiers[s.tier];
+        var l = { id: s.id, skill: s.skill, tier: s.tier, source: s.source, year: next.year, level: 'hs', from: next.n, games: t.games, lit: T.iso(CFG.date) };
+        u.streaks = u.streaks.filter(function (x) { return x.id !== streakId; });
+        u.lit.push(l);
+        log(u, 'streak', ST.label(s), '+' + t.plus + ' for ' + t.games + ' games, from game ' + next.n, 'good');
+        save(state);
+        return ok(litStatus(l, next));
+      }, MINE);
     },
 
     /* Neon: POST /rpc/buy_booster { kind } -> boosters are the one thing
        outside attributes that XP buys (Sam, 2026-12-15) */
     buyBooster: function (userId, kind) {
-      var state = load();
-      var u = user(state, userId);
-      var b = BOOSTERS[kind];
-      if (!b) { return fail('Unknown booster'); }
-      if (b.price > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(b.price) + '.'); }
-      u.xp -= b.price;
-      u.boosters[kind] = (u.boosters[kind] || 0) + 1;
-      log(u, 'booster', b.name + ' (' + b.mult + ')', X.fmtXp(b.price));
-      save(state);
-      return ok({ xp: u.xp, count: u.boosters[kind] });
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var b = BOOSTERS[kind];
+        if (!b) { return fail('Unknown booster'); }
+        if (b.price > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(b.price) + '.'); }
+        u.xp -= b.price;
+        u.boosters[kind] = (u.boosters[kind] || 0) + 1;
+        log(u, 'booster', b.name + ' (' + b.mult + ')', X.fmtXp(b.price));
+        save(state);
+        return ok({ xp: u.xp, count: u.boosters[kind] });
+      }, MINE);
     },
 
     /* Neon: POST /rpc/train { attribute } -> the roll must happen in Postgres
@@ -1480,58 +1484,64 @@
        d12: 1 = overtrained (-3 back off the same rating), 2-3 = sore (-1 to a
        random rating), 4-12 = clean. */
     train: function (userId, key) {
-      var state = load();
-      var u = user(state, userId);
-      var p = find(userId);
-      var attr = A.list.filter(function (a) { return a.key === key; })[0];
-      if (!attr || !attr.trainingOnly) { return fail('Training works on Athletics ratings only.'); }
-      var price = X.trainingCost(u.training);
-      if (price > u.xp) { return fail('Not enough XP. Training costs ' + X.fmtXp(price) + '.'); }
-      var ovrBefore = A.overall(ratingsFor(p, state));
-      u.xp -= price;
-      u.training += 1;
-      u.bumps[key] = (u.bumps[key] || 0) + X.TRAINING_GAIN;
-      var roll = 1 + Math.floor(Math.random() * 12);
-      var downside = '';
-      if (roll === 1) {
-        u.bumps[key] -= 3;
-        downside = 'Overtrained: ' + attr.label + ' −3';
-      } else if (roll <= 3) {
-        var pick = A.list[Math.floor(Math.random() * A.list.length)];
-        u.bumps[pick.key] = (u.bumps[pick.key] || 0) - 1;
-        downside = 'Sore: ' + pick.label + ' −1';
-      }
-      log(u, 'training', attr.label + ' +' + X.TRAINING_GAIN + ' · rolled ' + roll, downside || 'Clean roll', downside ? 'bad' : 'good');
-      save(state);
-      return ok({ roll: roll, downside: downside, price: price, xp: u.xp,
-        ovrBefore: ovrBefore, ovr: A.overall(ratingsFor(p, state)), nextPrice: X.trainingCost(u.training) });
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var p = find(userId);
+        var attr = A.list.filter(function (a) { return a.key === key; })[0];
+        if (!attr || !attr.trainingOnly) { return fail('Training works on Athletics ratings only.'); }
+        var price = X.trainingCost(u.training);
+        if (price > u.xp) { return fail('Not enough XP. Training costs ' + X.fmtXp(price) + '.'); }
+        var ovrBefore = A.overall(ratingsFor(p, state));
+        u.xp -= price;
+        u.training += 1;
+        u.bumps[key] = (u.bumps[key] || 0) + X.TRAINING_GAIN;
+        var roll = 1 + Math.floor(Math.random() * 12);
+        var downside = '';
+        if (roll === 1) {
+          u.bumps[key] -= 3;
+          downside = 'Overtrained: ' + attr.label + ' −3';
+        } else if (roll <= 3) {
+          var pick = A.list[Math.floor(Math.random() * A.list.length)];
+          u.bumps[pick.key] = (u.bumps[pick.key] || 0) - 1;
+          downside = 'Sore: ' + pick.label + ' −1';
+        }
+        log(u, 'training', attr.label + ' +' + X.TRAINING_GAIN + ' · rolled ' + roll, downside || 'Clean roll', downside ? 'bad' : 'good');
+        save(state);
+        return ok({ roll: roll, downside: downside, price: price, xp: u.xp,
+          ovrBefore: ovrBefore, ovr: A.overall(ratingsFor(p, state)), nextPrice: X.trainingCost(u.training) });
+      }, MINE);
     },
 
     /* Neon: POST /rpc/place_booster { week, kind } -> only on unplayed games */
     placeBooster: function (userId, week, kind) {
-      var state = load();
-      var u = user(state, userId);
-      if (week < weekFor(careers(state)[userId].level)) { return fail('That game is already played.'); }
-      if (u.placed[week]) { return fail('That game already has a booster.'); }
-      if (Object.keys(u.placed).length >= CFG.boosterLimit) { return fail('You can place ' + CFG.boosterLimit + ' boosters a season.'); }
-      if (!u.boosters[kind]) { return fail('You have no ' + BOOSTERS[kind].name + 's.'); }
-      u.boosters[kind] -= 1;
-      u.placed[week] = kind;
-      save(state);
-      return ok(true);
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        if (week < weekFor(careers(state)[userId].level)) { return fail('That game is already played.'); }
+        if (u.placed[week]) { return fail('That game already has a booster.'); }
+        if (Object.keys(u.placed).length >= CFG.boosterLimit) { return fail('You can place ' + CFG.boosterLimit + ' boosters a season.'); }
+        if (!u.boosters[kind]) { return fail('You have no ' + BOOSTERS[kind].name + 's.'); }
+        u.boosters[kind] -= 1;
+        u.placed[week] = kind;
+        save(state);
+        return ok(true);
+      }, MINE);
     },
 
     /* Neon: POST /rpc/peel_booster { week } */
     peelBooster: function (userId, week) {
-      var state = load();
-      var u = user(state, userId);
-      var kind = u.placed[week];
-      if (!kind) { return fail('No booster there.'); }
-      if (week < weekFor(careers(state)[userId].level)) { return fail('Played games keep their booster.'); }
-      delete u.placed[week];
-      u.boosters[kind] = (u.boosters[kind] || 0) + 1;
-      save(state);
-      return ok(true);
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var kind = u.placed[week];
+        if (!kind) { return fail('No booster there.'); }
+        if (week < weekFor(careers(state)[userId].level)) { return fail('Played games keep their booster.'); }
+        delete u.placed[week];
+        u.boosters[kind] = (u.boosters[kind] || 0) + 1;
+        save(state);
+        return ok(true);
+      }, MINE);
     },
 
     /* Neon: GET /cards?owner_id=eq.<me>&order=created_at.desc */
@@ -1547,24 +1557,26 @@
 
     /* Neon: POST /rpc/open_pack { pack } -> the draw must happen in Postgres */
     openPack: function (userId, packId) {
-      var state = load();
-      var u = user(state, userId);
-      var pack = PACKS[packId];
-      if (!pack) { return fail('Unknown pack'); }
-      if (pack.price > u.cash) { return fail('Not enough cash. That pack costs ' + X.fmtCash(pack.price) + '.'); }
-      u.cash -= pack.price;
-      var pulled = [];
-      for (var i = 0; i < pack.cards; i += 1) {
-        var roll = Math.random() * 100;
-        var tier = 'basic';
-        Object.keys(pack.odds).some(function (t) { roll -= pack.odds[t]; tier = t; return roll < 0; });
-        var p = S.players[Math.floor(Math.random() * S.players.length)];
-        var card = { player: p.id, tier: tier, serial: u.cards.length + 1 };
-        u.cards.push(card);
-        pulled.push({ player: p.id, name: p.first + ' ' + p.last, last: p.last, tier: tier, serial: card.serial });
-      }
-      save(state);
-      return ok({ cards: pulled, cash: u.cash });
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        var pack = PACKS[packId];
+        if (!pack) { return fail('Unknown pack'); }
+        if (pack.price > u.cash) { return fail('Not enough cash. That pack costs ' + X.fmtCash(pack.price) + '.'); }
+        u.cash -= pack.price;
+        var pulled = [];
+        for (var i = 0; i < pack.cards; i += 1) {
+          var roll = Math.random() * 100;
+          var tier = 'basic';
+          Object.keys(pack.odds).some(function (t) { roll -= pack.odds[t]; tier = t; return roll < 0; });
+          var p = S.players[Math.floor(Math.random() * S.players.length)];
+          var card = { player: p.id, tier: tier, serial: u.cards.length + 1 };
+          u.cards.push(card);
+          pulled.push({ player: p.id, name: p.first + ' ' + p.last, last: p.last, tier: tier, serial: card.serial });
+        }
+        save(state);
+        return ok({ cards: pulled, cash: u.cash });
+      }, MINE);
     },
 
     /* Neon: GET /sponsor_offers?player_id=eq.<me> and /sponsor_deals?player_id=eq.<me>
@@ -1584,31 +1596,35 @@
 
     /* Neon: POST /rpc/sign_sponsor { offer_id } -> pays the signing bonus */
     signSponsor: function (userId, sponsorId) {
-      var state = load();
-      var u = user(state, userId);
-      if (careers(state)[userId].stage.level !== 'nba') { return fail('Sponsors are for pros only.'); }
-      var offers = sponsorOffersFor(u, find(userId), state);
-      var offer = offers.filter(function (o) { return o.sponsorId === sponsorId; })[0];
-      if (!offer) { return fail('That offer is gone.'); }
-      if (u.deals.length >= X.MAX_DEALS) { return fail('You already have ' + X.MAX_DEALS + ' sponsors. A deal has to run out first.'); }
-      if (u.deals.some(function (d) { return d.criterion === offer.criterion; })) { return fail('You already have a deal for that.'); }
-      var deal = Object.assign({ signed: CFG.year, seasonsLeft: offer.seasons, hits: 0, paid: offer.bonus }, offer);
-      u.deals.push(deal);
-      u.offers = offers.filter(function (o) { return o.sponsorId !== sponsorId; });
-      if (offer.pays === 'xp') { u.xp += offer.bonus; } else { u.cash += offer.bonus; }
-      var amount = offer.pays === 'xp' ? X.fmtXp(offer.bonus) : X.fmtCash(offer.bonus);
-      log(u, 'sponsor', offer.sponsor + ' · ' + offer.seasons + (offer.seasons === 1 ? ' season' : ' seasons'), '+' + amount + ' bonus', 'good');
-      save(state);
-      return ok({ deal: deal, xp: u.xp, cash: u.cash });
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        if (careers(state)[userId].stage.level !== 'nba') { return fail('Sponsors are for pros only.'); }
+        var offers = sponsorOffersFor(u, find(userId), state);
+        var offer = offers.filter(function (o) { return o.sponsorId === sponsorId; })[0];
+        if (!offer) { return fail('That offer is gone.'); }
+        if (u.deals.length >= X.MAX_DEALS) { return fail('You already have ' + X.MAX_DEALS + ' sponsors. A deal has to run out first.'); }
+        if (u.deals.some(function (d) { return d.criterion === offer.criterion; })) { return fail('You already have a deal for that.'); }
+        var deal = Object.assign({ signed: CFG.year, seasonsLeft: offer.seasons, hits: 0, paid: offer.bonus }, offer);
+        u.deals.push(deal);
+        u.offers = offers.filter(function (o) { return o.sponsorId !== sponsorId; });
+        if (offer.pays === 'xp') { u.xp += offer.bonus; } else { u.cash += offer.bonus; }
+        var amount = offer.pays === 'xp' ? X.fmtXp(offer.bonus) : X.fmtCash(offer.bonus);
+        log(u, 'sponsor', offer.sponsor + ' · ' + offer.seasons + (offer.seasons === 1 ? ' season' : ' seasons'), '+' + amount + ' bonus', 'good');
+        save(state);
+        return ok({ deal: deal, xp: u.xp, cash: u.cash });
+      }, MINE);
     },
 
     /* Neon: POST /rpc/decline_sponsor { offer_id } */
     declineSponsor: function (userId, sponsorId) {
-      var state = load();
-      var u = user(state, userId);
-      u.offers = sponsorOffersFor(u, find(userId), state).filter(function (o) { return o.sponsorId !== sponsorId; });
-      save(state);
-      return ok(true);
+      return change(function () {
+        var state = load();
+        var u = user(state, userId);
+        u.offers = sponsorOffersFor(u, find(userId), state).filter(function (o) { return o.sponsorId !== sponsorId; });
+        save(state);
+        return ok(true);
+      }, MINE);
     },
 
     /* --- careers ---------------------------------------------------------- */
@@ -1733,27 +1749,29 @@
        Nike invite in Postgres. One camp a summer; switch freely until the
        one you're signed up for starts. */
     signUpCamp: function (userId, campKey) {
-      var p = find(userId);
-      var camp = CP.camp[campKey];
-      if (!p) { return fail('No player with id ' + userId); }
-      if (!camp) { return fail('There\'s no camp called ' + campKey + '.'); }
-      var state = load();
-      var u = user(state, userId);
-      var st = CP.status(camp, CFG.date);
-      if (st === 'early') { return fail('Sign-ups open when your junior season ends, ' + T.fmt(CP.dates(camp).opens) + '.'); }
-      if (st !== 'open') { return fail('The ' + camp.name + ' has already started.'); }
-      if (u.camp && CP.camp[u.camp.key] && CP.status(CP.camp[u.camp.key], CFG.date) !== 'open') {
-        return fail('You\'re already at the ' + CP.camp[u.camp.key].name + '.');
-      }
-      var r = repFor(p, state);
-      if (!r || r.status === 'junior') { return fail('Sign-ups open when your junior season ends.'); }
-      var el = CP.eligible(camp, r.base.rep);
-      if (!el.ok) { return fail(el.why); }
-      if (u.camp && u.camp.key === campKey) { return ok({ camp: camp, dates: CP.dates(camp), same: true }); }
-      u.camp = { key: campKey, signed: T.iso(CFG.date), bumps: Object.assign({}, u.bumps) };
-      log(u, 'camp', 'Signed up: ' + camp.name, T.fmt(CP.dates(camp).start) + ' to ' + T.fmt(CP.dates(camp).end), 'good');
-      save(state);
-      return ok({ camp: camp, dates: CP.dates(camp) });
+      return change(function () {
+        var p = find(userId);
+        var camp = CP.camp[campKey];
+        if (!p) { return fail('No player with id ' + userId); }
+        if (!camp) { return fail('There\'s no camp called ' + campKey + '.'); }
+        var state = load();
+        var u = user(state, userId);
+        var st = CP.status(camp, CFG.date);
+        if (st === 'early') { return fail('Sign-ups open when your junior season ends, ' + T.fmt(CP.dates(camp).opens) + '.'); }
+        if (st !== 'open') { return fail('The ' + camp.name + ' has already started.'); }
+        if (u.camp && CP.camp[u.camp.key] && CP.status(CP.camp[u.camp.key], CFG.date) !== 'open') {
+          return fail('You\'re already at the ' + CP.camp[u.camp.key].name + '.');
+        }
+        var r = repFor(p, state);
+        if (!r || r.status === 'junior') { return fail('Sign-ups open when your junior season ends.'); }
+        var el = CP.eligible(camp, r.base.rep);
+        if (!el.ok) { return fail(el.why); }
+        if (u.camp && u.camp.key === campKey) { return ok({ camp: camp, dates: CP.dates(camp), same: true }); }
+        u.camp = { key: campKey, signed: T.iso(CFG.date), bumps: Object.assign({}, u.bumps) };
+        log(u, 'camp', 'Signed up: ' + camp.name, T.fmt(CP.dates(camp).start) + ' to ' + T.fmt(CP.dates(camp).end), 'good');
+        save(state);
+        return ok({ camp: camp, dates: CP.dates(camp) });
+      }, MINE);
     },
 
     /* Neon: GET /player_rep?player_id=eq.<me> (RLS: only its own player reads it)
@@ -1769,58 +1787,64 @@
 
     /* Neon: POST /rpc/commit_college { college } -> signing periods only */
     commitCollege: function (userId, collegeId) {
-      var state = load();
-      var p = find(userId);
-      var col = T.college(T.classOf - 1);
-      if (CFG.date < col.earlySigning || CFG.date > col.lateSigningEnd) {
-        return fail('You can sign between ' + T.fmt(col.earlySigning) + ' and ' + T.fmt(col.lateSigningEnd) + '.');
-      }
-      var offer = offersFor(p, state).filter(function (o) { return o.id === collegeId; })[0];
-      if (!offer) { return fail('That school hasn\'t offered you a scholarship.'); }
-      var u = user(state, userId);
-      if ((u.career || {}).college) {
-        return fail('You already signed with ' + SCH.college[u.career.college].name + '. A letter of intent is binding.');
-      }
-      u.career = Object.assign({}, u.career, { college: collegeId });
-      log(u, 'career', 'Signed with ' + offer.name, offer.conf, 'good');
-      save(state);
-      return ok({ college: offer });
+      return change(function () {
+        var state = load();
+        var p = find(userId);
+        var col = T.college(T.classOf - 1);
+        if (CFG.date < col.earlySigning || CFG.date > col.lateSigningEnd) {
+          return fail('You can sign between ' + T.fmt(col.earlySigning) + ' and ' + T.fmt(col.lateSigningEnd) + '.');
+        }
+        var offer = offersFor(p, state).filter(function (o) { return o.id === collegeId; })[0];
+        if (!offer) { return fail('That school hasn\'t offered you a scholarship.'); }
+        var u = user(state, userId);
+        if ((u.career || {}).college) {
+          return fail('You already signed with ' + SCH.college[u.career.college].name + '. A letter of intent is binding.');
+        }
+        u.career = Object.assign({}, u.career, { college: collegeId });
+        log(u, 'career', 'Signed with ' + offer.name, offer.conf, 'good');
+        save(state);
+        return ok({ college: offer });
+      }, MINE);
     },
 
     /* Neon: POST /rpc/declare_for_draft { year } */
     declareForDraft: function (userId, draftYear) {
-      var state = load();
-      var c = careers(state)[userId];
-      var el = T.eligibility(c, draftYear);
-      var n = T.nba(draftYear - 1).draft;
-      if (c.stage.level !== 'college') { return fail('Only college players declare as early entrants.'); }
-      if (el.status !== 'early') { return fail(el.text); }
-      if (CFG.date > n.earlyEntry) { return fail('The early-entry deadline (' + T.fmt(n.earlyEntry) + ') has passed.'); }
-      var u = user(state, userId);
-      var declared = Object.assign({}, (u.career || {}).declared);
-      declared[draftYear] = true;
-      u.career = Object.assign({}, u.career, { declared: declared });
-      log(u, 'career', 'Declared for the ' + draftYear + ' draft', el.canReturn ? 'can withdraw by ' + T.fmt(n.withdraw) : 'for good', 'good');
-      save(state);
-      return ok(true);
+      return change(function () {
+        var state = load();
+        var c = careers(state)[userId];
+        var el = T.eligibility(c, draftYear);
+        var n = T.nba(draftYear - 1).draft;
+        if (c.stage.level !== 'college') { return fail('Only college players declare as early entrants.'); }
+        if (el.status !== 'early') { return fail(el.text); }
+        if (CFG.date > n.earlyEntry) { return fail('The early-entry deadline (' + T.fmt(n.earlyEntry) + ') has passed.'); }
+        var u = user(state, userId);
+        var declared = Object.assign({}, (u.career || {}).declared);
+        declared[draftYear] = true;
+        u.career = Object.assign({}, u.career, { declared: declared });
+        log(u, 'career', 'Declared for the ' + draftYear + ' draft', el.canReturn ? 'can withdraw by ' + T.fmt(n.withdraw) : 'for good', 'good');
+        save(state);
+        return ok(true);
+      }, MINE);
     },
 
     /* Neon: POST /rpc/withdraw_from_draft { year } */
     withdrawFromDraft: function (userId, draftYear) {
-      var state = load();
-      var c = careers(state)[userId];
-      var el = T.eligibility(c, draftYear);
-      var n = T.nba(draftYear - 1).draft;
-      if (el.status !== 'declared' || !el.canWithdraw) { return fail('You can\'t take your name out of this draft.'); }
-      if (CFG.date > n.withdraw) { return fail('The withdrawal deadline (' + T.fmt(n.withdraw) + ') has passed.'); }
-      var u = user(state, userId);
-      var declared = Object.assign({}, (u.career || {}).declared);
-      declared[draftYear] = 'withdrew';
-      var withdrew = ((u.career || {}).withdrew || []).concat([draftYear]);
-      u.career = Object.assign({}, u.career, { declared: declared, withdrew: withdrew });
-      log(u, 'career', 'Withdrew from the ' + draftYear + ' draft', 'back to school');
-      save(state);
-      return ok(true);
+      return change(function () {
+        var state = load();
+        var c = careers(state)[userId];
+        var el = T.eligibility(c, draftYear);
+        var n = T.nba(draftYear - 1).draft;
+        if (el.status !== 'declared' || !el.canWithdraw) { return fail('You can\'t take your name out of this draft.'); }
+        if (CFG.date > n.withdraw) { return fail('The withdrawal deadline (' + T.fmt(n.withdraw) + ') has passed.'); }
+        var u = user(state, userId);
+        var declared = Object.assign({}, (u.career || {}).declared);
+        declared[draftYear] = 'withdrew';
+        var withdrew = ((u.career || {}).withdrew || []).concat([draftYear]);
+        u.career = Object.assign({}, u.career, { declared: declared, withdrew: withdrew });
+        log(u, 'career', 'Withdrew from the ' + draftYear + ' draft', 'back to school');
+        save(state);
+        return ok(true);
+      }, MINE);
     },
 
     /* Neon: GET /drafts?year=eq.<year>&order=pick (once it has happened)
@@ -1853,10 +1877,12 @@
     setPreview: function (key) {
       if (live()) {
         if (!N.admin) { return fail('Only the admin sets the date.'); }
-        var st = N.leagueState('settings') || {};
-        st.preview = key;
-        N.saveLeague('settings', st);
-        return N.whenSaved();
+        return change(function () {
+          var st = N.leagueState('settings') || {};
+          st.preview = key;
+          N.saveLeague('settings', st);
+          return ok(true);
+        });
       }
       T.setPreview(key);
       setLeague('date', null);
@@ -1889,12 +1915,33 @@
       /* changes: { xp, cash, repAdj, ratings: { key: value }, boosters: { kind: n } } */
       update: function (id, changes) {
         if (!isAdmin()) { return fail('Admins only.'); }
-        /* live: work on the newest copy, or the server refuses it as stale */
-        return fresh().then(function () { return adminUpdate(id, changes); });
+        return change(function () { return adminUpdate(id, changes); });
       },
       reset: function (id) {
         if (!isAdmin()) { return fail('Admins only.'); }
-        return fresh().then(function () { return adminReset(id); });
+        return change(function () { return adminReset(id); });
+      },
+      /* everyone at once (one save: all six or none): XP or cash added */
+      giveAll: function (what, amount) {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        if (what !== 'xp' && what !== 'cash') { return fail('XP or cash.'); }
+        var n = Math.round(Number(amount));
+        if (!isFinite(n) || !n) { return fail('Type an amount.'); }
+        return change(function () {
+          var all = S.players.map(function (p) {
+            var u = user(load(), p.id);
+            var c = {};
+            c[what] = Math.max(0, u[what] + n);
+            return adminUpdate(p.id, c);
+          });
+          return Promise.all(all).then(function () { return { what: what, amount: n }; });
+        });
+      },
+      resetAll: function () {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        return change(function () {
+          return Promise.all(S.players.map(function (p) { return adminReset(p.id); })).then(function () { return true; });
+        });
       },
 
       /* --- publishing weeks ---------------------------------------------------
@@ -1916,30 +1963,40 @@
       /* play the week's games (again, with reroll; one player with id) */
       playWeek: function (opts) {
         if (!isAdmin()) { return fail('Admins only.'); }
-        return fresh().then(function () { return playWeek(opts || {}); });
+        return change(function () { return playWeek(opts || {}); });
       },
       discardWeek: function () {
         if (!isAdmin()) { return fail('Admins only.'); }
-        setLeague('week-preview', { preview: null });
-        return whenLeagueSaved().then(weekStatus);
+        return change(function () {
+          setLeague('week-preview', { preview: null });
+          return ok(weekStatus());
+        });
       },
-      /* publish: keep the games, pay the six, post to Discord, next week */
+      /* publish: keep the games, pay the six and move the date on (all of
+         it or none), then post to Discord */
       publishWeek: function () {
         if (!isAdmin()) { return fail('Admins only.'); }
-        return fresh().then(publishWeek);
+        return change(publishWeek).then(function (r) {
+          if (!r.post || !EGE.discord) { return { post: null, sent: null, next: r.next }; }
+          return EGE.discord.post(r.label, r.post).then(function (sent) {
+            return { post: r.post, sent: sent, next: r.next };
+          }, function (err) {
+            return { post: r.post, sent: { sent: false, error: err.message }, next: r.next };
+          });
+        });
       },
       /* take the last published week back off the site: its games go back
          to waiting on the admin (re-roll them, publish again), the pay comes
          back off, and the date goes back to that week's Monday */
       unpublishWeek: function () {
         if (!isAdmin()) { return fail('Admins only.'); }
-        return fresh().then(unpublishWeek);
+        return change(unpublishWeek);
       },
       /* any date (Monday or not). Weeks of games it skips are played and
          published on the way, without a Discord post */
       setDate: function (isoDate) {
         if (!isAdmin()) { return fail('Admins only.'); }
-        return fresh().then(function () { return jumpTo(T.parse(isoDate)); });
+        return change(function () { return jumpTo(T.parse(isoDate)); });
       },
 
       /* forgotten password: free his login (live only) */

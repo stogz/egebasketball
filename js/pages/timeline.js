@@ -44,37 +44,36 @@
     var season = ctx.season;
 
     /* --- where the site is -------------------------------------------------- */
+    /* live: the league runs on the admin's date (#admin moves it a week at
+       a time), so there's no preview to pick */
+    var live = !!(EGE.neon && EGE.neon.live);
     var facts = [['DATE', season.dateLabel], ['SEASON', season.label], ['PHASE', season.phase],
-      season.inSeason ? ['WEEK', String(season.week)] : ['NEXT', season.next ? T.fmt(season.next.date) + ': ' + season.next.label : '—'],
-      ['PREVIEW', season.preview]];
+      season.inSeason ? ['WEEK', String(season.week)] : ['NEXT', season.next ? T.fmt(season.next.date) + ': ' + season.next.label : '—']];
+    if (!live) { facts.push(['PREVIEW', season.preview]); }
     $('tl-now').innerHTML = facts.map(function (f) {
       return '<div class="fact"><span class="fact__label">' + f[0] + '</span><span class="fact__value">' + ui.esc(f[1]) + '</span></div>';
     }).join('');
 
-    $('pv-list').innerHTML = T.previews.map(function (p) {
-      var on = p.key === season.previewKey;
-      return '<button type="button" class="preview-list__item" data-preview="' + p.key + '" aria-pressed="' + on + '">' +
-        '<span class="preview-list__date">' + ui.esc(T.fmt(T.parse(p.date))) + '</span>' +
-        '<span class="preview-list__label">' + ui.esc(p.label) + '</span>' +
-        (on ? '<span class="chip-live">SHOWING</span>' : '') + '</button>';
-    }).join('');
-    /* live: the admin sets the date for everyone */
-    var locked = EGE.neon && EGE.neon.live && !EGE.auth.isAdmin();
-    if (locked) {
-      Array.prototype.forEach.call(document.querySelectorAll('#pv-list [data-preview]'), function (b) { b.disabled = true; });
-      $('preview').querySelector('.note-95').textContent = 'The admin sets the site\'s date for everyone. This is where the league is now.';
+    $('preview').hidden = live;
+    if (!live) {
+      $('pv-list').innerHTML = T.previews.map(function (p) {
+        var on = p.key === season.previewKey;
+        return '<button type="button" class="preview-list__item" data-preview="' + p.key + '" aria-pressed="' + on + '">' +
+          '<span class="preview-list__date">' + ui.esc(T.fmt(T.parse(p.date))) + '</span>' +
+          '<span class="preview-list__label">' + ui.esc(p.label) + '</span>' +
+          (on ? '<span class="chip-live">SHOWING</span>' : '') + '</button>';
+      }).join('');
+      $('pv-list').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-preview]');
+        if (!b || b.getAttribute('aria-pressed') === 'true') { return; }
+        b.disabled = true;
+        data.setPreview(b.getAttribute('data-preview')).then(function () {
+          /* every page reads the date at load, so start fresh */
+          location.hash = '#timeline/preview';
+          location.reload();
+        }, function (err) { b.disabled = false; ui.toast('Timeline', ui.esc(err.message), 'warning'); });
+      });
     }
-    $('pv-list').addEventListener('click', function (e) {
-      if (locked) { return; }
-      var b = e.target.closest('[data-preview]');
-      if (!b || b.getAttribute('aria-pressed') === 'true') { return; }
-      b.disabled = true;
-      data.setPreview(b.getAttribute('data-preview')).then(function () {
-        /* every page reads the date at load, so start fresh */
-        location.hash = '#timeline/preview';
-        location.reload();
-      }, function (err) { b.disabled = false; ui.toast('Timeline', ui.esc(err.message), 'warning'); });
-    });
 
     /* --- the road ------------------------------------------------------------ */
     data.listPlayers().then(function (players) {

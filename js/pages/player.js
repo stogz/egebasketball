@@ -8,7 +8,8 @@
    Sponsors: active deals, and on your own card this season's offers.
    Hot streaks: the ones burning (anyone sees those, on the schedule too),
    and on your own card the ones you have, to light.
-   Headshots: drop a picture at img/headshots/<id>.png (3:4, e.g. 600x800).
+   Headshots: drop a picture at img/headshots/<id>.png (3:4, e.g. 600x800)
+   and add the id to headshots in js/config.js.
    ========================================================================== */
 
 (function () {
@@ -81,12 +82,14 @@
       $('trend').className = 'ovr-orb__trend' + (p.trend < 0 ? ' loss' : '');
 
       /* headshot: a picture if there is one, the dashed slot if not */
-      var img = new Image();
-      img.className = 'headshot';
-      img.alt = p.name;
-      img.onload = function () { $('headshot').replaceChildren(img); };
-      img.src = 'img/headshots/' + p.id + '.png';
       $('headshot').innerHTML = '<div class="headshot headshot--empty" role="img" aria-label="No photo yet"></div>';
+      if ((EGE.config.headshots || []).indexOf(p.id) !== -1) {
+        var img = new Image();
+        img.className = 'headshot';
+        img.alt = p.name;
+        img.onload = function () { $('headshot').replaceChildren(img); };
+        img.src = 'img/headshots/' + p.id + '.png';
+      }
 
       var facts = [['HEIGHT', p.height], ['WEIGHT', p.weight], ['CONF', p.conference], ['EXP', p.experience], ['DRAFT', p.draft],
         ['LEVEL', p.level], ['BEST FIT', p.bestPos], ['ARCHETYPE', p.archetype]];

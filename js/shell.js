@@ -226,7 +226,11 @@
     var out = header.querySelector('[data-signout]');
     if (out) {
       out.addEventListener('click', function () {
-        EGE.auth.signOut().then(refresh).then(function () { EGE.router.go(); });
+        out.disabled = true;
+        /* live: js/neon.js tells everyone (onAuth below redraws) */
+        EGE.auth.signOut().then(function () {
+          if (!(EGE.neon && EGE.neon.live)) { return refresh().then(function () { EGE.router.go(); }); }
+        });
       });
     }
   }
@@ -277,21 +281,46 @@
     if (!el || !EGE.neon) { return; }
     var s = EGE.neon.status;
     el.className = 'taskbar__save taskbar__save--' + s;
-    el.textContent = s === 'saving' ? 'SAVING…' : s === 'error' ? 'NOT SAVED' : s === 'saved' ? 'SAVED' : 'ONLINE';
-    el.title = s === 'error' ? EGE.neon.statusWhy : 'Your changes go to the database as you make them.';
+    el.textContent = s === 'saving' ? 'SAVING…' : s === 'error' ? 'NOT SAVED' : s === 'saved' ? 'SAVED' : s === 'offline' ? 'OFFLINE' : 'ONLINE';
+    el.title = s === 'error' || s === 'offline' ? EGE.neon.statusWhy : 'Your changes go to the database as you make them.';
   }
   if (EGE.neon) {
     EGE.neon.onStatus(function (s, why) {
       showSave();
       if (s === 'error' && why) { ui.toast('Database', ui.esc(why), 'warning'); }
     });
+    /* who you are changed (logged out in another tab, the login ran out,
+       logged in elsewhere): the header and the page again. The login page
+       goes on by itself after a login. */
+    EGE.neon.onAuth(function (why) {
+      if (why === 'login') { return; }
+      refresh().then(function () {
+        if (EGE.router) { EGE.router.go(); }
+        if (why === 'expired') { ui.toast('Logged out', 'Your login ran out. Log in again to keep going.', 'log-in'); }
+      });
+    });
+    /* new saves or a new week from somewhere else: the header now; the page
+       too if the league's date moved (a week was published) */
+    var drawnOn = null;
+    EGE.neon.onChange(function (local) {
+      if (!built) { return; }
+      var moved = drawnOn !== null && drawnOn !== String(EGE.config.date && EGE.config.date.getTime());
+      /* (a change made on this page redraws it itself) */
+      refresh().then(function () { if (moved && !local && EGE.router) { EGE.router.go(); } });
+    });
   }
 
   var ctx = { me: null, wallet: null, player: null, season: null };
   var built = false;
+  var refreshing = null;
 
   /* (re)build the header for whoever is logged in; the ticker and footer only once */
   function refresh() {
+    if (refreshing) { return refreshing; }
+    refreshing = build().then(function (c) { refreshing = null; return c; }, function (err) { refreshing = null; throw err; });
+    return refreshing;
+  }
+  function build() {
     var me = EGE.auth.current();
     var header = document.querySelector('.site-header');
     var who = me ? Promise.all([data.getWallet(me), data.getPlayer(me)]) : Promise.resolve([null, null]);
@@ -321,10 +350,11 @@
         }
         showSave();
       }
+      if (typeof drawnOn !== 'undefined') { drawnOn = String(EGE.config.date && EGE.config.date.getTime()); }
       return ctx;
     }, function (err) {
-      /* a stale session for a player that no longer exists: log out and retry */
-      if (me) { return EGE.auth.signOut().then(refresh); }
+      /* sample mode: a saved login for a player that isn't one of the six */
+      if (me && !(EGE.neon && EGE.neon.live)) { return EGE.auth.signOut().then(build); }
       throw err;
     });
   }
