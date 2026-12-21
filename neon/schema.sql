@@ -53,8 +53,9 @@ create table if not exists public.league_state (
   updated_at  timestamptz not null default now()
 );
 
-insert into public.league_state (key, admin_only) values ('sim-preview', true)
+insert into public.league_state (key, admin_only) values ('sim-preview', true), ('settings', false)
 on conflict (key) do nothing;
+-- 'settings' holds what the admin sets for everyone: { preview: <timeline key> }
 
 -- --- who is asking -------------------------------------------------------
 create or replace function public.me() returns text
@@ -146,8 +147,44 @@ begin
   return v_new;
 end $$;
 
+-- --- the admin portal (#admin) ---------------------------------------------
+-- save anyone's player (XP, cash, Rep, ratings ...), same stale check
+create or replace function public.admin_save_player(p_id text, p_state jsonb, p_version integer) returns integer
+language plpgsql security definer set search_path = public as $$
+declare v_new integer;
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  if not exists (select 1 from public.players where id = p_id) then raise exception 'No player %.', p_id; end if;
+  if jsonb_typeof(p_state) <> 'object' then raise exception 'A save is an object.'; end if;
+  update public.saves set state = p_state, version = version + 1, updated_at = now()
+   where player_id = p_id and version = p_version
+   returning version into v_new;
+  if v_new is null then
+    if p_version = 0 and not exists (select 1 from public.saves where player_id = p_id) then
+      insert into public.saves (player_id, state) values (p_id, p_state) returning version into v_new;
+    else
+      raise exception 'stale';
+    end if;
+  end if;
+  return v_new;
+end $$;
+
+-- free a player's login (forgotten password): his Neon Auth user is
+-- deleted, his save stays, and the next password set for him claims him
+create or replace function public.admin_release_player(p_id text) returns text
+language plpgsql security definer set search_path = public, neon_auth as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  if p_id = public.me() then raise exception 'Not your own login.'; end if;
+  delete from neon_auth."user" where lower(email) = p_id || '@ege-nba.invalid';
+  update public.players set user_id = null, claimed_at = null where id = p_id;
+  return p_id;
+end $$;
+
 revoke all on function public.claim_player(text), public.save_player(jsonb, integer),
-  public.save_league(text, jsonb, integer) from public, anonymous;
+  public.save_league(text, jsonb, integer), public.admin_save_player(text, jsonb, integer),
+  public.admin_release_player(text) from public, anonymous;
 grant execute on function public.claim_player(text), public.save_player(jsonb, integer),
-  public.save_league(text, jsonb, integer) to authenticated;
+  public.save_league(text, jsonb, integer), public.admin_save_player(text, jsonb, integer),
+  public.admin_release_player(text) to authenticated;
 grant execute on function public.me(), public.is_admin() to anonymous, authenticated;

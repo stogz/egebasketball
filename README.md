@@ -453,6 +453,20 @@ The site is live on **Neon** (project `summer-frost-55284735`, branch `productio
 - Rows are cached in the browser with their version, so a visit only downloads
   what changed (the free plan has 5 GB a month of egress).
 
+**The blank slate**: live, every player starts with all 45 ratings at 25 (in
+every season, so the past is blank too) and 5,000 XP, enough to buy up to about a
+50 overall (`node tools/blank-slate.js`: 4,170 to 4,830 spent well, by position),
+$1,500 cash, and no boosters, cards or streaks. The site starts on the junior year
+of high school.
+
+**The admin portal** (`#admin`, footer link, admins only): edit any player's XP,
+cash, Rep (an adjustment added on top of what the games earn), boosters and all 45
+ratings; give everyone XP or cash; reset a player or everyone to the blank slate;
+free a forgotten login (his Neon Auth user is deleted, his save stays); set the
+site's date for everyone (`league_state` 'settings'; the timeline switcher is
+locked for everyone else); and open the sim (`#sim`). Saves for other players go
+through `admin_save_player`, which checks `players.is_admin`.
+
 **Setting it up** (once): run `neon/schema.sql` in the Neon SQL editor on the
 `production` branch, and add the site's address (`https://stogz.github.io`) under
 Neon Auth > Settings > trusted domains.

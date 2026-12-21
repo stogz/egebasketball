@@ -359,7 +359,17 @@
   ];
   var DEFAULT_PREVIEW = 'rookie';
 
+  /* live: the admin sets the date for everyone (league_state 'settings',
+     js/neon.js); that wins over this browser's own pick */
+  var forced = null;
+  function force(key) {
+    if (!PREVIEWS.some(function (p) { return p.key === key; })) { return false; }
+    forced = key;
+    applyNow();
+    return true;
+  }
   function previewKey() {
+    if (forced) { return forced; }
     var k = null;
     try { k = window.localStorage.getItem(PREVIEW_KEY); } catch (e) { /* private mode */ }
     return PREVIEWS.some(function (p) { return p.key === k; }) ? k : DEFAULT_PREVIEW;
@@ -427,8 +437,18 @@
     now: now,
     status: status,
     previewKey: previewKey,
-    setPreview: setPreview
+    setPreview: setPreview,
+    force: force,
+    forced: function () { return forced; }
   };
 
   applyNow();
+  /* live: the admin's date, once the database has answered */
+  if (EGE.neon) {
+    EGE.neon.onBoot = EGE.neon.onBoot || [];
+    EGE.neon.onBoot.unshift(function () {
+      var st = EGE.neon.leagueState('settings');
+      force((st && st.preview) || DEFAULT_PREVIEW);
+    });
+  }
 }());

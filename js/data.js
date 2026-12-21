@@ -55,6 +55,13 @@
   /* the six's sample ratings at an overall (default: the rookie-season base) */
   var ratingCache = {};
   function baseRatings(p, target) {
+    /* live: the blank slate. Every rating starts at 25 and moves only by
+       what you buy or train (u.bumps), in every season */
+    if (blank()) {
+      var flat = {};
+      A.list.forEach(function (a) { flat[a.key] = A.min; });
+      return flat;
+    }
     target = target == null ? p.base : target;
     var key = p.id + ':' + target;
     if (ratingCache[key]) { return Object.assign({}, ratingCache[key]); }
@@ -96,6 +103,74 @@
   var N = EGE.neon;
   function live() { return !!(N && N.live); }
   var GUEST_KEY = 'ege.guest.v1';
+
+  /* the blank slate (live): all 25s, XP enough to buy up to about a 50
+     overall (4,170 to 4,830 spent well, depending on position;
+     tools/blank-slate.js), the sample cash, nothing else */
+  var BLANK = { xp: 5000, cash: S.startCash };
+  function blank() { return live(); }
+  function isAdmin() { return !!(EGE.auth && EGE.auth.isAdmin()); }
+  /* save someone's player: yours as usual, anyone else's only by the admin */
+  function saveAs(state, id) {
+    if (!live()) { save(state); return ok(true); }
+    if (id === N.me) { save(state); } else { N.adminSavePlayer(id, state.users[id]); }
+    return N.whenSaved();
+  }
+  /* the admin portal's changes (data.admin) */
+  function fresh() { return live() ? N.sync(true) : ok(true); }
+  function adminUpdate(id, changes) {
+    var p = find(id);
+    if (!p) { return fail('No player with id ' + id); }
+    var state = load();
+    var u = user(state, id);
+    var said = [];
+    var num = function (v, lo, hi) { v = Math.round(Number(v)); return isFinite(v) ? clamp(v, lo, hi) : null; };
+    if (changes.xp != null) { var xp = num(changes.xp, 0, 1e9); if (xp !== null && xp !== u.xp) { said.push('XP ' + X.fmtXp(u.xp) + ' → ' + X.fmtXp(xp)); u.xp = xp; } }
+    if (changes.cash != null) { var cash = num(changes.cash, 0, 1e9); if (cash !== null && cash !== u.cash) { said.push('Cash ' + X.fmtCash(u.cash) + ' → ' + X.fmtCash(cash)); u.cash = cash; } }
+    if (changes.repAdj != null) { var ra = num(changes.repAdj, -100, 100); if (ra !== null && ra !== (u.repAdj || 0)) { said.push('Rep adjustment ' + (ra > 0 ? '+' : '') + ra); u.repAdj = ra; } }
+    if (changes.ratings) {
+      /* a rating is the blank-slate (or sample) base plus u.bumps */
+      var base = baseRatings(p, baseAt(p, CFG.year));
+      Object.keys(changes.ratings).forEach(function (k) {
+        if (base[k] == null) { return; }
+        var v = num(changes.ratings[k], A.min, A.max);
+        if (v === null) { return; }
+        var b = v - base[k];
+        if ((u.bumps[k] || 0) === b) { return; }
+        if (b) { u.bumps[k] = b; } else { delete u.bumps[k]; }
+        said.push(A.byKey[k].label + ' → ' + v);
+      });
+    }
+    if (changes.boosters) {
+      Object.keys(changes.boosters).forEach(function (k) {
+        if (!BOOSTERS[k]) { return; }
+        var n = num(changes.boosters[k], 0, 99);
+        if (n === null || n === (u.boosters[k] || 0)) { return; }
+        if (n) { u.boosters[k] = n; } else { delete u.boosters[k]; }
+        said.push(BOOSTERS[k].name + 's → ' + n);
+      });
+    }
+    if (!said.length) { return ok({ changed: false }); }
+    log(u, 'admin', 'Admin: ' + said.join(', '), '', '');
+    return saveAs(state, id).then(function () { return { changed: true, said: said }; });
+  }
+  function adminReset(id) {
+    if (!find(id)) { return fail('No player with id ' + id); }
+    var state = load();
+    delete state.users[id];
+    user(state, id);
+    return saveAs(state, id).then(function () { return true; });
+  }
+
+  function freshSave() {
+    return {
+      xp: BLANK.xp, cash: BLANK.cash,
+      bumps: {}, boosters: {}, placed: {},
+      deals: [], offers: null,
+      training: 0, log: [], read: [],
+      cards: [], streaks: [], lit: []
+    };
+  }
   function load() {
     if (live()) {
       var users = {};
@@ -120,6 +195,9 @@
     try { window.localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* private mode: this visit only */ }
   }
   function user(state, id) {
+    if (!state.users[id] && blank()) {
+      state.users[id] = freshSave();
+    }
     if (!state.users[id]) {
       state.users[id] = {
         xp: S.startXp, cash: S.startCash,
@@ -189,7 +267,7 @@
       draft: d ? d.year + ' · Rd ' + d.round + ', No. ' + d.pick + ' · ' + d.team.abbr : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : 'TBD'),
       ovr: ovr, tier: A.tier(ovr), level: A.level(ovr).label, trend: p.trend,
       /* the sample's injuries belong to its rookie season */
-      injury: CFG.preview === 'rookie' ? p.injury || '' : '',
+      injury: CFG.preview === 'rookie' && !blank() ? p.injury || '' : '',
       bestPos: A.bestPosition(r), archetype: A.archetype(r).label,
       age: CFG.year - p.born, yearsInLeague: st.level === 'nba' ? st.seasonsInNba - 1 : 0, phase: c.level, stage: st.label,
       stats: statsAt(p, c.level, state)
@@ -383,6 +461,12 @@
         rep = EGE.hs.rep.afterGame(rep, repLine(ss, g), SAMPLE_PROGRAM, ovr);
         history.push({ year: senior, n: g.n, rep: rep, won: g.won, score: g.us + '–' + g.them, pts: g.box.pts, opp: g.opp, streaks: g.streaks || null });
       });
+    }
+    /* the admin's hand on it (#admin): added on top, kept between 0 and 100 */
+    var adj = (state.users[p.id] || {}).repAdj || 0;
+    if (adj) {
+      rep = clamp(rep + adj, 0, 100);
+      history.push({ year: CFG.year, label: 'Admin adjustment', rep: rep, delta: adj });
     }
     var jl = lines.filter(function (l) { return l.box.sec > 0; });
     var avg = function (k) { return jl.length ? Math.round(jl.reduce(function (s, l) { return s + l.box[k]; }, 0) / jl.length * 10) / 10 : 0; };
@@ -611,6 +695,7 @@
   /* boosters stuck on games; Stogsdill starts with a gold one on week 9 */
   function placedFor(id, state) {
     if (state.users[id]) { return state.users[id].placed; }
+    if (blank()) { return {}; }
     return id === 'stogsdill' ? { 9: 'gold' } : {};
   }
 
@@ -1435,9 +1520,60 @@
     },
 
     /* the preview date (until the league is live) */
+    /* the preview date. Live: the admin sets it for everyone (league_state
+       'settings'); in sample mode it's this browser's own */
     setPreview: function (key) {
+      if (live()) {
+        if (!N.admin) { return fail('Only the admin sets the date.'); }
+        var st = N.leagueState('settings') || {};
+        st.preview = key;
+        N.saveLeague('settings', st);
+        return N.whenSaved();
+      }
       T.setPreview(key);
       return ok(true);
+    },
+
+    /* --- the admin portal (#admin) ------------------------------------------
+       Live: the server's admin_save_player checks players.is_admin. */
+    admin: {
+      overview: function () {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        var state = load();
+        return ok(S.players.map(function (p) {
+          var u = user(state, p.id);
+          var r = ratingsFor(p, state);
+          var rep = null;
+          try { rep = CFG.year <= T.classOf - 1 ? repFor(p, state) : null; } catch (e) { rep = null; }
+          var acct = live() ? (N.players[p.id] || {}) : { claimed: true, admin: p.id === 'stogsdill' };
+          return {
+            id: p.id, name: p.first + ' ' + p.last, initials: p.first.charAt(0) + p.last.charAt(0),
+            claimed: !!acct.claimed, admin: !!acct.admin,
+            xp: u.xp, cash: u.cash, ovr: A.overall(r), bestPos: A.bestPosition(r),
+            rep: rep ? rep.rep : null, repAdj: u.repAdj || 0,
+            boosters: Object.assign({}, u.boosters), ratings: r, bumps: Object.assign({}, u.bumps),
+            log: u.log.slice(0, 8)
+          };
+        }));
+      },
+
+      /* changes: { xp, cash, repAdj, ratings: { key: value }, boosters: { kind: n } } */
+      update: function (id, changes) {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        /* live: work on the newest copy, or the server refuses it as stale */
+        return fresh().then(function () { return adminUpdate(id, changes); });
+      },
+      reset: function (id) {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        return fresh().then(function () { return adminReset(id); });
+      },
+
+      /* forgotten password: free his login (live only) */
+      release: function (id) {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        if (!live()) { return fail('Logins are only real on the live site.'); }
+        return N.adminRelease(id);
+      }
     },
 
     resetDemo: function () {
