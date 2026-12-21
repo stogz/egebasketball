@@ -53,7 +53,6 @@
       fact('YOU', ui.esc(ctx.player ? ctx.player.name : (ctx.me || '—')));
     var week = null;
     function wkBtn(k) { return document.querySelector('[data-wk="' + k + '"]'); }
-    function tag(kind, text) { var t = $('adw-tag'); t.className = 'adw__tag adw__tag--' + kind; t.textContent = text; }
 
     /* the picker: a season, one of its weeks, arrows to walk week by week */
     var thisMonday = data.admin.thisMonday();
@@ -116,7 +115,6 @@
       wkBtn('unpublish').hidden = !v || !v.canTakeBack;
       wkBtn('unpublish').textContent = 'Take back this week';
       $('ad-week-note').hidden = true;
-      tag(v && v.when === 'past' ? 'past' : 'ahead', !v ? '' : v.when === 'past' ? (v.lines ? 'PUBLISHED' : 'PAST') : 'AHEAD');
       $('ad-week-wrap').hidden = !(v && v.lines);
       if (v && v.lines) { $('ad-week').innerHTML = weekTable(v.lines, false); }
     }
@@ -140,7 +138,6 @@
          that blocks publishing gets a line */
       var note = w.gap ? 'Weeks ' + (w.played + 1) + ' to ' + (w.game - 1) + ' aren\'t published yet.' : '';
       $('ad-week-note').hidden = !note;
-      tag('now', 'THIS WEEK');
       $('ad-week-note').innerHTML = note;
       var btn = wkBtn;
       btn('play').hidden = !w.games || !!pv;

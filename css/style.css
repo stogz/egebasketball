@@ -1054,12 +1054,9 @@ a.taskbar__tray:hover { text-decoration: underline; }
 
 /* admin THIS_WEEK.EXE: one bar of actions, the table, the post folded away */
 .adw__nav { border-bottom: 1px solid var(--bevel-lo, #808080); }
+.adw__arrows { display: inline-flex; gap: 2px; }
 .adw__arrow { min-width: 40px; padding: 0 10px; }
 .adw__weeksel { min-width: 18em; }
-.adw__tag { font-family: var(--font-pixel); font-size: 12px; letter-spacing: 1px; padding: 3px 8px; border: 1px solid currentColor; }
-.adw__tag--now { color: #0a7d2c; }
-.adw__tag--past { color: var(--w95-navy); }
-.adw__tag--ahead { color: #7a7a7a; }
 .adw__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .adw__gap { flex: 1 1 auto; }
 .adw__note { margin: 0 8px; }
