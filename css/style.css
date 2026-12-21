@@ -1067,3 +1067,15 @@ a.taskbar__tray:hover { text-decoration: underline; }
 .adw__table .is-bench > td { color: #8a8a8a; }
 .adw__table td:last-child { padding-top: 2px; padding-bottom: 2px; }
 .adw__table .btn-95 { min-height: 0; min-width: 0; height: 26px; padding: 0 8px; }
+
+/* history lines with no colour of their own, and the narrow inventory in
+   the shop's side column: the label gets its own line */
+.inventory__tag--game { background: #3a3a3a; }
+.inventory__tag--admin { background: #6b0000; }
+.inventory__tag--career { background: #4a2a7a; }
+.inventory__tag--pack, .inventory__tag--card { background: #7a5200; }
+.sidebar .inventory__row { flex-wrap: wrap; gap: 4px 10px; }
+.sidebar .inventory__label { order: 3; flex-basis: 100%; }
+.sidebar .inventory__note { margin-left: auto; }
+/* an empty collection spans the whole grid */
+.card-grid > p:only-child { grid-column: 1 / -1; }

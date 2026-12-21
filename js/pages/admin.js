@@ -128,7 +128,9 @@
       return '<thead><tr><th scope="col">PLAYER</th><th scope="col" class="num">OVR</th><th scope="col">RESULT</th><th scope="col">OPP</th>' + ui.statHead() +
         '<th scope="col">GRADE</th><th scope="col" class="num">XP</th><th scope="col" class="num">CASH</th>' + (reroll ? '<th scope="col"><span class="sr-only">Play again</span></th>' : '') + '</tr></thead><tbody>' +
         lines.map(function (l) {
-          return '<tr' + (l.min ? '' : ' class="is-bench"') + '><th scope="row">' + ui.esc(l.name) + (l.streaks ? ' 🔥' : '') + '</th><td class="num">' + l.ovr + '</td>' +
+          return '<tr' + (l.min ? '' : ' class="is-bench"') + '><th scope="row">' + ui.esc(l.name) + (l.streaks ? ' 🔥' : '') +
+            (l.booster && X.boosters[l.booster] ? ' <span class="sticker sticker--' + l.booster + '" title="' + ui.esc(X.boosters[l.booster].name) + (l.boostHit === false ? ': didn\'t land' : '') + '">' + X.boosters[l.booster].mult + '</span>' : '') +
+            '</th><td class="num">' + l.ovr + '</td>' +
             '<td class="' + (l.won ? 'win' : 'loss') + '">' + (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + '</td>' +
             '<td>' + (l.home ? 'vs ' : '@ ') + ui.esc(l.opp) + '</td>' +
             ui.statCells(l.box) +
@@ -197,7 +199,8 @@
       if (k === 'discard') { weekAct(function () { return data.admin.discardWeek(); }, 'Throwing it away…'); }
       if (k === 'publish') {
         weekAct(function () { return data.admin.publishWeek(); }, 'Publishing…', function (r) {
-          return redrawAll(r.post ? (r.sent && r.sent.sent ? 'Published and posted to Discord.' : 'Published. Not posted to Discord: ' + ((r.sent && r.sent.error) || 'no webhook') + '') : 'On to the next week.');
+          var again = r.replayed && r.replayed.length ? ' Played again for a booster put on or taken off since: ' + r.replayed.join(', ') + '.' : '';
+          return redrawAll((r.post ? (r.sent && r.sent.sent ? 'Published and posted to Discord.' : 'Published. Not posted to Discord: ' + ((r.sent && r.sent.error) || 'no webhook') + '') : 'On to the next week.') + again);
         });
       }
     });

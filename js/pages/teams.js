@@ -100,11 +100,19 @@
 
   EGE.view('teams', { title: 'Teams', tab: 'teams', mount: function (ctx, arg, signal) {
     frontOffices();
+    var $ = function (id) { return document.getElementById(id); };
+    /* before the NBA side starts: the six's high-school records instead */
+    EGE.data.highSchool().then(function (h) {
+      if (signal.aborted || !h) { return; }
+      $('tm-hs-head').hidden = false;
+      $('tm-hs-win').hidden = false;
+      $('tm-hs-title').textContent = 'RECORDS.TXT · ' + h.season;
+      $('tm-hs-records').innerHTML = ui.hsRecordTable(h.records);
+    });
     EGE.data.listStandings().then(function (st) {
       if (st.note) {
-        document.getElementById('as-of').textContent = '';
-        document.getElementById('east').innerHTML = '<p class="note-95" style="margin:8px">' + ui.esc(st.note) + '</p>';
-        document.getElementById('west').innerHTML = '<p class="note-95" style="margin:8px"><a href="#timeline">See the timeline ▸</a></p>';
+        $('standings').hidden = true;
+        $('standings-grid').hidden = true;
         return;
       }
       document.getElementById('as-of').innerHTML = (st.sim ? '<a href="#scores">SCORES ▸</a> ' : '') +
@@ -115,8 +123,8 @@
     });
     EGE.data.listTeams().then(function (teams) {
       if (!teams.length) {
-        document.getElementById('fm-table').innerHTML = '<tbody><tr><td>Front offices pick their modes once the NBA side of the sim starts, in ' +
-          EGE.timeline.seasonLabel(EGE.timeline.nbaFirst) + '.</td></tr></tbody>';
+        $('modes').hidden = true;
+        $('fm-win').hidden = true;
         return;
       }
       modes(teams);
@@ -126,7 +134,7 @@
         var link = p.teamId && p.phase === 'nba' ? '#team/' + p.teamId : '#' + p.id;
         return '<a class="cell pcard" style="background:var(--party-cell)" href="' + link + '">' + EGE.icon('teams', 36) +
           '<span class="pcard__text"><span class="pcard__name">' + ui.esc(p.name.toUpperCase()) + '</span>' +
-          '<span class="pcard__meta">' + ui.esc(p.team) + ' · ' + ui.esc(p.conference) + '</span></span></a>';
+          '<span class="pcard__meta">' + ui.esc(p.team) + (p.conference ? ' · ' + ui.esc(p.conference) : '') + '</span></span></a>';
       }).join('');
     });
   } });

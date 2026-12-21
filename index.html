@@ -51,8 +51,7 @@
           <div class="scene__text">
             <span class="live-chip" id="live-chip">ROOKIE SEASON</span>
             <h1 class="headline">EGE in the NBA</h1>
-            <p>Six careers, simulated one week at a time. Every game pays XP and cash: XP buys ratings, cash buys cards.</p>
-            <div class="row"><a class="btn btn--orange" href="#home/scores">▶ THIS WEEK</a></div>
+            <div class="row"><a class="btn btn--orange" id="hero-go" href="#home/scores">▶ THIS WEEK</a></div>
           </div>
           <nav class="orbfield" aria-label="Menu">
             <a class="orb-link" href="#players" style="top: calc(12% - 22px); right: calc(8% - 22px)"><span class="lbl orb-link__label">Players ▸</span><span class="orb orb--purple"></span></a>
@@ -68,8 +67,10 @@
         </div>
       </section>
 
+      <div class="section-head" id="hs-head" hidden><h2 class="section-title"><span class="br">[</span> HIGH SCHOOL <span class="br">]</span></h2><a href="#scores">SCORES ▸</a></div>
+      <section class="window" id="hs-win" hidden><div class="titlebar" id="hs-title">RECORDS.TXT</div><div class="well table-wrap" style="margin-top: 3px"><table class="table-95 table-95--compact" id="hs-records"></table></div></section>
       <div class="section-head" id="standings"><h2 class="section-title"><span class="br">[</span> STANDINGS <span class="br">]</span></h2><a href="#teams">FULL TABLE ▸</a></div>
-      <div class="grid-2">
+      <div class="grid-2" id="standings-grid">
         <section class="window"><div class="titlebar">EAST.TXT</div><div class="well table-wrap" style="margin-top: 3px" id="east"></div></section>
         <section class="window"><div class="titlebar">WEST.TXT</div><div class="well table-wrap" style="margin-top: 3px" id="west"></div></section>
       </div>
@@ -112,7 +113,7 @@
           <div class="row" style="justify-content: center">
             <span class="sticker sticker--md sticker--holo">2.5x</span><span class="sticker sticker--md sticker--gold">2.0x</span><span class="sticker sticker--md sticker--silver">1.5x</span>
           </div>
-          <p class="soft" style="margin: 0; font-size: 15px">Stick one on an upcoming game to multiply what it pays. Five a season.</p>
+          <p class="soft" style="margin: 0; font-size: 15px">Stick one on an upcoming game for a bigger night. Five a season.</p>
           <a class="btn" href="#shop/boosters">BUY BOOSTERS</a>
         </div>
       </section>
@@ -152,25 +153,26 @@
     <section class="panel" aria-labelledby="where-title">
       <div class="panel__head"><h2 class="panel__title" id="where-title">WHERE THE SIX PLAY</h2><span class="led" aria-hidden="true"></span></div>
       <div class="panel__body">
-        <p class="soft" style="margin:0">Teams are TBD until the draft. Once they're set, each player shows up here under their team.</p>
         <div class="grid-cards" id="six-teams"></div>
       </div>
     </section>
 
+    <div class="section-head" id="tm-hs-head" hidden><h1 class="section-title"><span class="br">[</span> HIGH SCHOOL <span class="br">]</span></h1><a href="#scores">SCORES ▸</a></div>
+    <section class="window" id="tm-hs-win" hidden><div class="titlebar" id="tm-hs-title">RECORDS.TXT</div><div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact" id="tm-hs-records"></table></div></section>
+
     <div class="section-head" id="standings"><h1 class="section-title"><span class="br">[</span> STANDINGS <span class="br">]</span></h1><span class="muted" id="as-of"></span></div>
-    <div class="grid-2">
+    <div class="grid-2" id="standings-grid">
       <section class="window" aria-label="Eastern Conference"><div class="titlebar">EAST.TXT</div><div class="well table-wrap" style="margin-top:3px" id="east"></div></section>
       <section class="window" aria-label="Western Conference"><div class="titlebar">WEST.TXT</div><div class="well table-wrap" style="margin-top:3px" id="west"></div></section>
     </div>
 
     <div class="section-head" id="modes"><h2 class="section-title"><span class="br">[</span> FRONT-OFFICE MODES <span class="br">]</span></h2><a href="#ratings/ai">HOW THE FRONT-OFFICE AI WORKS ▸</a></div>
-    <section class="window" aria-labelledby="fm-title">
+    <section class="window" id="fm-win" aria-labelledby="fm-title">
       <div class="titlebar" id="fm-title">FRONT_OFFICE_AI.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="toolbar-95">
         <label>Show <select class="field-95" id="fm-filter"><option value="">All modes</option></select></label>
         <span class="ml-auto" id="fm-count" aria-live="polite"></span>
       </div>
-      <p class="note-95" style="margin:0 8px 8px">Every offseason each front office sizes up its roster on paper and picks one of five modes. The mode decides what it values in the draft, in trades and in free agency. Click a team to see its needs, its weights and who it's after. Real teams and players from 1997-98, rated from their real stats; the six join them later.</p>
       <div class="mode-strip" id="fm-strip"></div>
       <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact" id="fm-table"></table></div>
     </section>
@@ -182,7 +184,6 @@
         <label>Season <select class="field-95" id="fo-season"></select></label>
         <span class="ml-auto" id="fo-count" aria-live="polite"></span>
       </div>
-      <p class="note-95" style="margin:0 8px 8px">Every team runs five philosophies, picked to fit the era and its front office's theme. Themes never change; identities shift from season to season. Worked out on the fly for now; the sim saves them for good once it plays the seasons.</p>
       <div class="well table-wrap"><table class="table-95 table-95--compact" id="fo-table"></table></div>
       <div class="note-95" style="margin:8px" id="fo-trends"></div>
     </section>
@@ -249,14 +250,25 @@
 
 <template id="view-scores">
   <div class="stack" id="scores">
-    <div class="section-head"><h1 class="section-title"><span class="br">[</span> SCORES <span class="br">]</span></h1><a href="#teams/standings">STANDINGS ▸</a></div>
-    <section class="window" aria-labelledby="sc-title">
+    <div class="section-head"><h1 class="section-title"><span class="br">[</span> SCORES <span class="br">]</span></h1><a href="#teams/standings" id="sc-other">STANDINGS ▸</a></div>
+    <section class="window" id="hs-scores" aria-labelledby="hsc-title" hidden>
+      <div class="titlebar" id="hsc-title">HIGH_SCHOOL.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="toolbar-95">
+        <label>Week <select class="field-95" id="hsc-week"></select></label>
+        <span class="ml-auto" id="hsc-count" aria-live="polite"></span>
+      </div>
+      <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact" id="hsc-table"></table></div>
+    </section>
+    <section class="window" id="hs-records-win" aria-labelledby="hsr-title" hidden>
+      <div class="titlebar" id="hsr-title">RECORDS.TXT</div>
+      <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact" id="hsr-table"></table></div>
+    </section>
+    <section class="window" id="sc-win" aria-labelledby="sc-title">
       <div class="titlebar" id="sc-title">SCORES.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="toolbar-95">
         <label>Two weeks <select class="field-95" id="sc-batch"></select></label>
         <span class="ml-auto" id="sc-count" aria-live="polite"></span>
       </div>
-      <p class="note-95" id="sc-note">Every game the sim has published, two weeks at a time. Click a score for its box score and play-by-play.</p>
       <div id="sc-champ"></div>
       <div id="sc-days"></div>
     </section>
@@ -527,7 +539,7 @@
       </div>
       <div role="tabpanel" id="tab-log" aria-labelledby="t-log" hidden>
         <div class="well table-wrap" style="margin:8px"><table class="table-95 table-95--compact box-95" id="log"></table></div>
-        <p class="note-95" style="margin:0 8px 8px">Every game is graded against what this overall should produce in those minutes, so a 95 and a 72 having the same kind of night are paid the same. <a href="#ratings/xp">How XP works ▸</a></p>
+        <p class="note-95" style="margin:0 8px 8px"><a href="#ratings/xp">How XP works ▸</a></p>
       </div>
       <div role="tabpanel" id="tab-awards" aria-labelledby="t-awards" class="dialog__body" hidden>
         <div class="dialog__msg"><span id="awards-icon"></span><p>No awards yet. Weekly and season awards show up here once they're handed out.</p></div>
@@ -585,7 +597,6 @@
       <div class="titlebar" id="cp-title">CAMPS.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="addressbar"><a href="#home">◀ Home</a><span class="addressbar__path">C:\EGE\SUMMER_1996\</span></div>
       <div class="dialog__body">
-        <p style="margin:0">After the junior year, each of the six goes to <b>one</b> summer camp. Each pays in XP, Rep and hot streaks, and some bring college offers. The national showcases can make your recruitment or cost you; the development camps pay the same whatever happens.</p>
         <div class="facts" id="cp-facts"></div>
         <p class="note-95" style="margin:0" id="cp-note"></p>
       </div>
@@ -615,7 +626,6 @@
     <section class="window" aria-labelledby="tl-title">
       <div class="titlebar" id="tl-title">TIMELINE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="dialog__body">
-        <p style="margin:0">The sim starts in the six's junior year of high school, 1995-96. They graduate in 1997 and play their first college season in 1997-98. From there each one picks his own road: one-and-done in the 1998 draft, or another year or more in school. The NBA around them starts in 1997-98, and its front offices play the way that era played: slow, physical and through the post, with the three-point offenses only taking over as the league gets close to 2010.</p>
         <div class="facts" id="tl-now"></div>
       </div>
     </section>
@@ -630,7 +640,6 @@
     <section class="window" aria-label="Where each of the six plays, season by season">
       <div class="titlebar">ROAD.DAT</div>
       <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact road" id="road-table"></table></div>
-      <p class="soft-95" style="margin:8px">Each player's road is his own: he signs with a college in his senior year, then decides each spring whether to stay in school or declare for the draft. Do it from the Career tab on your player card.</p>
     </section>
 
     <div class="grid-2">
@@ -649,7 +658,6 @@
     <div class="section-head" id="eras"><h2 class="section-title"><span class="br">[</span> THE NBA, SEASON BY SEASON <span class="br">]</span></h2><a href="#teams/offices">FRONT OFFICES ▸</a></div>
     <section class="window" aria-labelledby="era-title">
       <div class="titlebar" id="era-title">ERAS.DAT</div>
-      <p class="note-95" style="margin:8px">Front offices pick their schemes to fit the era. 3PT OFFENSES counts the teams built around high-volume three-point shooting; TWO-BIG counts the ones that still start two bigs. Almost no one shoots threes for a living in 1997, and it only ramps up as the league gets near 2010.</p>
       <div class="well table-wrap"><table class="table-95 table-95--compact" id="era-table"></table></div>
     </section>
   </div>
@@ -848,7 +856,7 @@
         </div>
 
         <div role="tabpanel" id="tab-ratings" aria-labelledby="t-ratings" class="window__body" style="gap:10px">
-          <p style="margin:0">Points cost XP, and the higher a rating, the more the next point costs: <b id="price-line"></b>. Athletics only goes up through training. Your overall only counts the skills that matter at your position, so look for <b>CORE</b>. <a href="#ratings/xp">How XP works ▸</a></p>
+          <p style="margin:0">Next point: <b id="price-line"></b>. <a href="#ratings/xp">How XP works ▸</a></p>
           <div class="toolbar-95" style="padding:0">
             <label>Group <select class="field-95" id="group"></select></label>
             <label>Sort <select class="field-95" id="sort">

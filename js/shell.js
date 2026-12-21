@@ -67,6 +67,24 @@
         l[7] + '-' + l[8] + ' FG, ' + l[9] + '-' + l[10] + ' 3P, ' + l[11] + '-' + l[12] + ' FT in ' + l[0] + ' MIN';
     },
 
+    /* the six's high-school records (data.highSchool().records) as a table */
+    hsRecordTable: function (rows) {
+      var game = function (g, played) {
+        if (!g) { return '<span class="muted">—</span>'; }
+        return (played ? '<b class="' + (g.won ? 'win' : 'loss') + '">' + (g.won ? 'W' : 'L') + ' ' + g.us + '–' + g.them + '</b> ' : 'Wk ' + g.n + ' ') +
+          (g.home ? 'vs ' : '@ ') + ui.esc(g.opp);
+      };
+      return '<thead><tr><th scope="col">PLAYER</th><th scope="col">SCHOOL</th><th scope="col" class="num nowrap">W-L</th><th scope="col">STRK</th>' +
+        '<th scope="col">LAST</th><th scope="col">NEXT</th></tr></thead><tbody>' + rows.map(function (r) {
+          return '<tr><th scope="row" class="nowrap"><a href="#' + r.id + '">' + ui.esc(r.name) + '</a></th><td>' + ui.esc(r.school) + '</td>' +
+            '<td class="num nowrap">' + r.w + '-' + r.l + '</td><td>' + (r.streak || '—') + '</td><td>' + game(r.last, true) + '</td><td>' + game(r.next, false) + '</td></tr>';
+        }).join('') + '</tbody>';
+    },
+    /* one of the six's games as a line: "W 66–43 vs Normal Community" */
+    hsResult: function (l) {
+      return (l.won ? 'W' : 'L') + ' ' + l.us + '–' + l.them + ' ' + (l.home ? 'vs ' : '@ ') + l.opp;
+    },
+
     /* a hot streak's flame in its tier's colour (js/streaks.js) */
     flame: function (tier, size, title) {
       var t = EGE.streaks.tiers[tier];

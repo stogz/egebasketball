@@ -154,6 +154,12 @@
       lines: res.box[side], team: res.team[side], res: res
     };
   }
+  /* two given teams: two of the six's schools meeting each other. Returns
+     the engine's result (score, box and team by side, home first) */
+  function playMatch(home, away, seed, opts) {
+    opts = opts || {};
+    return G.play(home, away, { year: opts.year || 1995, level: 'hs', seed: 'hs:' + seed, log: !!opts.log });
+  }
   /* the team with one player on a hot streak: { rating: plus } (the engine
      adds it on top of the high-school ratings, js/game.js heat()) */
   function withStreak(us, playerId, boosts) {
@@ -294,6 +300,7 @@
     strength: strength,
     playSeason: playSeason,
     playGame: playGame,
+    playMatch: playMatch,
     withStreak: withStreak,
     REP: REP,
     rep: { base: base, afterGame: afterGame, adjust: adjust, expected: expected, tier: tier, tiers: TIERS, onCurve: onCurve, demonstrated: demonstrated, season: season },

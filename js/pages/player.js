@@ -78,7 +78,7 @@
       $('pos').textContent = 'POS ' + p.pos;
       $('ovr').textContent = p.ovr;
       $('ovr-tier').textContent = p.tier.toUpperCase() + ' TIER';
-      $('trend').textContent = p.trend > 0 ? '▲ +' + p.trend + ' this season' : (p.trend < 0 ? '▼ ' + p.trend + ' this season' : '— even this season');
+      $('trend').textContent = p.trend == null ? '' : (p.trend > 0 ? '▲ +' + p.trend + ' this season' : (p.trend < 0 ? '▼ ' + p.trend + ' this season' : '— even this season'));
       $('trend').className = 'ovr-orb__trend' + (p.trend < 0 ? ' loss' : '');
 
       /* headshot: a picture if there is one, the dashed slot if not */
@@ -102,7 +102,7 @@
       $('gp').textContent = s.gp + ' GP · ' + s.min.toFixed(1) + ' MIN';
       $('averages').innerHTML = [['PTS', s.pts], ['REB', s.reb], ['AST', s.ast], ['STL', s.stl], ['BLK', s.blk], ['FG%', s.fg], ['3P%', s.tp]]
         .map(function (x) {
-          return '<div class="cell stat"><span class="lbl" style="font-size:18px">' + x[0] + '</span><span class="stat__value">' + (x[1] ? x[1].toFixed(1) : '—') + '</span></div>';
+          return '<div class="cell stat"><span class="lbl" style="font-size:18px">' + x[0] + '</span><span class="stat__value">' + (s.gp && x[1] != null ? x[1].toFixed(1) : '—') + '</span></div>';
         }).join('');
 
       function bar(label, n, about) {
