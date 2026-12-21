@@ -69,10 +69,20 @@
         if (g.waiting) {
           $('lv-board').innerHTML = board(g, null, false);
           $('lv-note').textContent = 'Waiting for the admin to start it. Everyone watching sees it from tip-off at the same moment.';
-          $('lv-tools').innerHTML = '<button class="btn-95 btn-95--default" type="button" id="lv-start">Start the LIVE (admin)</button>';
-          $('lv-start').addEventListener('click', function () {
-            data.liveStart(id).then(function () { load(); }).catch(function (e) { ui.toast('LIVE', ui.esc(e.message), 'warning'); });
-          }, { signal: signal });
+          if (EGE.auth.isAdmin()) {
+            $('lv-tools').innerHTML = '<button class="btn-95 btn-95--default" type="button" id="lv-start">Start the LIVE (admin)</button>';
+            $('lv-start').addEventListener('click', function () {
+              data.liveStart(id).then(function () { load(); }).catch(function (e) { ui.toast('LIVE', ui.esc(e.message), 'warning'); });
+            }, { signal: signal });
+          } else {
+            $('lv-tools').innerHTML = '';
+          }
+          /* live: look for the admin's start every 15 seconds */
+          if (EGE.neon && EGE.neon.live && !timer) {
+            timer = setInterval(function () {
+              EGE.neon.sync(true).then(function (changed) { if (changed) { clearInterval(timer); timer = null; load(); } });
+            }, 15000);
+          }
           return;
         }
         run(g);

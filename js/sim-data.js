@@ -44,10 +44,62 @@
   function fail(m) { return Promise.reject(new Error(m)); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
+  /* LIVE (js/neon.js): one league_state row a season, 'sim:<year>' (that
+     season plus its Discord posts, everyone reads it), and 'sim-preview'
+     (the two weeks waiting on the admin, admins only). Only an admin's
+     changes are sent; anyone else's (a season set up to look at it) stay in
+     this visit's memory until the admin publishes something new. */
+  var N = EGE.neon;
+  function live() { return !!(N && N.live); }
+  var mem = null;
+  var memKey = null;
+  function versions() {
+    return Object.keys(N.league).filter(function (k) { return /^sim/.test(k); }).sort()
+      .map(function (k) { return k + '@' + N.league[k].version; }).join(',');
+  }
+  function fromNeon() {
+    var store = { seasons: {}, posts: {}, preview: null };
+    Object.keys(N.league).forEach(function (k) {
+      var m = /^sim:(\d{4})$/.exec(k);
+      if (!m) { return; }
+      var row = N.leagueState(k) || {};
+      if (row.season) { store.seasons[m[1]] = row.season; }
+      Object.keys(row.posts || {}).forEach(function (pk) { store.posts[pk] = row.posts[pk]; });
+    });
+    var pv = N.leagueState('sim-preview');
+    store.preview = (pv && pv.preview) || null;
+    return store;
+  }
   function load() {
+    if (live()) {
+      var v = versions();
+      if (!mem || memKey !== v) { mem = fromNeon(); memKey = v; }
+      return clone(mem);
+    }
     try { return JSON.parse(window.localStorage.getItem(KEY)) || { seasons: {}, preview: null }; } catch (e) { return { seasons: {}, preview: null }; }
   }
   function save(store) {
+    if (live()) {
+      mem = clone(store);
+      if (N.admin) {
+        var years = {};
+        Object.keys(store.seasons || {}).forEach(function (y) { years[y] = true; });
+        Object.keys(store.posts || {}).forEach(function (pk) { years[pk.split(':')[0]] = true; });
+        Object.keys(N.league).forEach(function (k) { var m = /^sim:(\d{4})$/.exec(k); if (m) { years[m[1]] = true; } });
+        Object.keys(years).forEach(function (y) {
+          var posts = {};
+          Object.keys(store.posts || {}).forEach(function (pk) { if (pk.split(':')[0] === y) { posts[pk] = store.posts[pk]; } });
+          var row = { season: store.seasons[y] || null, posts: posts };
+          var had = N.leagueState('sim:' + y) || { season: null, posts: {} };
+          if (JSON.stringify(row) !== JSON.stringify({ season: had.season || null, posts: had.posts || {} })) { N.saveLeague('sim:' + y, row); }
+        });
+        var pv = { preview: store.preview || null };
+        var hadPv = N.leagueState('sim-preview') || {};
+        if (JSON.stringify(pv) !== JSON.stringify({ preview: hadPv.preview || null })) { N.saveLeague('sim-preview', pv); }
+      }
+      memKey = versions();
+      return;
+    }
     try { window.localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* this visit only */ }
   }
 
@@ -198,10 +250,17 @@
     });
     EGE.real.setRecords(st.year, rec);
   }
-  (function () {
+  function shareAll() {
     var store = load();
     Object.keys(store.seasons).forEach(function (y) { if (store.seasons[y].published) { shareRecords(store.seasons[y]); } });
-  }());
+  }
+  shareAll();
+  /* live: again once the published seasons are in, and when the admin publishes more */
+  if (N) {
+    N.onBoot = N.onBoot || [];
+    N.onBoot.push(shareAll);
+    N.onChange(function () { if (versions() !== memKey) { shareAll(); } });
+  }
 
   /* --- the Discord post ----------------------------------------------------------------
      Built here, sent by the bot (bot/, like EGE Football: the webhook is a

@@ -3,16 +3,20 @@
    Every page reads and writes through EGE.data, and every call returns a
    Promise, so swapping the stubs for Neon later doesn't touch the pages.
 
-   RIGHT NOW (EGE.config.demo): sample data from js/sample-data.js, with your
-   XP, cash, purchases, boosters, sponsors and cards kept in this browser
-   (localStorage `ege.demo.v2`). "Reset sample data" in the footer clears
-   them. Every price and payout comes from js/economy.js.
+   LIVE (js/neon.js, neon/schema.sql): the six's saves (XP, cash,
+   purchases, boosters, sponsors, cards, streaks, camps) are rows in Neon,
+   shared by everyone; yours is sent to the server whenever it changes. The
+   league, the schedules and the six's starting ratings are worked out from
+   seeds, the same in every browser, so they aren't stored.
+   Every price and payout comes from js/economy.js.
 
-   LATER (Neon): each function says which table or RPC it should call through
-   the Neon Data API (PostgREST-style: GET /players?select=*, POST /rpc/x).
-   Buying must happen in a Postgres function (RPC) that checks the balance on
-   the server, never in the browser. Cache what you read and fetch only
-   changes, to stay under the free plan's 5 GB a month of egress.
+   SAMPLE MODE (no Neon, or ?demo): the same, kept in this browser only
+   (localStorage `ege.demo.v2`). "Reset sample data" in the footer clears it.
+
+   STILL TO MOVE TO THE SERVER: the price checks. Each purchase is worked out
+   here and the whole save is sent, so the server checks who is saving but
+   not what they bought. The comments on each function name the Postgres
+   function (RPC) that should take over.
    ========================================================================== */
 
 (function () {
@@ -86,10 +90,33 @@
 
   /* --- this browser's saved changes ------------------------------------- */
 
+  /* LIVE (js/neon.js): each player's part (state.users[id]) is his row in
+     Neon's saves table; everyone reads all six, and a save sends only yours
+     (the server refuses anyone else's). What a guest has read stays here. */
+  var N = EGE.neon;
+  function live() { return !!(N && N.live); }
+  var GUEST_KEY = 'ege.guest.v1';
   function load() {
+    if (live()) {
+      var users = {};
+      Object.keys(N.saves).forEach(function (id) { users[id] = N.saveState(id); });
+      var guest = null;
+      try { guest = JSON.parse(window.localStorage.getItem(GUEST_KEY)); } catch (e) { guest = null; }
+      return { users: users, guestRead: (guest && guest.read) || [] };
+    }
     try { return JSON.parse(window.localStorage.getItem(STORE_KEY)) || { users: {} }; } catch (e) { return { users: {} }; }
   }
   function save(state) {
+    if (live()) {
+      var me = N.me;
+      if (me && state.users[me]) {
+        var now = JSON.stringify(state.users[me]);
+        var before = N.saves[me] ? JSON.stringify(N.saves[me].state) : null;
+        if (now !== before) { N.savePlayer(me, state.users[me]); }
+      }
+      try { window.localStorage.setItem(GUEST_KEY, JSON.stringify({ read: state.guestRead || [] })); } catch (e) { /* this visit only */ }
+      return;
+    }
     try { window.localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* private mode: this visit only */ }
   }
   function user(state, id) {

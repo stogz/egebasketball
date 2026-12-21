@@ -78,6 +78,14 @@
     go: draw
   };
 
-  window.addEventListener('hashchange', draw);
-  EGE.shell.refresh().then(draw);
+  /* live (js/neon.js): look for new saves or a new sim before drawing, at
+     most every 20 seconds; if the header's wallet changed, rebuild it */
+  function onHash() {
+    if (!EGE.neon || !EGE.neon.live) { draw(); return; }
+    EGE.neon.sync().then(function (changed) { return changed ? EGE.shell.refresh() : null; }).then(draw, draw);
+  }
+
+  window.addEventListener('hashchange', onHash);
+  var boot = EGE.neon ? EGE.neon.boot() : Promise.resolve(false);
+  boot.then(function () { return EGE.shell.refresh(); }).then(draw);
 }());

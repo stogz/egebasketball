@@ -1036,3 +1036,10 @@ a.taskbar__tray:hover { text-decoration: underline; }
 .camp-grade--quiet { background: #ffe0b0; }
 .camp-grade--rough { background: #ffc4c4; }
 .inventory__tag--camp { background: #00366b; }
+
+/* --- the save light in the footer (live, js/neon.js) --- */
+.taskbar__save { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 10px; margin-right: 6px; box-shadow: var(--sunken); font-size: 13px; letter-spacing: .04em; }
+.taskbar__save::before { content: ""; width: 8px; height: 8px; margin-right: 6px; background: #2e8b57; box-shadow: inset -1px -1px 0 rgba(0,0,0,.35); }
+.taskbar__save--saving::before { background: #e0a000; }
+.taskbar__save--error { color: #a00000; }
+.taskbar__save--error::before { background: #c00000; }
