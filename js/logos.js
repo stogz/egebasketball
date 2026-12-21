@@ -7,8 +7,10 @@
    go by, and so do moves and renames (js/franchises.js): Vancouver's
    Grizzlies, then Memphis's.
 
-   Main logos only (Sam: no alternates, no text logos). To add one, drop the
-   file in img/logos and add its year here.
+   Main logos only (Sam: no alternates, no text logos), except where his zip
+   had just alternates and he picked one: the Mavericks' ball from 2001, and
+   the Suns' sunburst and phoenix. To add one, drop the file in img/logos
+   and add its year here.
    ========================================================================== */
 
 (function () {
@@ -32,7 +34,7 @@
     knicks: [1995, 2011],
     lakers: [1999],
     magic: [2000, 2010],
-    mavericks: [1993],
+    mavericks: [1993, 2001],
     nets: [1997, 2012],
     nuggets: [1993, 2003, 2008, 2018],
     pacers: [1990, 2005, 2017],
@@ -41,6 +43,7 @@
     raptors: [1995],
     rockets: [1995, 2003, 2019],
     spurs: [1989, 2002, 2017],
+    suns: [1992, 2000],
     supersonics: [1995, 2001],
     thunder: [2008],
     timberwolves: [1996, 2008, 2017],
@@ -49,17 +52,13 @@
     wizards: [1997, 2015]
   };
 
-  /* a redesign we have no main logo for: from this season on the team shows
-     its letters instead of a logo it no longer wore. The Suns and the
-     Bobcats have no main logo at all yet. */
-  var RETIRED = { mavericks: 2001 };
-
-  /* 'Trail Blazers', 2003 -> 'img/logos/trailblazers2003.svg', or null.
+  /* 'Trail Blazers', 2003 -> 'img/logos/trailblazers2003.svg', or null
+     (the Bobcats, 2004 to 2013, have no file and show their letters).
      Before a team's oldest file (the Lakers and Magic of 1997) it shows that one. */
   function src(nickname, year) {
     var key = nickname.toLowerCase().replace(/[^a-z0-9]/g, '');
     var years = YEARS[key];
-    if (!years || year >= RETIRED[key]) { return null; }
+    if (!years) { return null; }
     var pick = years.filter(function (y) { return y <= year; }).pop() || years[0];
     return 'img/logos/' + key + pick + '.svg';
   }
