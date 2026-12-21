@@ -312,6 +312,60 @@
   </div>
 </template>
 
+<template id="view-admin">
+  <div class="stack" id="admin">
+    <section class="window" aria-labelledby="ad-title">
+      <div class="titlebar" id="ad-title">ADMIN.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="dialog__body">
+        <p style="margin:0">Total control of the league. Every change here is saved for everyone right away and noted in that player's history.</p>
+        <div class="facts" id="ad-facts"></div>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <label>Site date <select class="field-95" id="ad-date"></select></label>
+          <button class="btn-95 btn-95--default" type="button" id="ad-date-go">Set for everyone</button>
+          <a class="btn-95" href="#sim">Open the sim ▸</a>
+          <a class="btn-95" href="#timeline">Timeline ▸</a>
+        </div>
+        <p class="soft-95" style="margin:0" id="ad-msg" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="window" aria-labelledby="adp-title">
+      <div class="titlebar" id="adp-title">PLAYERS.DB</div>
+      <div class="well table-wrap"><table class="table-95 table-95--compact" id="ad-players"></table></div>
+      <div class="toolbar-95">
+        <label>Give everyone <input class="field-95" type="number" id="ad-all-n" value="500" style="width:8em"></label>
+        <select class="field-95" id="ad-all-what"><option value="xp">XP</option><option value="cash">cash</option></select>
+        <button class="btn-95" type="button" id="ad-all-go">Give</button>
+        <button class="btn-95 ml-auto" type="button" id="ad-all-reset">Reset everyone to the blank slate</button>
+      </div>
+    </section>
+
+    <section class="window" id="ad-edit-win" aria-labelledby="ade-title" hidden>
+      <div class="titlebar" id="ade-title">EDIT_PLAYER.EXE</div>
+      <form class="dialog__body" id="ad-edit">
+        <div class="row" style="flex-wrap:wrap;gap:12px">
+          <label>XP <input class="field-95" type="number" name="xp" min="0" style="width:9em"></label>
+          <label>Cash <input class="field-95" type="number" name="cash" min="0" style="width:9em"></label>
+          <label title="Added to the Rep the games earn, kept between 0 and 100">Rep adjustment <input class="field-95" type="number" name="repAdj" min="-100" max="100" style="width:6em"></label>
+          <label>Holo <input class="field-95" type="number" name="b-holo" min="0" max="99" style="width:5em"></label>
+          <label>Gold <input class="field-95" type="number" name="b-gold" min="0" max="99" style="width:5em"></label>
+          <label>Silver <input class="field-95" type="number" name="b-silver" min="0" max="99" style="width:5em"></label>
+        </div>
+        <p class="soft-95" style="margin:0" id="ad-edit-note"></p>
+        <div class="admin-ratings" id="ad-ratings"></div>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <button class="btn-95 btn-95--default" type="submit">Save changes</button>
+          <button class="btn-95" type="button" id="ad-all25">All ratings to 25</button>
+          <button class="btn-95" type="button" id="ad-cancel">Close</button>
+          <button class="btn-95 ml-auto" type="button" id="ad-release">Free his login (forgot password)</button>
+          <button class="btn-95" type="button" id="ad-reset">Reset to the blank slate</button>
+        </div>
+      </form>
+      <div class="well table-wrap" style="margin:8px"><table class="table-95 table-95--compact" id="ad-log"></table></div>
+    </section>
+  </div>
+</template>
+
 <template id="view-sim">
   <div class="stack" id="sim">
     <section class="window" aria-labelledby="sim-title">
@@ -917,6 +971,7 @@
 <script src="js/pages/game.js?v=dev"></script>
 <script src="js/pages/live.js?v=dev"></script>
 <script src="js/pages/sim.js?v=dev"></script>
+<script src="js/pages/admin.js?v=dev"></script>
 <script src="js/router.js?v=dev"></script>
 </body>
 </html>

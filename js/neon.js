@@ -305,14 +305,16 @@
     var version = rows[id] ? rows[id].version : 0;
     inflight[slot] = true;
     setStatus('saving');
-    var call = kind === 'save' ? rpc('save_player', { p_state: state, p_version: version })
+    /* your own save, or the admin saving someone else's (#admin) */
+    var call = kind === 'save' ? (id === neon.me ? rpc('save_player', { p_state: state, p_version: version })
+      : rpc('admin_save_player', { p_id: id, p_state: state, p_version: version }))
       : rpc('save_league', { p_key: id, p_state: state, p_version: version });
     call.then(function (v) {
       /* keep a newer change made meanwhile; only the version moves */
       rows[id] = { state: pending[slot] !== undefined ? rows[id].state : state, version: Number(v) };
       storeCache();
       delete inflight[slot];
-      if (pending[slot] !== undefined) { flush(kind, id); } else if (!busy()) { setStatus('saved'); }
+      if (pending[slot] !== undefined) { flush(kind, id); } else if (!busy()) { setStatus('saved'); settle(null); }
     }, function (err) {
       delete inflight[slot];
       delete pending[slot];
@@ -323,8 +325,20 @@
       } else {
         setStatus('error', 'Not saved: ' + err.message);
       }
+      if (!busy()) { settle(err); }
     });
   }
+
+  /* resolves once everything is saved (rejects if the last save failed) */
+  var waiters = [];
+  function settle(err) {
+    var w = waiters; waiters = [];
+    w.forEach(function (fn) { fn(err); });
+  }
+  neon.whenSaved = function () {
+    if (!busy()) { return neon.status === 'error' ? Promise.reject(new Error(neon.statusWhy)) : Promise.resolve(true); }
+    return new Promise(function (resolve, reject) { waiters.push(function (err) { if (err) { reject(err); } else { resolve(true); } }); });
+  };
 
   /* your player's save (the server refuses anyone else's) */
   neon.savePlayer = function (id, state) {
@@ -334,6 +348,21 @@
     pending['save:' + id] = copy;
     flush('save', id);
   };
+  /* the admin saving anyone's (the server checks players.is_admin) */
+  neon.adminSavePlayer = function (id, state) {
+    if (!neon.live || !neon.admin) { return; }
+    if (id === neon.me) { neon.savePlayer(id, state); return; }
+    var copy = clone(state);
+    neon.saves[id] = { state: copy, version: neon.saves[id] ? neon.saves[id].version : 0 };
+    pending['save:' + id] = copy;
+    flush('save', id);
+  };
+  /* the admin frees a player's login (forgotten password): his Neon Auth
+     user goes, his save stays, and the next password set claims him */
+  neon.adminRelease = function (id) {
+    return rpc('admin_release_player', { p_id: id }).then(function () { return readAll(); });
+  };
+
   /* the league (admins only) */
   neon.saveLeague = function (key, state) {
     if (!neon.live || !neon.admin) { return; }

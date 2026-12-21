@@ -1043,3 +1043,11 @@ a.taskbar__tray:hover { text-decoration: underline; }
 .taskbar__save--saving::before { background: #e0a000; }
 .taskbar__save--error { color: #a00000; }
 .taskbar__save--error::before { background: #c00000; }
+
+/* --- the admin portal (#admin) --- */
+.admin-ratings { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.admin-ratings__group { margin: 0; padding: 6px 8px 8px; border: 0; box-shadow: var(--sunken); }
+.admin-ratings__group legend { padding: 0 4px; font-size: 14px; }
+.admin-ratings__item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; padding: 2px 0; }
+.admin-ratings__item .field-95 { width: 5em; min-height: 32px; font-size: 15px; }
+#ad-players tr[aria-current="true"] th, #ad-players tr[aria-current="true"] td { background: #fff6cc; }

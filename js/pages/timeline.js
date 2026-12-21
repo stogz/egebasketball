@@ -58,7 +58,14 @@
         '<span class="preview-list__label">' + ui.esc(p.label) + '</span>' +
         (on ? '<span class="chip-live">SHOWING</span>' : '') + '</button>';
     }).join('');
+    /* live: the admin sets the date for everyone */
+    var locked = EGE.neon && EGE.neon.live && !EGE.auth.isAdmin();
+    if (locked) {
+      Array.prototype.forEach.call(document.querySelectorAll('#pv-list [data-preview]'), function (b) { b.disabled = true; });
+      $('preview').querySelector('.note-95').textContent = 'The admin sets the site\'s date for everyone. This is where the league is now.';
+    }
     $('pv-list').addEventListener('click', function (e) {
+      if (locked) { return; }
       var b = e.target.closest('[data-preview]');
       if (!b || b.getAttribute('aria-pressed') === 'true') { return; }
       b.disabled = true;
@@ -66,7 +73,7 @@
         /* every page reads the date at load, so start fresh */
         location.hash = '#timeline/preview';
         location.reload();
-      });
+      }, function (err) { b.disabled = false; ui.toast('Timeline', ui.esc(err.message), 'warning'); });
     });
 
     /* --- the road ------------------------------------------------------------ */
