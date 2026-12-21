@@ -107,7 +107,7 @@
       var where = r.program.label.toLowerCase() + (r.program.sample ? ' (a sample season: nobody has picked a school yet)' : '');
       if (r.status === 'junior') {
         return j.gp ? 'Your junior year so far, ' + j.gp + ' of ' + j.games + ' games at a ' + where + ': ' + line + '. Your base Rep is set when the season ends.'
-          : 'Before your first junior-year game the scouts only have their eye. Your junior year at a ' + where + ' sets your base Rep.';
+          : 'No junior-year minutes yet, so the scouts only have their eye. Your junior year sets your base Rep.';
       }
       var base = 'Set by your junior year at a ' + where + ': ' + line + '.';
       var sign = function (x) { return (x >= 0 ? '+' : '') + x.toFixed(1); };
@@ -275,7 +275,7 @@
   function footerHtml(season) {
     return '<a class="btn-95 taskbar__start" href="#home">Start</a>' +
       '<span class="taskbar__task">EGE_NBA.EXE</span>' +
-      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a href="#teams/standings">League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#admin" title="XP, cash, Rep, ratings, the date (admins)">Admin</a>' : '') +
+      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a href="' + (EGE.config.year < EGE.timeline.nbaFirst ? '#teams' : '#teams/standings') + '">League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#admin" title="XP, cash, Rep, ratings, the date (admins)">Admin</a>' : '') +
       (EGE.config.demo ? '<a href="#" data-reset title="Clears purchases, boosters and cards saved in this browser">Reset sample data</a>' : '') +
       '</span>' + (EGE.neon && EGE.neon.live ? '<span class="taskbar__save" data-save role="status" aria-live="polite"></span>' : '') +
       '<a class="taskbar__tray" href="#timeline" title="' + ui.esc((EGE.config.demo ? 'Preview: ' + season.preview + '. ' : '') + 'See the timeline') + '">' +

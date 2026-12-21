@@ -1049,6 +1049,29 @@
 
   /* what the summer needs from you, for the bell: sign up, you're going,
      how it went (until the early signing period) */
+  /* your last two published high-school games, newest first */
+  function hsNews(p, c, state) {
+    if (!p || c.stage.level !== 'hs') { return []; }
+    var y = CFG.year;
+    var done = hsPlayed(y);
+    if (!done) { return []; }
+    var season = hsSeasonFor(p, y, state);
+    var weeks = T.weeks(y, 'hs');
+    var school = SCH.highSchoolOf(p.id);
+    var out = [];
+    for (var n = done; n >= Math.max(1, done - 1); n -= 1) {
+      var g = hsGameAt(season, n);
+      if (!g) { continue; }
+      var days = Math.max(0, Math.round(T.daysBetween(weeks[n - 1].end, CFG.date)));
+      var b = g.box;
+      out.push({ id: 'hs-' + y + '-' + n, kind: 'game', icon: 'schedule', ahead: days < 1,
+        time: days < 1 ? 'TODAY' : (days < 14 ? days + 'D' : Math.round(days / 7) + 'W'),
+        text: 'Week ' + n + ': ' + (g.won ? 'W' : 'L') + ' ' + g.us + '–' + g.them + ' ' + (g.home ? 'vs ' : '@ ') + school.opponents[(n - 1) % school.opponents.length] + '. ' +
+          (b.sec > 0 ? b.pts + ' pts, ' + (b.oreb + b.dreb) + ' reb, ' + b.ast + ' ast in ' + Math.round(b.sec / 60) + ' min' : 'Didn\'t play') +
+          ', +' + X.fmtXp(g.pay.xp) + (g.pay.cash ? ', +' + X.fmtCash(g.pay.cash) : '') + '.' });
+    }
+    return out;
+  }
   function campNews(p, state) {
     var y = T.classOf - 1;
     var sea = CP.season();
@@ -1439,7 +1462,8 @@
             g.reb = hg.box.oreb + hg.box.dreb;
             g.ast = hg.box.ast;
             g.box = Object.assign({}, hg.box, { min: Math.round(min) });
-            g.pay = X.gamePay({ phase: 'hs', ovr: hsYear.ovr, minutes: min, box: g.box });
+            /* graded against his overall when it was played (what it paid) */
+            g.pay = X.gamePay({ phase: 'hs', ovr: hg.ovr || hsYear.ovr, minutes: min, box: g.box });
           }
           return g;
         });
@@ -1562,6 +1586,7 @@
           var c = careers(state)[userId];
           if (settleCamp(state, userId)) { save(state); }
           campNews(find(userId), state).forEach(function (n) { mine.push(n); });
+          hsNews(find(userId), c, state).forEach(function (n) { mine.push(n); });
           var col = T.college(T.classOf - 1);
           if (c.stage.level === 'hs' && CFG.year === T.classOf - 1 && !savedCareer(state, userId).college && CFG.date <= col.lateSigningEnd) {
             mine.push({ id: 'career-offers-' + T.classOf, kind: 'career', icon: 'players', ahead: true, time: 'NOW',
@@ -1584,14 +1609,21 @@
 
     /* Neon: POST /rpc/mark_notifications_read */
     markNotificationsRead: function (userId) {
-      var state = load();
-      var all = S.notifications.league.concat(userId ? S.notifications.mine : []).map(function (n) { return n.id; });
-      T.calendar(CFG.year).concat(T.calendar(CFG.year + 1)).forEach(function (e) { all.push('cal-' + e.key + '-' + T.iso(e.date)); });
-      all.push('career-offers-' + T.classOf, 'camp-open-' + (T.classOf - 1), 'camp-signed-' + (T.classOf - 1), 'camp-result-' + (T.classOf - 1));
-      for (var dy = T.firstDraft; dy <= T.classOf + T.collegeYears; dy += 1) { all.push('career-declare-' + dy); }
-      if (userId) { user(state, userId).read = all; } else { state.guestRead = all; }
-      save(state);
-      return ok(true);
+      /* what's in the list now (a camp result or a week that isn't out yet
+         still comes in unread later), on top of what was read before */
+      return data.listNotifications(userId).then(function (list) {
+        var run = userId ? function (fn) { return change(fn, MINE); } : function (fn) { return Promise.resolve().then(fn); };
+        return run(function () {
+          var state = load();
+          var had = userId ? (user(state, userId).read || []) : (state.guestRead || []);
+          var all = had.slice();
+          list.concat(S.notifications.league, userId ? S.notifications.mine : []).forEach(function (n) { if (all.indexOf(n.id) === -1) { all.push(n.id); } });
+          all = all.slice(-200);
+          if (userId) { user(state, userId).read = all; } else { state.guestRead = all; }
+          save(state);
+          return ok(true);
+        });
+      });
     },
 
     /* Neon: GET /wallets?user_id=eq.<me> */
@@ -1830,7 +1862,7 @@
       if (careers(state)[userId].stage.level !== 'nba') {
         save(state);
         return ok({ offers: [], deals: u.deals.slice(), max: X.MAX_DEALS,
-          closed: 'Sponsors are for pros. In ' + T.seasonLabel(CFG.year) + ' an amateur can\'t take endorsement money (NCAA rules), so offers start once you\'re in the NBA.' });
+          closed: 'Sponsors start in the NBA.' });
       }
       var offers = sponsorOffersFor(u, find(userId), state);
       save(state);

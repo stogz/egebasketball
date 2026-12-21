@@ -145,7 +145,7 @@
           var pay = g.pay || {};
           var grade = pay.grade
             ? '<span class="grade grade--' + pay.grade.key + '" title="Game Score ' + pay.gameScore + ', expected ' + pay.expected + ' in ' + g.box.min + ' minutes">' + pay.grade.label + '</span>'
-            : '<span class="muted">—</span>';
+            : '<span class="muted">' + (g.box && g.box.sec > 0 ? '—' : 'DNP') + '</span>';
           var fire = (g.streaks || []).map(function (x) { return ui.flame(x.tier, 12, ST.label(x)); }).join('');
           return '<tr><td class="nowrap">' + g.week + (fire ? ' ' + fire : '') + '</td><td>' + (g.home ? 'vs ' : '@ ') + ui.esc(g.opp) + '</td>' +
             '<td class="' + (g.result === 'W' ? 'win' : (g.result === 'L' ? 'loss' : '')) + '">' + g.result + ' ' + g.score + '</td>' +
@@ -221,7 +221,7 @@
         : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : (c.draft ? 'Eligible ' + c.draft.year : 'TBD'));
       $('career-facts').innerHTML = [
         fact('NOW', c.stage.label), fact('TEAM', c.team.name),
-        fact('HIGH SCHOOL', 'Not picked yet (placeholder: ' + hs.short + ')'), fact('CLASS OF', String(T.classOf)),
+        fact('HIGH SCHOOL', EGE.neon && EGE.neon.live ? hs.name : 'Not picked yet (placeholder: ' + hs.short + ')'), fact('CLASS OF', String(T.classOf)),
         fact('COLLEGE', col ? col.name + (col.sample ? ' (sample)' : '') : (CFG.year < T.classOf ? 'Undecided' : 'None')),
         fact('DRAFT', draftFact)
       ].join('');
@@ -326,8 +326,11 @@
       var c = p.contract;
       var amateur = p.phase !== 'nba';
       $('contract-note').hidden = !amateur;
-      $('contract-note').textContent = 'No contract: ' + (p.phase === 'hs' ? 'high-school' : 'college') + ' players can\'t be paid. The first deal is a rookie-scale contract the day ' +
-        (mine ? 'you\'re' : 'he\'s') + ' drafted, and it pays the full XP salary whatever ' + (mine ? 'you\'re' : 'he\'s') + ' worth.';
+      $('contract-note').textContent = 'No contract until the draft.';
+      /* an amateur has nothing to sign yet: no salary table */
+      $('contract-facts').hidden = amateur;
+      $('salary-wrap').hidden = amateur;
+      if (amateur) { return; }
       var facts = [
         ['TEAM', c ? c.team : p.team], ['YEARS', c ? c.years + (c.rookie ? ' (rookie scale)' : '') : (amateur ? 'None' : 'TBD')], ['SALARY', c ? X.fmtMillions(c.aav) + ' a season' : 'TBD'],
         ['XP SALARY', c ? X.fmtXp(c.xp) + ' a season' : 'TBD'],
