@@ -68,6 +68,7 @@
     });
     var pv = N.leagueState('sim-preview');
     store.preview = (pv && pv.preview) || null;
+    store.undo = (pv && pv.undo) || {};
     return store;
   }
   function load() {
@@ -93,9 +94,10 @@
           var had = N.leagueState('sim:' + y) || { season: null, posts: {} };
           if (JSON.stringify(row) !== JSON.stringify({ season: had.season || null, posts: had.posts || {} })) { N.saveLeague('sim:' + y, row); }
         });
-        var pv = { preview: store.preview || null };
+        /* the two weeks waiting, and the undo snapshots: admins only */
+        var pv = { preview: store.preview || null, undo: store.undo || {} };
         var hadPv = N.leagueState('sim-preview') || {};
-        if (JSON.stringify(pv) !== JSON.stringify({ preview: hadPv.preview || null })) { N.saveLeague('sim-preview', pv); }
+        if (JSON.stringify(pv) !== JSON.stringify({ preview: hadPv.preview || null, undo: hadPv.undo || {} })) { N.saveLeague('sim-preview', pv); }
       }
       memKey = versions();
       return;
@@ -385,6 +387,7 @@
         }),
         next: nextBatch(st) ? nextBatch(st).n : null,
         done: !!st.champion,
+        undo: ((store.undo || {})[year] || []).length,
         preview: pv ? {
           batch: pv.batch, start: pv.start, end: pv.end, ms: pv.ms,
           games: pv.games.map(function (id) { return summary(pv.state, S.gameMeta(pv.state, id)); }),
@@ -452,6 +455,9 @@
       var pv = store.preview;
       if (!pv) { return fail('Nothing waiting to publish.'); }
       var st = pv.state;
+      /* keep the season as it was, so this publish can be taken back (the last 4) */
+      store.undo = store.undo || {};
+      store.undo[pv.year] = (store.undo[pv.year] || []).concat([{ batch: pv.batch, state: store.seasons[pv.year] ? clone(store.seasons[pv.year]) : null }]).slice(-4);
       st.published = pv.batch;
       store.seasons[pv.year] = st;
       store.preview = null;
@@ -462,11 +468,30 @@
       return api.simStatus(pv.year).then(function (s) { s.posted = store.posts[pv.year + ':' + pv.batch]; return s; });
     },
 
+    /* take the last published two weeks back off the site: the season goes
+       back to how it was before, its Discord post is dropped, and "Play the
+       next two weeks" plays them again (re-roll, publish) */
+    simUnpublish: function (year) {
+      year = year || CFG.year;
+      var store = load();
+      var stack = (store.undo || {})[year] || [];
+      var last = stack.pop();
+      if (!last) { return fail('Nothing to take back (the last 4 publishes can be).'); }
+      if (last.state) { store.seasons[year] = last.state; } else { delete store.seasons[year]; }
+      if (store.posts) { delete store.posts[year + ':' + last.batch]; }
+      store.undo[year] = stack;
+      store.preview = null;
+      save(store);
+      if (store.seasons[year]) { shareRecords(store.seasons[year]); } else if (EGE.real && EGE.real.setRecords) { EGE.real.setRecords(year, null); }
+      return api.simStatus(year).then(function (st) { st.undone = last.batch; return st; });
+    },
+
     /* start the season over (everything published is dropped) */
     simReset: function (year) {
       year = year || CFG.year;
       var store = load();
       delete store.seasons[year];
+      if (store.undo) { delete store.undo[year]; }
       if (store.preview && store.preview.year === year) { store.preview = null; }
       save(store);
       if (EGE.real && EGE.real.setRecords) { EGE.real.setRecords(year, null); }

@@ -203,7 +203,8 @@
       notBuilt: level !== 'hs' && level !== 'pre',
       events: cal.map(function (e) { return T.fmt(e.date, false) + ': ' + e.label; }),
       next: T.iso(next), nextLabel: T.fmt(next),
-      preview: pv ? previewOut(pv) : null
+      preview: pv ? previewOut(pv) : null,
+      lastPublished: (function () { var l = lastPublished(); return l ? { year: l.year, n: l.n, label: T.seasonLabel(l.year) + ', week ' + l.n } : null; }())
     };
   }
   function previewOut(pv) {
@@ -293,6 +294,42 @@
       });
     });
   }
+  /* the last published high-school week, back off the site */
+  function lastPublished() {
+    var out = null;
+    [T.classOf - 1, T.classOf - 2].forEach(function (y) {
+      if (out) { return; }
+      var row = getLeague('hs:' + y);
+      if (row && row.weeks > 0) { out = { year: y, n: row.weeks, row: row }; }
+    });
+    return out;
+  }
+  function unpublishWeek() {
+    var last = lastPublished();
+    if (!last) { return fail('No published week to take back.'); }
+    var state = load();
+    var w = T.weeks(last.year, 'hs')[last.n - 1];
+    var pv = { year: last.year, n: last.n, start: T.iso(w.start), end: T.iso(w.end), games: {}, salt: {} };
+    S.players.forEach(function (p) {
+      var list = (last.row.games || {})[p.id] || [];
+      var g = list[last.n - 1];
+      if (!g) { return; }
+      pv.games[p.id] = g;
+      list.length = last.n - 1;
+      var u = user(state, p.id);
+      u.xp = Math.max(0, u.xp - ((g.pay && g.pay.xp) || 0));
+      u.cash = Math.max(0, u.cash - ((g.pay && g.pay.cash) || 0));
+      log(u, 'admin', 'Week ' + last.n + ' taken back by the admin', '-' + X.fmtXp((g.pay && g.pay.xp) || 0) + ((g.pay && g.pay.cash) ? ' · -' + X.fmtCash(g.pay.cash) : ''), 'bad');
+      if (live()) { if (p.id === N.me) { save(state); } else { N.adminSavePlayer(p.id, state.users[p.id]); } }
+    });
+    if (!live()) { save(state); }
+    last.row.weeks = last.n - 1;
+    setLeague('hs:' + last.year, last.row);
+    setLeague('week-preview', { preview: pv });
+    moveDate(w.start);
+    return whenLeagueSaved().then(function () { return { year: last.year, n: last.n, date: T.iso(w.start) }; });
+  }
+
   /* to any date: weeks of games on the way are played and published (no post) */
   function jumpTo(t) {
     if (!t || isNaN(t.getTime())) { return fail('That isn\'t a date.'); }
@@ -1815,6 +1852,13 @@
       publishWeek: function () {
         if (!isAdmin()) { return fail('Admins only.'); }
         return fresh().then(publishWeek);
+      },
+      /* take the last published week back off the site: its games go back
+         to waiting on the admin (re-roll them, publish again), the pay comes
+         back off, and the date goes back to that week's Monday */
+      unpublishWeek: function () {
+        if (!isAdmin()) { return fail('Admins only.'); }
+        return fresh().then(unpublishWeek);
       },
       /* any date (Monday or not). Weeks of games it skips are played and
          published on the way, without a Discord post */
