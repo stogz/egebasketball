@@ -24,37 +24,37 @@
     bulls: [1966],
     cavaliers: [1994, 2003, 2010, 2017],
     celtics: [1996],
-    clippers: [1991],
-    grizzlies: [1995, 2001, 2004],
+    clippers: [1984, 2010, 2015],
+    grizzlies: [1995, 2001, 2004, 2018],
     hawks: [1995, 2007, 2020],
     heat: [1988, 1999],
-    hornets: [1988, 2002, 2008, 2014],       /* Charlotte, New Orleans twice, Charlotte again */
-    jazz: [1996, 2004, 2010, 2016],
+    hornets: [1988, 2002, 2014],       /* Charlotte, New Orleans, Charlotte again */
+    jazz: [1996, 2004, 2010],
     kings: [1994, 2016],
     knicks: [1995, 2011],
     lakers: [1999],
-    magic: [2000, 2010],
+    magic: [1989, 2000],
     mavericks: [1980, 2001],
     nets: [1997, 2012],
-    nuggets: [1993, 2003, 2008, 2018],
-    pacers: [1990, 2005, 2017],
+    nuggets: [1993, 2003, 2018],
+    pacers: [1990, 2005],
     pelicans: [2013],
     pistons: [1996, 2001, 2005, 2017],
-    raptors: [1995],
+    raptors: [1995, 2008, 2015],
     rockets: [1995, 2003, 2019],
     spurs: [1989],
-    suns: [1992, 2013],
+    suns: [1992, 2000, 2013],
     supersonics: [1995, 2001],
     thunder: [2008],
     timberwolves: [1996, 2017],
     trailblazers: [1991, 2002, 2017],
     warriors: [1997, 2010, 2019],
-    wizards: [1997, 2015]
+    wizards: [1997, 2011, 2015]
   };
 
   /* 'Trail Blazers', 2003 -> 'img/logos/trailblazers2002.svg', or null
      for a team with no file.
-     Before a team's oldest file (the Lakers and Magic of 1997) it shows that one. */
+     Before a team's oldest file (the Lakers of 1997) it shows that one. */
   function src(nickname, year) {
     var key = nickname.toLowerCase().replace(/[^a-z0-9]/g, '');
     var years = YEARS[key];
