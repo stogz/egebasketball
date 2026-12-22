@@ -5,7 +5,7 @@
    Checks js/logos.js against img/logos: every listed file exists, every
    file is listed, and every team-season from 1997-98 to 2019-20 gets the
    newest logo its nickname has up to that year. Prints which logo each
-   team wears when, and the seasons with no logo (letters) or an early one.
+   team wears when, and the seasons that borrow a slightly later one (early).
    ========================================================================== */
 
 'use strict';
@@ -41,13 +41,14 @@ var FIRST = EGE.franchises.firstSeason;
 var LAST = 2019;
 var runs = {};
 var wrong = [];
+var none = [];
 for (var y = FIRST; y <= LAST; y += 1) {
   EGE.franchises.forSeason(y).forEach(function (t) {
     var nick = t.name.toLowerCase().replace(/[^a-z0-9]/g, '');
     var src = EGE.logos.src(t.name, y);
-    var name = src ? path.basename(src, '.svg') : 'letters';
+    var name = src ? path.basename(src, '.svg') : 'NONE';
     var from = src ? Number(name.slice(-4)) : null;
-    if (src) {
+    if (!src) { none.push(t.abbr + ' ' + y); } else {
       var newer = files.some(function (f) { var fy = Number(f.slice(-8, -4)); return f.slice(0, -8) === nick && fy > from && fy <= y; });
       if (name.slice(0, -4) !== nick || files.indexOf(name + '.svg') < 0 || newer) { wrong.push(t.abbr + ' ' + y + ' ' + name); }
     }
@@ -56,6 +57,7 @@ for (var y = FIRST; y <= LAST; y += 1) {
     if (!list.length || list[list.length - 1].tag !== tag) { list.push({ tag: tag, from: y }); }
   });
 }
+check(!none.length, 'every team-season has a logo' + (none.length ? ': not ' + none.join(', ') : ''));
 check(!wrong.length, 'every team-season wears its own nickname\'s newest logo' + (wrong.length ? ': ' + wrong.join(', ') : ''));
 
 console.log('');

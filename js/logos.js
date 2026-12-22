@@ -8,8 +8,8 @@
    Grizzlies, then Memphis's.
 
    The files are Sam's picks: one per look, the version with the least text,
-   because they're shown as small icons. To add one, drop the file in
-   img/logos and add its year here.
+   because they're shown as small icons. All SVG, no background, cropped to
+   the artwork. To add one, drop the file in img/logos and add its year here.
    ========================================================================== */
 
 (function () {
@@ -19,6 +19,7 @@
 
   var YEARS = {
     '76ers': [1997, 2009, 2015],
+    bobcats: [2004, 2013],
     bucks: [1993, 2006, 2015],
     bulls: [1966],
     cavaliers: [1994, 2003, 2010, 2017],
@@ -41,18 +42,18 @@
     pistons: [1996, 2001, 2005, 2017],
     raptors: [1995],
     rockets: [1995, 2003, 2019],
-    spurs: [1989, 2002, 2017],
-    suns: [1992, 2000],
+    spurs: [1989],
+    suns: [1992, 2013],
     supersonics: [1995, 2001],
     thunder: [2008],
-    timberwolves: [1996, 2008, 2017],
+    timberwolves: [1996, 2017],
     trailblazers: [1991, 2002, 2017],
     warriors: [1997, 2010, 2019],
     wizards: [1997, 2015]
   };
 
   /* 'Trail Blazers', 2003 -> 'img/logos/trailblazers2002.svg', or null
-     (the Bobcats, 2004 to 2013, have no file and show their letters).
+     for a team with no file.
      Before a team's oldest file (the Lakers and Magic of 1997) it shows that one. */
   function src(nickname, year) {
     var key = nickname.toLowerCase().replace(/[^a-z0-9]/g, '');
