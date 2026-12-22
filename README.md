@@ -46,8 +46,8 @@ Each view is a `<template id="view-NAME">` in `index.html` and a script in
 css/style.css        the whole look (tokens, components, layout)
 fonts/               FF Gothic One Two Condensed, display font, ALL CAPS only
 img/                 the spinning logo ball (+ a still frame for reduced motion)
-img/logos/           main team logos, <nickname><first season>.svg: hawks2007.svg is Atlanta
-                     from 2007-08 until hawks2015.svg takes over
+img/logos/           team logos, <nickname><first season>.svg: pistons2005.svg is Detroit
+                     from 2005-06 until pistons2017.svg takes over
 img/headshots/       drop <player id>.png here (3:4) and the player card uses it
 icons/*.svg          one-colour 12x12 pixel icons (js/icons.js inlines them)
 js/config.js         settings and the Neon URLs

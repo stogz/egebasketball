@@ -7,10 +7,9 @@
    go by, and so do moves and renames (js/franchises.js): Vancouver's
    Grizzlies, then Memphis's.
 
-   Main logos only (Sam: no alternates, no text logos), except where his zip
-   had just alternates and he picked one: the Mavericks' horse from 2001, and
-   the Suns' sunburst and phoenix. To add one, drop the file in img/logos
-   and add its year here.
+   The files are Sam's picks: one per look, the version with the least text,
+   because they're shown as small icons. To add one, drop the file in
+   img/logos and add its year here.
    ========================================================================== */
 
 (function () {
@@ -24,9 +23,9 @@
     bulls: [1966],
     cavaliers: [1994, 2003, 2010, 2017],
     celtics: [1996],
-    clippers: [1984],
+    clippers: [1991],
     grizzlies: [1995, 2001, 2004],
-    hawks: [1995, 2007, 2015, 2020],
+    hawks: [1995, 2007, 2020],
     heat: [1988, 1999],
     hornets: [1988, 2002, 2008, 2014],       /* Charlotte, New Orleans twice, Charlotte again */
     jazz: [1996, 2004, 2010, 2016],
@@ -34,7 +33,7 @@
     knicks: [1995, 2011],
     lakers: [1999],
     magic: [2000, 2010],
-    mavericks: [1993, 2001],
+    mavericks: [1980, 2001],
     nets: [1997, 2012],
     nuggets: [1993, 2003, 2008, 2018],
     pacers: [1990, 2005, 2017],
@@ -47,12 +46,12 @@
     supersonics: [1995, 2001],
     thunder: [2008],
     timberwolves: [1996, 2008, 2017],
-    trailblazers: [1991, 2002, 2003, 2004, 2017],
+    trailblazers: [1991, 2002, 2017],
     warriors: [1997, 2010, 2019],
     wizards: [1997, 2015]
   };
 
-  /* 'Trail Blazers', 2003 -> 'img/logos/trailblazers2003.svg', or null
+  /* 'Trail Blazers', 2003 -> 'img/logos/trailblazers2002.svg', or null
      (the Bobcats, 2004 to 2013, have no file and show their letters).
      Before a team's oldest file (the Lakers and Magic of 1997) it shows that one. */
   function src(nickname, year) {
