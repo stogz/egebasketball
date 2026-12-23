@@ -26,7 +26,7 @@
     celtics: [1996],
     clippers: [1984, 2010, 2015],
     grizzlies: [1995, 2001, 2004, 2018],
-    hawks: [1995, 2007, 2020],
+    hawks: [1995, 2007, 2015, 2020],
     heat: [1988, 1999],
     hornets: [1988, 2002, 2014],       /* Charlotte, New Orleans, Charlotte again */
     jazz: [1996, 2004, 2010],
