@@ -65,7 +65,7 @@
   function bio(id) {
     var b = D.players[id];
     if (!b) { return null; }
-    return { name: b[0], height: b[1], weight: b[2], college: b[3], country: b[4], draftYear: b[5], pick: b[6], firstSeason: b[7] };
+    return { name: b[0], height: b[1], weight: b[2], college: b[3], country: b[4], draftYear: b[5], pick: b[6], firstSeason: b[7], nbaId: b[12] || 0 };
   }
   /* hidden, with potential: how his real career went (see progress) */
   function careerOf(id) {
@@ -80,7 +80,7 @@
     var p = {
       id: row[0], name: b.name, age: row[1], ratings: r, ovr: A.overall(r), pos: A.bestPosition(r),
       ceiling: row[3], potential: row[4], career: careerOf(row[0]), real: true,
-      height: heightLabel(b.height), weight: b.weight ? b.weight + ' lb' : 'TBD', college: b.college, country: b.country
+      nbaId: b.nbaId, height: heightLabel(b.height), weight: b.weight ? b.weight + ' lb' : 'TBD', college: b.college, country: b.country
     };
     p.arch = A.archetype(r).key;
     if (draftRow) {

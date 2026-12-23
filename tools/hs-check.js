@@ -103,7 +103,7 @@ check('The same seed plays the same game', JSON.stringify(again) === JSON.string
 
 /* --- 2. the NBA didn't move --------------------------------------------------------- */
 console.log('\nTHE NBA');
-var NBA_PRINT = '25916a296a';   /* engine VERSION 2, the 1999-00 opening rosters, the first 60 games of the schedule */
+var NBA_PRINT = 'b82baad45c';   /* engine VERSION 2, the 1999-00 opening rosters, the first 60 games of the schedule */
 var S = EGE.season;
 var ctx = { year: 1999, teams: EGE.real.season(1999, 0) };
 var hash = crypto.createHash('sha1');

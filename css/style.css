@@ -875,6 +875,41 @@ img.icon { image-rendering: pixelated; }
 .team-logo--lg { width: 132px; height: 96px; margin: 0; }
 .pcard .team-logo, .table-95--hover tbody tr:hover .team-logo { filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff); }
 
+/* a team's page: its place, the starting five, everyone's season */
+.facts--big .fact__value { font-family: var(--font-pixel); font-size: 20px; }
+/* ui.headshot(): nba.com pictures are 1040x760 with no background
+   (.headshot is the tall slot on a player's own page) */
+.shot { flex: none; width: 52px; height: 38px; object-fit: contain; object-position: bottom; }
+.shot--lg { width: 100%; height: auto; aspect-ratio: 1040 / 760; }
+.shot--none { display: flex; align-items: center; justify-content: center; background: #14130f; color: var(--orange); font-family: var(--font-pixel); font-size: 13px; letter-spacing: 1px; }
+.shot--lg.shot--none { background: none; font-size: 40px; }
+.lineup { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 3px; padding: 10px; background: var(--party); border: 3px double var(--party-trim); }
+.lineup__card { position: relative; display: flex; flex-direction: column; background: var(--party-cell); border: 1px solid var(--party-line); color: var(--party-ink); }
+.lineup__pos { position: absolute; z-index: 1; top: 6px; left: 6px; padding: 2px 6px; background: var(--orange); color: var(--orange-ink); font-family: var(--font-pixel); font-size: 13px; }
+.lineup__card > .tier { position: absolute; z-index: 1; top: 6px; right: 6px; }
+.lineup__shot { display: flex; padding-top: 14px; overflow: hidden; background: linear-gradient(#10183a, #2a3f8f); border-bottom: 2px solid var(--party-trim); }
+.lineup__text { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; }
+.lineup__name { font-family: var(--font-display); font-size: 24px; line-height: 1; letter-spacing: .5px; text-transform: uppercase; color: var(--amber); }
+.lineup__line { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 14px; }
+.lineup__line b { color: #ffffff; }
+/* toggles side by side: one is always pressed */
+.seg-95 { display: inline-flex; flex-wrap: wrap; }
+.seg-95 .btn-95[aria-pressed="true"] { background: #ffffff; color: var(--w95-navy); font-weight: 700; }
+/* a table you sort by its headers; the names stay put when it scrolls */
+.stat-table thead th { padding: 0; }
+.sort-95 { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 34px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.num > .sort-95 { justify-content: flex-end; }
+.sort-95:hover { color: var(--w95-navy); }
+.sort-95__dir { font-size: 10px; }
+.sort-95__dir:empty { display: none; }
+.stat-table [aria-sort] { font-weight: 700; }
+.stat-table td.is-sorted { background: #fff6c8; }
+.stat-table th:first-child { position: sticky; left: 0; z-index: 1; }
+.stat-table tbody th { background: #ffffff; box-shadow: inset -1px 0 #d4d4d4; white-space: nowrap; }
+.stat-table tbody th, .stat-table tbody td { padding-top: 3px; padding-bottom: 3px; }
+.stat-table__who { display: flex; align-items: center; gap: 8px; }
+.table-95--hover.stat-table tbody tr:hover > .muted, .table-95--hover.stat-table tbody tr:hover .muted { color: #ffffff; }
+
 /* 29 Timeline: the road, the calendar, the preview switcher, recruiting -------- */
 
 .table-95 tr.is-past > * { color: #6b6b6b; }
@@ -1257,6 +1292,23 @@ a.taskbar__tray:hover { text-decoration: underline; }
 
   /* the rest */
   .team-head__name { font-size: 26px; }
+  /* the five as a list: the picture on the left, the overall on the right */
+  .lineup { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 6px; }
+  .lineup__card { flex-direction: row; align-items: center; padding-right: 8px; }
+  .lineup__pos { top: 4px; left: 4px; padding: 1px 4px; font-size: 11px; }
+  .lineup__shot { flex: none; width: 108px; padding-top: 6px; border-bottom: 0; border-right: 2px solid var(--party-trim); }
+  .lineup__text { flex: 1; min-width: 0; padding: 6px 8px; }
+  .lineup__name { font-size: 20px; }
+  .lineup__line { font-size: 13px; gap: 2px 8px; }
+  .lineup__card > .tier { position: static; }
+  .shot--lg.shot--none { font-size: 22px; }
+  .facts--big { grid-template-columns: repeat(auto-fit, minmax(min(100px, 100%), 1fr)); }
+  .facts--big .fact__value { font-size: 16px; }
+  .seg-95.ml-auto { margin-left: 0; }
+  .stat-table .shot { width: 38px; height: 28px; }
+  .stat-table__who { gap: 6px; }
+  .stat-table tbody th { max-width: 150px; white-space: normal; }
+  .sort-95 { min-height: 32px; padding: 0 6px; }
   .team-logo { width: 32px; height: 24px; margin-right: 6px; }
   .team-logo--md { width: 48px; height: 40px; margin: 0; }
   .team-logo--lg { width: 84px; height: 64px; margin: 0; }

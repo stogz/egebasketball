@@ -161,6 +161,15 @@
     return Date.now() < lv.startAt + (lv.duration || 0);
   }
 
+  /* the season's totals without the LIVES nobody has watched yet */
+  function shownTotals(st) {
+    var ids = Object.keys(st.lives).filter(function (id) { return st.results[id] && hidden(st, id); });
+    if (!ids.length) { return st; }
+    var out = { stats: clone(st.stats), team: clone(st.team || {}) };
+    ids.forEach(function (id) { var g = api._replay(st, id); S.tally(out, g.meta, g.res, -1); });
+    return out;
+  }
+
   /* one game as the lists show it */
   function summary(st, g, opts) {
     var r = st.results[g.id];
@@ -642,6 +651,23 @@
       return ok({ table: table, games: played, of: S.regular(shown).length, playoffs: st.playoffs, champion: st.champion });
     },
 
+    /* a team's season in the sim: { players: { id: { rs, po } } totals,
+       rating: { off, def } points scored and allowed per 100 possessions in
+       the regular season }; null before its first published game */
+    simTeam: function (id, year) {
+      year = year || CFG.year;
+      var st = load().seasons[year];
+      if (!st || !st.published) { return ok(null); }
+      var all = shownTotals(st);
+      var players = {};
+      Object.keys(all.stats).forEach(function (pid) {
+        var s = all.stats[pid];
+        if ((s.rs || s.po).team === id) { players[pid] = s; }
+      });
+      var t = ((all.team || {})[id] || {}).rs;
+      return ok({ players: players, rating: t && t.poss > 0 ? { off: 100 * t.pts / t.poss, def: 100 * t.opp / t.oppPoss } : null });
+    },
+
     /* a player's season in the sim: totals (regular season, playoffs) */
     simPlayerSeason: function (playerId, year) {
       year = year || CFG.year;
@@ -652,6 +678,17 @@
   };
 
   Object.keys(api).forEach(function (k) { data[k] = api[k]; });
+
+  /* how last season ended, by the sim's own standings if it played it out */
+  var guessFinish = data.lastFinish;
+  data.lastFinish = function (year) {
+    var st = year > T.nbaFirst ? load().seasons[year - 1] : null;
+    if (!st || !S.regular(st).every(function (g) { return st.results[g.id]; })) { return guessFinish(year); }
+    var table = S.standings(st, ctxFor(year - 1));
+    var out = {};
+    ['East', 'West'].forEach(function (c) { table[c].forEach(function (r) { out[r.id] = r.rank / 1e5 - r.pct; }); });
+    return out;
+  };
 
   /* the Standings tables: the sim's results once it has published any */
   var estimate = data.listStandings;

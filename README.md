@@ -23,7 +23,7 @@ reloading the site, and back/forward work.
 | `#home` (or nothing) | Home dashboard: this week's results, the main menu, the six, standings, leaders, news |
 | `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
 | `#teams` | Where the six play, full East/West standings, every front office's mode (`#teams/modes`) and identity. While the six are in high school it's greyed out for everyone but the admin, who sees 1997-98 before opening night; it opens by itself when the league's date gets there (`#team/...` too) |
-| `#team/lal` | One team through its front office's eyes: mode and why, roster needs by archetype, its draft/trade/FA weights, identity, trade targets, roster |
+| `#team/lal` | One team: record, conference place, win %, offensive and defensive rating; the starting five; every player's stats, sorted by any column (per game or totals; regular season, playoffs or both); then its front office: mode and why, roster needs by archetype, its draft/trade/FA weights, identity, trade targets, roster |
 | `#stogsdill` | A player's card (any player's id): ratings, career (the road, recruiting and signing a college, declaring for the draft, draft stock), game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own, pros only), hot streaks (lighting them on your own), booster schedule on your own |
 | `#timeline` | Where the site is on the timeline and the preview switcher (`#timeline/preview`), the six's road season by season (`/road`), any season's calendar (`/calendar`), the drafts with the lottery (`/draft`), the NBA season by season (`/eras`) |
 | `#camps` | The five summer training camps after the junior year: what each pays in XP, Rep and hot streaks, signing up (your own), how your week went, and where the six went |
@@ -48,7 +48,9 @@ fonts/               FF Gothic One Two Condensed, display font, ALL CAPS only
 img/                 the spinning logo ball (+ a still frame for reduced motion)
 img/logos/           team logos, <nickname><first season>.svg: pistons2005.svg is Detroit
                      from 2005-06 until pistons2017.svg takes over
-img/headshots/       drop <player id>.png here (3:4) and the player card uses it
+img/headshots/       drop <player id>.png here (3:4) and the player card uses it (the real
+                     players' headshots load from cdn.nba.com, by the nba.com id in
+                     js/real-data.js; no picture there: his initials)
 icons/*.svg          one-colour 12x12 pixel icons (js/icons.js inlines them)
 js/config.js         settings and the Neon URLs
 js/neon.js           Neon Auth logins, reading and saving rows (neon/schema.sql)
@@ -301,6 +303,17 @@ games keep theirs in the database; the rest keep the score, box lines and
 take. The engine is version 2: a player who fouls out now leaves the floor
 at once. Change `js/game.js` only between seasons, and bump `VERSION` when you
 do: the game page says so if a replay no longer matches.
+
+Every player's and every team's totals (points and possessions, its own and
+its opponents') are kept as the games are played, regular season and
+playoffs apart: the team pages' stats and ratings (points per 100
+possessions). A LIVE nobody has watched yet is left out of them. Before the
+first game the standings are in last season's order: the real 1996-97 finish
+for 1997-98 (`js/franchises.js`), the sim's own after that.
+
+The schedule is worked out again in every browser, so it must come out the
+same in all of them: shuffle with `shuffle()` in `js/season.js`, never with
+a sort by random numbers.
 
 `node tools/season-check.js` checks the schedules of every era, that two
 weeks at a time plays the same as a whole season, that a re-roll changes

@@ -1504,6 +1504,21 @@
       }));
     },
 
+    /* how the season before this one ended, as { team id: sort key }, best
+       first (a team that didn't play it isn't in there): the order of the
+       standings until the first game */
+    lastFinish: function (year) {
+      var out = {};
+      if (year <= T.nbaFirst) {
+        var f = EGE.franchises.finish1996;
+        ['East', 'West'].forEach(function (c) { f[c].forEach(function (r, i) { out[r[0]] = i / 1e5 - r[1] / (r[1] + r[2]); }); });
+        return out;
+      }
+      leagueAt(year - 1, T.nba(year - 1).games).slice().sort(function (a, b) { return b.w - a.w || (a.city < b.city ? -1 : 1); })
+        .forEach(function (t, i) { out[t.id] = i / 1e5 - t.w / (t.w + t.l); });
+      return out;
+    },
+
     /* Neon: GET /standings?season=eq.<season>&order=conference,rank
        year: another season than the league's own (data.teamsYear()) */
     listStandings: function (year) {
@@ -1519,9 +1534,12 @@
         var shared = league.filter(function (o) { return o.city === t.city; }).length > 1;
         return shared ? t.city.replace('Los Angeles', 'LA') + ' ' + t.name : t.city;
       }
+      /* everyone 0-0: in the order last season ended, a new team last */
+      var last = games ? {} : data.lastFinish(year);
+      function before(t) { return last[t.id] == null ? 9 : last[t.id]; }
       function rows(conf) {
         var list = league.filter(function (t) { return t.conf === conf; })
-          .sort(function (a, b) { return b.w - a.w || (a.city < b.city ? -1 : 1); });
+          .sort(function (a, b) { return b.w - a.w || before(a) - before(b) || (a.city < b.city ? -1 : 1); });
         var leader = list[0];
         return list.map(function (t, i) {
           return { rank: i + 1, id: t.id, team: label(t), full: t.full, abbr: t.abbr, w: t.w, l: t.l, mode: t.mode,

@@ -135,6 +135,20 @@
       return file ? '<img class="team-logo' + (size ? ' team-logo--' + size : '') + '" src="' + file + '" alt="" decoding="async">' : '';
     },
 
+    /* a player's headshot from nba.com (p.nbaId, js/real-data.js), or his
+       initials where nba.com has none: ui.headshot(p) small, for a table;
+       ui.headshot(p, 'lg') the full 1040x760 picture. The six use
+       img/headshots/<id>.png (config.headshots). */
+    headshot: function (p, size) {
+      var big = NBA_SHOTS + '1040x760/' + p.nbaId + '.png';
+      var src = p.nbaId ? (size === 'lg' ? big : NBA_SHOTS + '260x190/' + p.nbaId + '.png')
+        : (EGE.config.headshots.indexOf(p.id) !== -1 ? 'img/headshots/' + p.id + '.png' : '');
+      var cls = 'shot' + (size ? ' shot--' + size : '');
+      if (!src) { return '<span class="' + cls + ' shot--none" aria-hidden="true">' + initials(p.name) + '</span>'; }
+      return '<img class="' + cls + '" src="' + src + '" data-initials="' + initials(p.name) + '"' + (p.nbaId && size !== 'lg' ? ' data-big="' + big + '"' : '') +
+        ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+    },
+
     /* grey a link out and take its address away (TEAMS while it's locked) */
     lockLink: function (a) {
       a.removeAttribute('href');
@@ -185,6 +199,24 @@
         '<a class="btn-95" href="#home">Back home</a></div></div></section>';
     }
   };
+
+  /* --- headshots ------------------------------------------------------------ */
+  var NBA_SHOTS = 'https://cdn.nba.com/headshots/nba/latest/';
+  function initials(name) {
+    return ui.esc(String(name).split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase());
+  }
+  /* a picture that isn't there: the small one's big version, then initials */
+  document.addEventListener('error', function (e) {
+    var img = e.target;
+    if (!img.classList || !img.classList.contains('shot')) { return; }
+    var big = img.getAttribute('data-big');
+    if (big) { img.removeAttribute('data-big'); img.src = big; return; }
+    var none = document.createElement('span');
+    none.className = img.className + ' shot--none';
+    none.setAttribute('aria-hidden', 'true');
+    none.textContent = img.getAttribute('data-initials');
+    img.replaceWith(none);
+  }, true);
 
   /* --- the team pages wait for the NBA ------------------------------------
      While the six are in high school (before 1997-98) TEAMS is greyed out

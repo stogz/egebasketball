@@ -87,6 +87,15 @@
       ['Expansion builders', 'Starts from scratch and stays flexible.', ['adaptive', 'balanced', 'read_react']]]
   ];
 
+  /* how 1996-97, the last season before the sim, really ended: each
+     conference in its final order (ties by the NBA's tiebreakers) */
+  var FINISH_1996 = {
+    East: [['chi', 69, 13], ['mia', 61, 21], ['nyk', 57, 25], ['atl', 56, 26], ['det', 54, 28], ['nop', 54, 28], ['orl', 45, 37], ['was', 44, 38],
+      ['cle', 42, 40], ['ind', 39, 43], ['mil', 33, 49], ['tor', 30, 52], ['bkn', 26, 56], ['phi', 22, 60], ['bos', 15, 67]],
+    West: [['uta', 64, 18], ['okc', 57, 25], ['hou', 57, 25], ['lal', 56, 26], ['por', 49, 33], ['min', 40, 42], ['phx', 40, 42], ['lac', 36, 46],
+      ['sac', 34, 48], ['gsw', 30, 52], ['dal', 24, 58], ['den', 21, 61], ['sas', 20, 62], ['mem', 14, 68]]
+  };
+
   function at(list, year) {
     var pick = list[0];
     list.forEach(function (row) { if (year >= row[0]) { pick = row; } });
@@ -108,5 +117,5 @@
     });
   }
 
-  EGE.franchises = { all: ALL, byId: BY_ID, forSeason: forSeason, firstSeason: 1997 };
+  EGE.franchises = { all: ALL, byId: BY_ID, forSeason: forSeason, firstSeason: 1997, finish1996: FINISH_1996 };
 }());
