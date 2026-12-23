@@ -5,7 +5,7 @@
 
      #home  (or nothing)        the dashboard      #home/news scrolls to News
      #players  #players/stew    the list, filtered
-     #teams    #teams/standings
+     #teams    #teams/standings (locked for all but the admin until 1997-98)
      #shop  #shop/boosters  #shop/training
      #cards
      #login  #login/shop        log in, then go back to the shop
@@ -58,6 +58,7 @@
     document.title = (def.title ? def.title + ' · ' : '') + 'EGE in the NBA';
     EGE.shell.markTab(def.tab || now.name, def.title || now.name);
 
+    if (EGE.shell.teamsLocked()) { EGE.ui.lockTeamLinks(outlet); }
     def.mount(EGE.shell.ctx, now.arg, running.signal);
 
     /* #home/news, #teams/standings: scroll to that part; anything else: to the top */

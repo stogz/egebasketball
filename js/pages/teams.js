@@ -1,6 +1,8 @@
 /* ==========================================================================
    EGE in the NBA: Teams. Where the six play, full standings, every front
-   office's mode this season (js/management.js) and its identity
+   office's mode this season (js/management.js) and its identity.
+   While the six are in high school it's locked (js/shell.js), and the
+   admin sees the league's first season, 1997-98, before opening night.
    ========================================================================== */
 
 (function () {
@@ -10,18 +12,18 @@
   var ui = EGE.ui;
 
   /* a line under the last playoff spot (8th until 2020, then 6th) and the play-in (10th) */
-  function table(rows, st) {
+  function table(rows, st, year) {
     return '<table class="table-95 table-95--hover"><thead><tr><th scope="col">#</th><th scope="col">TEAM</th>' +
       '<th scope="col" class="num">W</th><th scope="col" class="num">L</th><th scope="col" class="num">PCT</th><th scope="col" class="num">GB</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        var cut = r.rank === st.playoffLine || r.rank === st.playInLine ? ' style="box-shadow: inset 0 -2px var(--w95-navy)"' : '';
-        return '<tr' + cut + '><td>' + r.rank + '</td><th scope="row"><a class="team-cell" href="#team/' + r.id + '" title="' + ui.esc(r.full) + '">' + ui.teamLogo(r.id, EGE.config.year) + ui.esc(r.team) + '</a></th><td class="num">' + r.w +
+        var cut = st.games && (r.rank === st.playoffLine || r.rank === st.playInLine) ? ' style="box-shadow: inset 0 -2px var(--w95-navy)"' : '';
+        return '<tr' + cut + '><td>' + r.rank + '</td><th scope="row"><a class="team-cell" href="#team/' + r.id + '" title="' + ui.esc(r.full) + '">' + ui.teamLogo(r.id, year) + ui.esc(r.team) + '</a></th><td class="num">' + r.w +
           '</td><td class="num">' + r.l + '</td><td class="num">' + r.pct + '</td><td class="num">' + r.gb + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
 
   /* every team's mode this season, why, and what it's looking for */
-  function modes(teams) {
+  function modes(teams, year) {
     var M = EGE.management;
     var order = ['contending', 'declining', 'hopeful', 'developing', 'rebuilding'];
     var sel = document.getElementById('fm-filter');
@@ -42,7 +44,7 @@
       document.getElementById('fm-table').innerHTML = '<thead><tr><th scope="col">TEAM</th><th scope="col" class="num">W-L</th>' +
         '<th scope="col">MODE</th><th scope="col">WHY</th><th scope="col">LOOKING FOR</th></tr></thead><tbody>' +
         rows.map(function (t) {
-          return '<tr><th scope="row" class="nowrap"><a class="team-cell" href="#team/' + t.id + '">' + ui.teamLogo(t.id, EGE.config.year) + ui.esc(t.full) + '</a></th>' +
+          return '<tr><th scope="row" class="nowrap"><a class="team-cell" href="#team/' + t.id + '">' + ui.teamLogo(t.id, year) + ui.esc(t.full) + '</a></th>' +
             '<td class="num nowrap">' + t.w + '-' + t.l + '</td><td>' + ui.modeChip(t.mode) + '</td><td>' + ui.esc(t.why) + '</td>' +
             '<td>' + t.needs.slice(0, 2).map(function (n) { return ui.esc(n.label); }).join(', ') + '</td></tr>';
         }).join('') + '</tbody>';
@@ -99,43 +101,25 @@
   }
 
   EGE.view('teams', { title: 'Teams', tab: 'teams', mount: function (ctx, arg, signal) {
+    if (EGE.shell.teamsLocked()) { ui.teamsWall(document.getElementById('teams-page')); return; }
+    var year = EGE.data.teamsYear();
     frontOffices();
-    var $ = function (id) { return document.getElementById(id); };
-    /* before the NBA side starts: the six's high-school records instead */
-    EGE.data.highSchool().then(function (h) {
-      if (signal.aborted || !h) { return; }
-      $('tm-hs-head').hidden = false;
-      $('tm-hs-win').hidden = false;
-      $('tm-hs-title').textContent = 'RECORDS.TXT · ' + h.season;
-      $('tm-hs-records').innerHTML = ui.hsRecordTable(h.records);
-    });
-    EGE.data.listStandings().then(function (st) {
-      if (st.note) {
-        $('standings').hidden = true;
-        $('standings-grid').hidden = true;
-        return;
-      }
-      document.getElementById('as-of').innerHTML = (st.sim ? '<a href="#scores">SCORES ▸</a> ' : '') +
+    EGE.data.listStandings(year).then(function (st) {
+      if (signal.aborted) { return; }
+      document.getElementById('as-of').innerHTML = (year === EGE.config.year ? '' : EGE.timeline.seasonLabel(year) + ' · ') + (st.sim ? '<a href="#scores">SCORES ▸</a> ' : '') +
         (st.games === 0 ? 'BEFORE OPENING NIGHT' : (st.games >= st.of ? 'FINAL' : 'AFTER ' + st.games + ' OF ' + st.of + ' GAMES')) +
-        (st.sim ? '' : ' · ESTIMATED');
-      document.getElementById('east').innerHTML = table(st.east, st);
-      document.getElementById('west').innerHTML = table(st.west, st);
+        (st.sim || !st.games ? '' : ' · ESTIMATED');
+      document.getElementById('east').innerHTML = table(st.east, st, year);
+      document.getElementById('west').innerHTML = table(st.west, st, year);
     });
-    EGE.data.listTeams().then(function (teams) {
-      if (!teams.length) {
-        $('modes').hidden = true;
-        $('fm-win').hidden = true;
-        return;
-      }
-      modes(teams);
-    });
-    EGE.data.listPlayers().then(function (players) {
+    EGE.data.listTeams(year).then(function (teams) { if (!signal.aborted) { modes(teams, year); } });
+    EGE.data.sixTeams(year).then(function (players) {
+      if (signal.aborted) { return; }
       document.getElementById('six-teams').innerHTML = players.map(function (p) {
-        var nba = p.teamId && p.phase === 'nba';
-        var link = nba ? '#team/' + p.teamId : '#' + p.id;
-        return '<a class="cell pcard" style="background:var(--party-cell)" href="' + link + '">' + ((nba && ui.teamLogo(p.teamId, EGE.config.year, 'md')) || EGE.icon('teams', 36)) +
+        var link = p.teamId ? '#team/' + p.teamId : '#' + p.id;
+        return '<a class="cell pcard" style="background:var(--party-cell)" href="' + link + '">' + ((p.teamId && ui.teamLogo(p.teamId, year, 'md')) || EGE.icon('teams', 36)) +
           '<span class="pcard__text"><span class="pcard__name">' + ui.esc(p.name.toUpperCase()) + '</span>' +
-          '<span class="pcard__meta">' + ui.esc(p.team) + (p.conference ? ' · ' + ui.esc(p.conference) : '') + '</span></span></a>';
+          '<span class="pcard__meta">' + (p.undecided ? ui.esc(p.stage) + ' · Undecided' : ui.esc(p.team) + (p.conference ? ' · ' + ui.esc(p.conference) : '')) + '</span></span></a>';
       }).join('');
     });
   } });

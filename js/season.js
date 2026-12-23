@@ -13,6 +13,9 @@
    EGE.season.advance(state, ctx, until, opts)
                                       plays every game up to the date (the
                                       playoffs as they come), in place
+   EGE.season.tally(state, meta, res, sign)
+                                      a game into the season's totals (1) or
+                                      back out of them (-1)
    EGE.season.standings(state, ctx)   both conferences, NBA tiebreakers
    EGE.season.playGame(meta, ctx, take, log)
                                       one game, the same every time for the
@@ -31,6 +34,8 @@
                version give the same game, event for event).
      playoffs  seeds, series and their games, as they're played
      stats     every player's season totals (regular season, playoffs)
+     team      every team's points and possessions, its own and its
+               opponents' (regular season, playoffs), for its ratings
      boosts    { gameId: { playerId: 'holo' | 'gold' | 'silver' } }
      lives     { gameId: { members: [ids], ... } }
    The database stores the same (games, box lines, season totals). Play-by-
@@ -115,6 +120,18 @@
     var f = EGE.franchises.forSeason(year).filter(function (x) { return x.id === id; })[0];
     return f ? f.conf : null;
   }
+  /* seeded shuffle. Never sort by a random number instead: each browser sorts
+     its own way, so they'd each get another schedule (and other standings) */
+  function shuffle(list, rnd) {
+    var out = list.slice();
+    for (var i = out.length - 1; i > 0; i -= 1) {
+      var j = Math.floor(rnd() * (i + 1));
+      var x = out[i];
+      out[i] = out[j];
+      out[j] = x;
+    }
+    return out;
+  }
   function pairKey(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
 
   /* how many times each pair meets: the base, then the extra games
@@ -138,8 +155,9 @@
       guard += 1;
       var open = ids.filter(function (a) { return need[a] > 0; });
       if (!open.length) { return count; }
-      open.sort(function (a, b) { return need[b] - need[a] || (rnd() < 0.5 ? -1 : 1); });
-      var a = open[0];
+      var most = Math.max.apply(null, open.map(function (id) { return need[id]; }));
+      var neediest = open.filter(function (id) { return need[id] === most; });
+      var a = neediest[Math.floor(rnd() * neediest.length)];
       var best = null;
       var bestScore = -Infinity;
       open.forEach(function (b) {
@@ -179,7 +197,7 @@
       }
       if (c % 2) { odd.push(ab); }
     });
-    odd.sort(function () { return rnd() - 0.5; });
+    odd = shuffle(odd, rnd);
     var oddGames = odd.map(function (ab) {
       var h = homes[ab[0]] < homes[ab[1]] || (homes[ab[0]] === homes[ab[1]] && rnd() < 0.5) ? 0 : 1;
       homes[ab[h]] += 1;
@@ -222,7 +240,7 @@
       }
       days.push(d);
     }
-    var left = games.slice().sort(function () { return rnd() - 0.5; });
+    var left = shuffle(games, rnd);
     var remaining = {};
     ids.forEach(function (id) { remaining[id] = 0; });
     left.forEach(function (g) { remaining[g.home] += 1; remaining[g.away] += 1; });
@@ -381,6 +399,7 @@
       results: {},
       playoffs: null,
       stats: {},
+      team: {},
       boosts: {},
       lives: {},
       published: 0,
@@ -411,20 +430,33 @@
     var r = { s: res.score.slice(), ot: res.periods.length - 4, t: take };
     if (extra) { Object.keys(extra).forEach(function (k) { r[k] = extra[k]; }); }
     state.results[meta.id] = r;
+    tally(state, meta, res, 1);
+    return r;
+  }
+  /* a game's lines into the season's totals (sign 1), or back out of them
+     (-1: a LIVE nobody has watched yet) */
+  function tally(state, meta, res, sign) {
     var part = meta.round ? 'po' : 'rs';
+    state.team = state.team || {};
     res.box.forEach(function (side, s) {
       var team = s === 0 ? meta.home : meta.away;
+      var tt = state.team[team] = state.team[team] || {};
+      tt = tt[part] = tt[part] || { g: 0, poss: 0, pts: 0, oppPoss: 0, opp: 0 };
+      tt.g += sign;
+      tt.poss += sign * res.team[s].poss;
+      tt.pts += sign * res.score[s];
+      tt.oppPoss += sign * res.team[1 - s].poss;
+      tt.opp += sign * res.score[1 - s];
       side.forEach(function (b) {
         if (b.sec <= 0) { return; }
         var all = state.stats[b.id] = state.stats[b.id] || {};
         var st = all[part] = all[part] || { team: team, g: 0, gs: 0 };
         st.team = team;
-        st.g += 1;
-        if (b.starter) { st.gs += 1; }
-        STAT_KEYS.forEach(function (k) { st[k] = (st[k] || 0) + b[k]; });
+        st.g += sign;
+        if (b.starter) { st.gs += sign; }
+        STAT_KEYS.forEach(function (k) { st[k] = (st[k] || 0) + sign * b[k]; });
       });
     });
-    return r;
   }
 
   /* play every game up to `until` (an ISO date), the playoffs as they come.
@@ -728,6 +760,7 @@
     playGame: playGame,
     boost: boost,
     create: create,
+    tally: tally,
     advance: advance,
     standings: standings,
     gameMeta: gameMeta,

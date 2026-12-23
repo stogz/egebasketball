@@ -9,8 +9,8 @@
      inside the season and off the All-Star break;
    - the two-week batches: playing a season batch by batch gives the same
      games as playing it all at once, and a re-roll changes only its game;
-   - a whole season through the Finals: standings add up, eight seeds a
-     conference, every series ends at the right number of wins, one
+   - a whole season through the Finals: standings and team totals add up,
+     eight seeds a conference, every series ends at the right number of wins, one
      champion, home teams win about 60%;
    - boosters land the boosted player's night in the band far more often
      than chance (tested on stand-ins: the six aren't on NBA rosters yet);
@@ -131,6 +131,13 @@ var losses = 0;
 check('Standings add up: every game a win and a loss, every team ' + T.nba(YEAR).games + ' games',
   wins === sched.length && losses === sched.length && st.East.concat(st.West).every(function (r) { return r.gp === T.nba(YEAR).games; }),
   wins + ' wins, ' + losses + ' losses');
+var offTotals = st.East.concat(st.West).filter(function (r) {
+  var t = full.team[r.id].rs;
+  var pts = Object.keys(full.stats).reduce(function (s, id) { var x = full.stats[id].rs; return s + (x && x.team === r.id ? x.pts : 0); }, 0);
+  return t.g !== r.gp || t.pts !== r.pf || t.opp !== r.pa || pts !== r.pf || t.poss < 70 * r.gp || t.poss > 120 * r.gp;
+});
+check('Team totals (for the ratings on its page) match the standings and its players\' points', !offTotals.length,
+  offTotals.map(function (r) { return r.id; }).join(', ') || 'DET ' + ['pts', 'opp'].map(function (k) { return (100 * full.team.det.rs[k] / full.team.det.rs[k === 'pts' ? 'poss' : 'oppPoss']).toFixed(1); }).join(' scored, ') + ' allowed per 100 possessions');
 var east = st.East.map(function (r) { return r.abbr + ' ' + r.w + '-' + r.l; }).slice(0, 8).join(', ');
 var west = st.West.map(function (r) { return r.abbr + ' ' + r.w + '-' + r.l; }).slice(0, 8).join(', ');
 console.log('   East: ' + east + '\n   West: ' + west);

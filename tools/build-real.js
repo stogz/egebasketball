@@ -10,7 +10,8 @@
                          github.com/fivethirtyeight/nba-player-advanced-metrics
                          (CC BY 4.0). Built from Basketball-Reference stats.
      PlayerIndex.csv     NBA.com's player index: height, weight, college,
-                         country, draft year, round and pick, first season.
+                         country, draft year, round and pick, first season,
+                         and his nba.com id (for his headshot).
 
    What it makes, in js/real-data.js:
    - every real player's 45 ratings for 1997-98 (the league the sim starts
@@ -164,7 +165,8 @@ function bio(id) {
   var ht = /^(\d+)-(\d+)$/.exec(r.HEIGHT || '');
   return {
     ht: ht ? +ht[1] * 12 + +ht[2] : null, wt: num(r.WEIGHT), college: r.COLLEGE && r.COLLEGE !== 'None' ? r.COLLEGE : '',
-    country: r.COUNTRY || '', draftYear: num(r.DRAFT_YEAR), round: num(r.DRAFT_ROUND), pick: num(r.DRAFT_NUMBER), from: num(r.FROM_YEAR)
+    country: r.COUNTRY || '', draftYear: num(r.DRAFT_YEAR), round: num(r.DRAFT_ROUND), pick: num(r.DRAFT_NUMBER), from: num(r.FROM_YEAR),
+    nbaId: num(r.PERSON_ID)
   };
 }
 var BIO = {};
@@ -612,6 +614,10 @@ var KEYS = A.list.map(function (a) { return a.key; });
 function pack(r) { return KEYS.map(function (k) { return String(r[k]); }).join(''); }
 var players = {};
 /* the data has each player's latest name: the name he came into the league with */
+/* the few the index has under another name (Ike Austin, Flip Murray, Enes
+   Freedom ...): their nba.com ids, for the headshots only */
+var NBA_ID = { smithst01: 120, austiis01: 1134, schayda01: 7, weathcl01: 221, llamaho01: 1024, jonesch03: 1869, medvest01: 2098,
+  murraro01: 2436, sweetmi01: 2552, walkebi01: 201611, jetereu01: 200817, kanteen01: 202683, tayloje03: 203106 };
 var NAME_THEN = { artesro01: 'Ron Artest', pendeje02: 'Jeff Pendergraph' };
 function person(id) {
   if (players[id]) { return; }
@@ -619,7 +625,7 @@ function person(id) {
   var first = byPlayer[id][0];
   var c = careerOf(id);
   players[id] = [NAME_THEN[id] || first.name, b.ht || null, b.wt || null, b.college || '', b.country || '', b.draftYear || 0, b.pick || 0, first.year,
-    c.primeStart, c.primeEnd, c.decline, c.lastAge];
+    c.primeStart, c.primeEnd, c.decline, c.lastAge, NBA_ID[id] || b.nbaId || 0];
 }
 var leagueOut = {};
 Object.keys(LEAGUE).sort().forEach(function (t) {
@@ -647,7 +653,8 @@ var js = '/* ===================================================================
   '   drafts[year]: [id, age, ovr, ceiling, potential, real pick (0 undrafted), ratings, scouted ovr,\n' +
   '                  first season if he stayed abroad first (0: came right away)]\n' +
   '   players[id]:  [name, height in, weight lb, college, country, draft year, pick, first season,\n' +
-  '                  prime start age, prime end age, decline a year after it, last real age]\n' +
+  '                  prime start age, prime end age, decline a year after it, last real age,\n' +
+  '                  nba.com id (0: not found)]\n' +
   '   ratings: two digits per rating, in the order of keys\n' +
   '   ========================================================================== */\n' +
   '(function () {\n  \'use strict\';\n  var EGE = window.EGE = window.EGE || {};\n  EGE.realData = ' +
