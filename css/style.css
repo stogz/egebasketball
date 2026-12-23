@@ -251,6 +251,10 @@ ul.plain, ol.plain { list-style: none; margin: 0; padding: 0; }
 .btn-95:active, .btn-95[aria-pressed="true"] { box-shadow: var(--sunken); }
 .btn-95--default { font-weight: 700; outline: 1px dotted #000000; outline-offset: -6px; }
 .btn:disabled, .btn-95:disabled { opacity: .45; cursor: not-allowed; }
+/* a link that isn't open yet (ui.lockLink: TEAMS during high school) */
+a[aria-disabled="true"] { filter: grayscale(1); opacity: .4; cursor: not-allowed; text-decoration: none; }
+.btn[aria-disabled="true"]:hover { background: var(--btn); color: var(--yellow); }
+.btn[aria-disabled="true"]:active { border-color: var(--btn-hi) var(--bevel-lo) var(--bevel-lo) var(--btn-hi); }
 
 /* green terminal search */
 .search {
@@ -435,7 +439,7 @@ select.field-95 { min-height: var(--tap); padding-right: 6px; }
 .orb-link { position: absolute; display: flex; align-items: center; gap: 8px; text-decoration: none; }
 .orb-link--stack { flex-direction: column; gap: 6px; width: 140px; }
 .orb-link__label { font-size: 26px; padding: 0 4px 1px; border-bottom: 3px solid var(--pink); }   /* use with .lbl */
-.orb-link:hover .lbl { color: #ffffff; }
+.orb-link:not([aria-disabled]):hover .lbl { color: #ffffff; }
 
 /* 12 The party box (RPG stats) -------------------------------------------- */
 

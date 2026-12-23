@@ -135,6 +135,25 @@
       return file ? '<img class="team-logo' + (size ? ' team-logo--' + size : '') + '" src="' + file + '" alt="" decoding="async">' : '';
     },
 
+    /* grey a link out and take its address away (TEAMS while it's locked) */
+    lockLink: function (a) {
+      a.removeAttribute('href');
+      a.setAttribute('role', 'link');
+      a.setAttribute('aria-disabled', 'true');
+      a.title = teamsOpen();
+    },
+    /* every link to the team pages in a view that was just drawn */
+    lockTeamLinks: function (root) {
+      root.querySelectorAll('a[href="#teams"], a[href^="#teams/"], a[href^="#team/"]').forEach(ui.lockLink);
+    },
+    /* the team pages for someone who followed an old link there */
+    teamsWall: function (el) {
+      el.innerHTML =
+        '<section class="window" aria-label="Teams is locked"><div class="titlebar">TEAMS.EXE</div>' +
+        '<div class="dialog__body"><div class="dialog__msg">' + icon('teams', 36) + '<p>' + ui.esc(teamsOpen()) + '</p></div>' +
+        '<div class="dialog__actions"><a class="btn-95 btn-95--default" href="#home">Back home</a></div></div></section>';
+    },
+
     /* a Win95 message box that floats over the page */
     toast: function (title, message, iconName) {
       var old = document.querySelector('.toast');
@@ -167,6 +186,18 @@
     }
   };
 
+  /* --- the team pages wait for the NBA ------------------------------------
+     While the six are in high school (before 1997-98) TEAMS is greyed out
+     for everyone but the admin, who sees the league as it will be on its
+     first opening night (data.teamsYear()). It opens by itself when the
+     league's date reaches 1997-98. */
+  function teamsLocked() { return EGE.config.year < EGE.timeline.nbaFirst && !EGE.auth.isAdmin(); }
+  function teamsOpen() { return 'Opens with the ' + EGE.timeline.seasonLabel(EGE.timeline.nbaFirst) + ' season.'; }
+  /* a link to the team pages: its address, or greyed out with none */
+  function teamsAttrs(href) {
+    return teamsLocked() ? 'role="link" aria-disabled="true" title="' + ui.esc(teamsOpen()) + '"' : 'href="' + href + '"';
+  }
+
   /* --- header ----------------------------------------------------------- */
 
   var TABS = [
@@ -179,7 +210,7 @@
 
   function headerHtml(me, wallet, player) {
     var tabs = TABS.map(function (t) {
-      return '<a class="btn" href="' + t[1] + '" data-tab="' + t[0] + '">' + t[2] + '</a>';
+      return '<a class="btn" ' + (t[0] === 'teams' ? teamsAttrs(t[1]) : 'href="' + t[1] + '"') + ' data-tab="' + t[0] + '">' + t[2] + '</a>';
     }).join('');
 
     var right = me
@@ -265,7 +296,7 @@
   /* which tab is lit, and the footer's task name */
   function markTab(tab, label) {
     document.querySelectorAll('.site-nav [data-tab]').forEach(function (a) {
-      if (a.getAttribute('data-tab') === tab) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }
+      if (a.getAttribute('data-tab') === tab && a.hasAttribute('href')) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }
     });
     var task = document.querySelector('.taskbar__task');
     if (task) { task.textContent = 'EGE_NBA.EXE · ' + label.toUpperCase(); }
@@ -284,7 +315,7 @@
   function footerHtml(season) {
     return '<a class="btn-95 taskbar__start" href="#home">Start</a>' +
       '<span class="taskbar__task">EGE_NBA.EXE</span>' +
-      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a href="' + (EGE.config.year < EGE.timeline.nbaFirst ? '#teams' : '#teams/standings') + '">League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#admin" title="XP, cash, Rep, ratings, the date (admins)">Admin</a>' : '') +
+      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a ' + teamsAttrs('#teams/standings') + '>League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#admin" title="XP, cash, Rep, ratings, the date (admins)">Admin</a>' : '') +
       (EGE.config.demo ? '<a href="#" data-reset title="Clears purchases, boosters and cards saved in this browser">Reset sample data</a>' : '') +
       '</span>' + (EGE.neon && EGE.neon.live ? '<span class="taskbar__save" data-save role="status" aria-live="polite"></span>' : '') +
       '<a class="taskbar__tray" href="#timeline" title="' + ui.esc((EGE.config.demo ? 'Preview: ' + season.preview + '. ' : '') + 'See the timeline') + '">' +
@@ -390,7 +421,8 @@
     ctx: ctx,
     refresh: refresh,
     refreshWallet: refreshWallet,
-    markTab: markTab
+    markTab: markTab,
+    teamsLocked: teamsLocked
   };
 
   /* pages register themselves here; js/router.js draws them

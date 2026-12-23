@@ -655,23 +655,24 @@
 
   /* the Standings tables: the sim's results once it has published any */
   var estimate = data.listStandings;
-  data.listStandings = function () {
-    return data.simStandings(CFG.year).then(function (sim) {
-      if (!sim || !sim.games) { return estimate(); }
+  data.listStandings = function (year) {
+    year = year || CFG.year;
+    return data.simStandings(year).then(function (sim) {
+      if (!sim || !sim.games) { return estimate(year); }
       function label(r) {
-        var t = teamOf(CFG.year, r.id);
-        var shared = ctxFor(CFG.year).teams.filter(function (o) { return o.city === t.city; }).length > 1;
+        var t = teamOf(year, r.id);
+        var shared = ctxFor(year).teams.filter(function (o) { return o.city === t.city; }).length > 1;
         return shared ? t.city.replace('Los Angeles', 'LA') + ' ' + t.name : t.city;
       }
       function rows(conf) {
         return sim.table[conf].map(function (r) {
-          var t = teamOf(CFG.year, r.id);
+          var t = teamOf(year, r.id);
           return { rank: r.rank, id: r.id, team: label(r), full: t.full, abbr: t.abbr, w: r.w, l: r.l, mode: t.mode,
             pct: r.pct.toFixed(3).replace(/^0/, ''), gb: r.rank === 1 ? '—' : r.gb.toFixed(1), streak: r.streak, l10: r.l10 };
         });
       }
-      return { east: rows('East'), west: rows('West'), playoffLine: CFG.year >= 2020 ? 6 : 8, playInLine: CFG.year >= 2020 ? 10 : 0,
-        games: Math.round(sim.games * 2 / ctxFor(CFG.year).teams.length), of: T.nba(CFG.year).games, sim: true, champion: sim.champion };
+      return { east: rows('East'), west: rows('West'), playoffLine: year >= 2020 ? 6 : 8, playInLine: year >= 2020 ? 10 : 0,
+        games: Math.round(sim.games * 2 / ctxFor(year).teams.length), of: T.nba(year).games, sim: true, champion: sim.champion };
     });
   };
 }());

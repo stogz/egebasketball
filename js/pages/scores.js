@@ -56,7 +56,7 @@
     $('hs-scores').hidden = false;
     $('hs-records-win').hidden = false;
     $('sc-other').textContent = 'TEAMS ▸';
-    $('sc-other').href = '#teams';
+    if (!EGE.shell.teamsLocked()) { $('sc-other').href = '#teams'; }
     $('hsr-title').textContent = 'RECORDS.TXT · ' + h.season;
     $('hsr-table').innerHTML = ui.hsRecordTable(h.records);
     var sel = $('hsc-week');

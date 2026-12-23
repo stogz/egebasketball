@@ -12,7 +12,6 @@
 
   var EGE = window.EGE;
   var ui = EGE.ui;
-  var CFG = EGE.config;
   var A = EGE.attributes;
   var I = EGE.identities;
   var M = EGE.management;
@@ -27,16 +26,19 @@
     return X.fmtMillions(c.aav) + ' × ' + c.years + (c.rookie ? ' <span class="muted">ROOKIE</span>' : '');
   }
 
-  EGE.view('team', { title: 'Team', tab: 'teams', mount: function (ctx, arg) {
-    EGE.data.getTeam(arg).then(function (res) {
+  EGE.view('team', { title: 'Team', tab: 'teams', mount: function (ctx, arg, signal) {
+    if (EGE.shell.teamsLocked()) { ui.teamsWall($('team')); return; }
+    /* in high school the admin sees 1997-98, the league's first season */
+    var year = EGE.data.teamsYear();
+    EGE.data.getTeam(arg, year).then(function (res) {
+      if (signal.aborted) { return; }
       var t = res.team;
-      var year = CFG.year;
       document.title = t.full + ' · EGE in the NBA';
       $('tm-path').textContent = 'C:\\EGE\\TEAMS\\' + t.abbr + '.EXE';
       $('tm-logo').innerHTML = ui.teamLogo(t.id, year, 'lg');
       $('tm-name').textContent = t.full.toUpperCase();
       var real = t.roster.some(function (p) { return p.real; });
-      $('tm-sub').textContent = t.conf + 'ern Conference · ' + CFG.season + (real ? '' : ' · sample league');
+      $('tm-sub').textContent = t.conf + 'ern Conference · ' + EGE.timeline.seasonLabel(year) + (real ? '' : ' · sample league');
       $('tm-mode').innerHTML = ui.modeChip(t.mode);
       $('tm-why').innerHTML = '<b>' + ui.esc(M.mode[t.mode].label) + ':</b> ' + ui.esc(M.mode[t.mode].blurb) + ' ' + ui.esc(t.modeWhy.text);
       var facts = [
@@ -124,10 +126,8 @@
         }).join(', ') + '.</p>');
       }
     }, function () {
-      var early = CFG.year < EGE.timeline.nbaFirst;
       $('team').innerHTML = '<section class="window"><div class="titlebar">ERROR.EXE</div><div class="dialog__body"><p style="margin:0">' +
-        (early ? 'The NBA side of the sim starts in ' + EGE.timeline.seasonLabel(EGE.timeline.nbaFirst) + '. <a href="#timeline">See the timeline</a>.'
-          : 'There is no team called "' + ui.esc(arg) + '" this season. <a href="#teams/modes">See every team</a>.') + '</p></div></section>';
+        'There is no team called "' + ui.esc(arg) + '" this season. <a href="#teams/modes">See every team</a>.</p></div></section>';
     });
   } });
 }());
