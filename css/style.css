@@ -861,6 +861,16 @@ img.icon { image-rendering: pixelated; }
 .team-head__name { margin: 0; font-family: var(--font-display); font-size: 34px; line-height: 1; letter-spacing: 1px; color: #000000; }
 .team-head .mode-chip { font-size: 13px; padding: 4px 10px; }
 
+/* a team's logo that season (ui.teamLogo): 40x28 in tables, --md on cards,
+   --lg on the team's page. The files have no background; on dark ones (the
+   cards, a row you point at) a thin white edge keeps the black and navy
+   logos readable. */
+.team-cell { display: inline-flex; align-items: center; vertical-align: middle; }
+.team-logo { flex: none; width: 40px; height: 28px; margin: -4px 8px -4px 0; object-fit: contain; }   /* the negative margins keep table rows their old height */
+.team-logo--md { width: 60px; height: 48px; margin: 0; }
+.team-logo--lg { width: 132px; height: 96px; margin: 0; }
+.pcard .team-logo, .table-95--hover tbody tr:hover .team-logo { filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff); }
+
 /* 29 Timeline: the road, the calendar, the preview switcher, recruiting -------- */
 
 .table-95 tr.is-past > * { color: #6b6b6b; }
@@ -1243,6 +1253,9 @@ a.taskbar__tray:hover { text-decoration: underline; }
 
   /* the rest */
   .team-head__name { font-size: 26px; }
+  .team-logo { width: 32px; height: 24px; margin-right: 6px; }
+  .team-logo--md { width: 48px; height: 40px; margin: 0; }
+  .team-logo--lg { width: 84px; height: 64px; margin: 0; }
   .help-head { font-size: 18px; }
   .rep-num { font-size: 44px; }
   .d12__face { width: 48px; height: 48px; font-size: 28px; }
@@ -1262,4 +1275,6 @@ a.taskbar__tray:hover { text-decoration: underline; }
 @media (max-width: 359px) {
   .site-header { column-gap: 4px; }
   .site-nav > [data-tab] { padding: 0 3px; font-size: 10px; letter-spacing: 0; }
+  .team-logo:not(.team-logo--md):not(.team-logo--lg) { width: 26px; height: 22px; margin-right: 4px; }
+  #standings-grid .table-95 th, #standings-grid .table-95 td { padding-left: 5px; padding-right: 5px; }
 }

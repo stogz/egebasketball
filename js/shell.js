@@ -126,6 +126,15 @@
       return '<span class="mode-chip mode-chip--' + key + '" title="' + ui.esc(m.blurb) + '">' + ui.esc(m.label.toUpperCase()) + '</span>';
     },
 
+    /* a team's logo that season (js/logos.js), or nothing where there is
+       none: ui.teamLogo('sas', 1999), ui.teamLogo('sas', 1999, 'lg').
+       Always next to the team's name, so it's silent for screen readers. */
+    teamLogo: function (id, year, size) {
+      var t = EGE.franchises.forSeason(year).filter(function (f) { return f.id === id; })[0];
+      var file = t && EGE.logos.src(t.name, year);
+      return file ? '<img class="team-logo' + (size ? ' team-logo--' + size : '') + '" src="' + file + '" alt="" decoding="async">' : '';
+    },
+
     /* a Win95 message box that floats over the page */
     toast: function (title, message, iconName) {
       var old = document.querySelector('.toast');

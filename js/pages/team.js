@@ -33,6 +33,7 @@
       var year = CFG.year;
       document.title = t.full + ' · EGE in the NBA';
       $('tm-path').textContent = 'C:\\EGE\\TEAMS\\' + t.abbr + '.EXE';
+      $('tm-logo').innerHTML = ui.teamLogo(t.id, year, 'lg');
       $('tm-name').textContent = t.full.toUpperCase();
       var real = t.roster.some(function (p) { return p.real; });
       $('tm-sub').textContent = t.conf + 'ern Conference · ' + CFG.season + (real ? '' : ' · sample league');
