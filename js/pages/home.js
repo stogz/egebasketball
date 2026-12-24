@@ -27,7 +27,8 @@
       '<li><a class="panel__link" href="#timeline">Timeline · ' + ui.esc(s.dateLabel) + '</a></li>' +
       (hs ? '<li><a class="panel__link" href="#scores">Scores</a></li>' : '<li><a class="panel__link" href="#teams/standings">Standings</a></li>') +
       (EGE.config.year <= EGE.timeline.classOf - 1 ? '<li><a class="panel__link" href="#camps">Summer camps</a></li>' : '') +
-      '<li><a class="panel__link" href="#players">Season stats</a></li>';
+      '<li><a class="panel__link" href="#players">Season stats</a></li>' +
+      (EGE.auth.isAdmin() ? '<li><a class="panel__link" href="#sim">Simulation</a></li>' : '');
 
     var portal = document.getElementById('portal');
     if (ctx.me) {

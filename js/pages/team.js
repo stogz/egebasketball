@@ -127,10 +127,12 @@
     draw();
   }
 
-  /* the five the coach starts (js/game.js; 1996-97: who really did), point guard to center */
+  /* the five the coach starts (js/game.js), or the admin's own (js/editor.js);
+     1996-97: who really did. Point guard to center */
+  function starters(t) { return t.five || EGE.game.rotation(t.roster, t.start).slice(0, 5); }
   function lineup(t, players) {
     var slots = ['PG', 'SG', 'SF', 'PF', 'C'];
-    return (t.five || EGE.game.rotation(t.roster).slice(0, 5)).map(function (p, i) {
+    return starters(t).map(function (p, i) {
       var s = totals(players[p.id], 'rs');
       var line = function (key, label) { return '<span><b>' + (s ? (s[key] / s.g).toFixed(1) : '—') + '</b> ' + label + '</span>'; };
       return '<li class="lineup__card"><span class="lineup__pos">' + slots[i] + '</span><span class="lineup__shot">' + ui.headshot(p, 'lg') + '</span>' +
@@ -142,81 +144,11 @@
   /* everybody by position, starters first. On a phone a position is a row */
   function depth(t) {
     var slots = EGE.attributes.positions;
-    return EGE.game.depth(t.roster, t.five).map(function (list, i) {
+    return EGE.game.depth(t.roster, starters(t)).map(function (list, i) {
       return '<div class="depth__pos"><h3 class="depth__head">' + slots[i] + '</h3><ol class="plain depth__list">' + list.map(function (p) {
         return '<li>' + ui.playerLink(p, ui.tier(p.ovr, 'sm', false) + '<span>' + ui.esc(p.name) + '</span>', 'depth__who') + '</li>';
       }).join('') + '</ol></div>';
     }).join('');
-  }
-
-  /* --- free agents (the admin's) --------------------------------------------------------
-     who has no team this season, what he asks for, and a button to sign
-     him. A full roster has to release someone for him */
-  var faSort = { key: 'ovr', down: true };
-  function freeAgents(t, year) {
-    EGE.data.freeAgents(year).then(function (list) {
-      var spots = EGE.attributes.positions;
-      var s = X.capSheet(t.roster, year);
-      var room = Math.round((s.cap - s.payroll) * 10) / 10;
-      var full = t.roster.length >= EGE.real.maxRoster;
-      var box = ui.popup('FREE_AGENTS.EXE', '<div class="toolbar-95">' +
-        '<label>Find <input class="field-95" type="search" data-fa-find autocomplete="off"></label>' +
-        '<label>Position <select class="field-95" data-fa-pos><option value="">All</option>' + spots.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select></label>' +
-        (full ? '<label>Release <select class="field-95" data-fa-out>' + t.roster.slice().sort(function (a, b) { return a.ovr - b.ovr; }).map(function (p) {
-          return '<option value="' + ui.esc(p.id) + '">' + ui.esc(p.name) + ' (' + p.pos + ', ' + p.ovr + ')</option>';
-        }).join('') + '</select></label>' : '') + '</div>' +
-        '<p class="fa-note"><span>Roster: <b>' + t.roster.length + ' of ' + EGE.real.maxRoster + '</b></span><span>' + (room < 0 ? 'Over the cap by' : 'Cap room:') + ' <b' + (room < 0 ? ' class="cap-meter__note--bad"' : '') + '>' + X.fmtMillions(Math.abs(room)) + '</b></span></p>' +
-        '<div class="well table-wrap fa-list"><table class="table-95 table-95--hover table-95--compact stat-table" data-year="' + year + '"></table></div>', 'fa');
-      var $q = function (sel) { return box.querySelector(sel); };
-      var COLS = [['ovr', 'OVR'], ['pos', 'POS'], ['age', 'AGE'], ['aav', 'ASKS']];
-      function value(a, key) { return key === 'aav' ? a.aav : (key === 'pos' ? spots.indexOf(a.p.pos) : a.p[key]); }
-      function draw() {
-        var find = $q('[data-fa-find]').value.trim().toLowerCase();
-        var pos = $q('[data-fa-pos]').value;
-        var rows = list.filter(function (a) { return a.p.name.toLowerCase().indexOf(find) !== -1 && (!pos || a.p.pos === pos || a.p.pos2 === pos); }).sort(function (a, b) {
-          var d = faSort.key === 'name' ? a.p.name.localeCompare(b.p.name) : value(a, faSort.key) - value(b, faSort.key);
-          return (faSort.down ? -d : d) || b.p.ovr - a.p.ovr;
-        });
-        var head = function (key, label, cls) {
-          var on = faSort.key === key;
-          return '<th scope="col"' + (cls ? ' class="' + cls + '"' : '') + (on ? ' aria-sort="' + (faSort.down ? 'descending' : 'ascending') + '"' : '') + '><button type="button" class="sort-95" data-sort="' + key + '">' + label +
-            '<span class="sort-95__dir" aria-hidden="true">' + (on ? (faSort.down ? '▼' : '▲') : '') + '</span></button></th>';
-        };
-        $q('table').innerHTML = '<thead><tr>' + head('name', 'PLAYER') + COLS.map(function (c) { return head(c[0], c[1], c[0] === 'age' || c[0] === 'aav' ? 'num' : 'is-mid'); }).join('') + '<th scope="col"></th></tr></thead><tbody>' +
-          (rows.map(function (a) {
-            return '<tr><th scope="row">' + ui.playerLink(a.p, ui.headshot(a.p) + '<span>' + ui.esc(a.p.name) + '</span>', 'stat-table__who') + '</th><td class="is-mid">' + ui.tier(a.p.ovr, 'sm', false) + '</td>' +
-              '<td class="is-mid nowrap">' + a.p.pos + (a.p.pos2 ? '/' + a.p.pos2 : '') + '</td><td class="num">' + a.p.age + '</td>' +
-              '<td class="num nowrap">' + X.fmtMillions(a.aav) + ' <span class="fa-yrs">' + a.years + (a.years === 1 ? ' yr' : ' yrs') + '</span></td><td><button type="button" class="btn-95 btn-95--sm" data-sign="' + ui.esc(a.p.id) + '" aria-label="Sign ' + ui.esc(a.p.name) + '">Sign</button></td></tr>';
-          }).join('') || '<tr><td colspan="6" class="muted">Nobody.</td></tr>') + '</tbody>';
-      }
-      $q('.toolbar-95').addEventListener('input', draw);
-      $q('table').addEventListener('click', function (e) {
-        var by = e.target.closest('[data-sort]');
-        var sign = e.target.closest('[data-sign]');
-        if (by) {
-          var key = by.getAttribute('data-sort');
-          faSort = { key: key, down: faSort.key === key ? !faSort.down : !UP[key] };
-          draw();
-          $q('[data-sort="' + key + '"]').focus({ preventScroll: true });
-        }
-        if (sign) {
-          var a = list.filter(function (x) { return x.p.id === sign.getAttribute('data-sign'); })[0];
-          var out = full ? $q('[data-fa-out]') : null;
-          var gone = out ? t.roster.filter(function (p) { return p.id === out.value; })[0] : null;
-          box.querySelectorAll('[data-sign]').forEach(function (b) { b.disabled = true; });
-          EGE.data.signPlayer(t.id, a.p.id, gone ? gone.id : null).then(function (res) {
-            box.close();
-            EGE.router.go();
-            ui.toast('FREE_AGENTS.EXE', 'The ' + ui.esc(t.name) + ' signed ' + ui.esc(a.p.name) + (gone ? ' and released ' + ui.esc(gone.name) : '') + '.' +
-              (res.dropped ? ' Simulate the next two weeks again: they were played without him.' : ''), 'teams');
-          }).catch(function (err) {
-            box.querySelectorAll('[data-sign]').forEach(function (b) { b.disabled = false; });
-            ui.toast('ERROR.EXE', ui.esc(err.message));
-          });
-        }
-      });
-      draw();
-    });
   }
 
   /* --- the salary cap ------------------------------------------------------------ */
@@ -234,7 +166,7 @@
     var note = (over ? 'Over by ' : 'Room: ') + X.fmtMillions(Math.abs(room));
     var floor = 'Floor ' + X.fmtMillions(s.floor) + ' · ' + (short > 0 ? 'short by ' + X.fmtMillions(short) : 'met');
     var at = ' style="--at:' + (s.floor / s.cap).toFixed(4) + '"';
-    $('tm-cap').innerHTML = '<div class="cap-meter__head"><b>SALARY CAP</b><span>' + X.fmtMillions(s.payroll) + ' of ' + X.fmtMillions(s.cap) + '</span>' +
+    $('tm-cap').innerHTML = '<div class="cap-meter__head"><span><b>' + X.fmtMillions(s.payroll) + '</b> of ' + X.fmtMillions(s.cap) + '</span>' +
       '<span class="cap-meter__note' + (over ? ' cap-meter__note--bad' : '') + '">' + note + '</span></div>' +
       '<div class="cap-meter__track"><div class="progress-95' + (over ? ' cap-meter__bar--over' : '') + '" role="meter" aria-label="Salary cap" aria-valuemin="0" aria-valuemax="' + Math.max(100, full) +
       '" aria-valuenow="' + full + '" aria-valuetext="' + full + '% of the cap. ' + note + '. ' + floor + '"><span style="width:' + Math.min(100, s.payroll / s.cap * 100).toFixed(1) + '%"></span></div>' +
@@ -278,7 +210,6 @@
       var sim = got[2] || { players: {}, rating: null };
       var t = res.team;
       document.title = t.full + ' ' + EGE.timeline.seasonLabel(year) + ' · EGE in the NBA';
-      $('tm-path').textContent = 'C:\\EGE\\TEAMS\\' + F.code(id, year).toUpperCase() + '.EXE';
       $('tm-logo').innerHTML = ui.teamLogo(t.id, year, 'lg');
       $('tm-name').textContent = t.full.toUpperCase();
       var real = t.roster.some(function (p) { return p.real; });
@@ -292,16 +223,20 @@
         ['OFF. RATING', sim.rating ? sim.rating.off.toFixed(1) : '—', 'Points scored per 100 possessions'],
         ['DEF. RATING', sim.rating ? sim.rating.def.toFixed(1) : '—', 'Points allowed per 100 possessions']
       ].map(function (f) {
-        return '<div class="fact"' + (f[2] ? ' title="' + f[2] + '"' : '') + '><span class="fact__label">' + f[0] + '</span><span class="fact__value">' + ui.esc(f[1]) + '</span></div>';
+        return '<div class="cell stat"' + (f[2] ? ' title="' + f[2] + '"' : '') + '><span class="lbl">' + f[0] + '</span><span class="stat__value">' + ui.esc(f[1]) + '</span></div>';
       }).join('');
       $('team').setAttribute('data-year', year);
       $('team').setAttribute('data-team', id);
       $('tm-lineup').innerHTML = lineup(t, sim.players);
       $('tm-depth').innerHTML = depth(t);
+      if (!EGE.data.changesClosed(year)) {
+        $('tm-five').hidden = false;
+        $('tm-five').addEventListener('click', function () { EGE.editor.lineup(t); }, { signal: signal });
+      }
       var gone = (sim.gone || []).map(function (g) { return Object.assign({}, g.p, { gone: g.traded ? 'traded' : 'released' }); });
       var open = !EGE.data.signingClosed(year);
       stats(t.roster.concat(gone).sort(function (a, b) { return b.ovr - a.ovr; }), sim.players, open, signal);
-      if (open) { $('tm-stats').addEventListener('click', function (e) { if (e.target.closest('#tm-sign')) { freeAgents(t, year); } }, { signal: signal }); }
+      if (open) { $('tm-stats').addEventListener('click', function (e) { if (e.target.closest('#tm-sign')) { EGE.editor.sign(t, year); } }, { signal: signal }); }
       if (t.past) { $('tm-money').hidden = true; } else { salaries(t.roster, year); }
     });
   } });

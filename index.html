@@ -153,42 +153,36 @@
   <div class="stack" id="teams-page">
     <div class="section-head" id="standings"><h1 class="section-title"><span class="br">[</span> STANDINGS <span class="br">]</span></h1><span class="muted" id="as-of"></span><div id="ts-season"></div></div>
     <div class="grid-2" id="standings-grid">
-      <section class="window" aria-label="Eastern Conference"><div class="titlebar">EAST.TXT</div><div class="well table-wrap" style="margin-top:3px" id="east"></div></section>
-      <section class="window" aria-label="Western Conference"><div class="titlebar">WEST.TXT</div><div class="well table-wrap" style="margin-top:3px" id="west"></div></section>
+      <section class="panel" aria-labelledby="east-title"><div class="panel__head"><h2 class="panel__title" id="east-title">EASTERN CONFERENCE</h2></div><div class="table-wrap" id="east"></div></section>
+      <section class="panel" aria-labelledby="west-title"><div class="panel__head"><h2 class="panel__title" id="west-title">WESTERN CONFERENCE</h2></div><div class="table-wrap" id="west"></div></section>
     </div>
-    <section class="window" aria-labelledby="po-title">
-      <div class="titlebar" id="po-title">PLAYOFFS.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="bracket" id="bracket"></div>
-    </section>
+    <div class="section-head"><h2 class="section-title" id="po-title"><span class="br">[</span> PLAYOFFS <span class="br">]</span></h2></div>
+    <section class="panel bracket" id="bracket" aria-labelledby="po-title"></section>
   </div>
 </template>
 
 <template id="view-team">
   <div class="stack" id="team">
-    <section class="window" aria-labelledby="tm-title">
-      <div class="titlebar" id="tm-title">TEAM.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="addressbar"><a href="#teams" id="tm-back">◀ Teams</a><span class="addressbar__path" id="tm-path">C:\EGE\TEAMS\</span></div>
-      <div class="dialog__body">
-        <div class="team-head">
-          <span id="tm-logo"></span>
-          <div class="stack" style="gap:4px;min-width:0;flex:1 1 160px">
-            <h1 class="team-head__name" id="tm-name"></h1>
-            <span class="soft-95" id="tm-sub"></span>
-          </div>
+    <section class="window" aria-labelledby="tm-name">
+      <div class="titlebar">TEAM.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="scene scene--hero scanlines team-hero">
+        <div class="scene__text">
+          <a class="team-hero__back" href="#teams" id="tm-back">◀ TEAMS</a>
+          <h1 class="headline" id="tm-name"></h1>
+          <span class="team-hero__sub" id="tm-sub"></span>
           <div id="tm-season"></div>
         </div>
-        <div class="facts facts--big" id="tm-record"></div>
+        <span class="team-hero__logo" id="tm-logo"></span>
       </div>
+      <div class="party stat-strip team-record" id="tm-record"></div>
     </section>
 
-    <section class="window" aria-labelledby="tl-title">
-      <div class="titlebar" id="tl-title">STARTING_FIVE.EXE</div>
-      <ol class="plain lineup" id="tm-lineup"></ol>
-    </section>
+    <div class="section-head"><h2 class="section-title" id="tl-title"><span class="br">[</span> STARTING FIVE <span class="br">]</span></h2><button class="btn" type="button" id="tm-five" hidden>SET LINEUP</button></div>
+    <ol class="plain lineup" id="tm-lineup" aria-labelledby="tl-title"></ol>
 
-    <section class="window" aria-labelledby="td-title">
-      <div class="titlebar" id="td-title">DEPTH_CHART.XLS</div>
-      <div class="well depth" id="tm-depth"></div>
+    <section class="panel" aria-labelledby="td-title">
+      <div class="panel__head"><h2 class="panel__title" id="td-title">DEPTH CHART</h2></div>
+      <div class="depth" id="tm-depth"></div>
     </section>
 
     <section class="window" aria-labelledby="ts-title">
@@ -204,10 +198,10 @@
       <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact stat-table" id="tm-stats"></table></div>
     </section>
 
-    <section class="window" aria-labelledby="tc-title" id="tm-money">
-      <div class="titlebar" id="tc-title">SALARY_CAP.XLS</div>
+    <section class="panel" aria-labelledby="tc-title" id="tm-money">
+      <div class="panel__head"><h2 class="panel__title" id="tc-title">SALARY CAP</h2></div>
       <div class="cap-meter" id="tm-cap"></div>
-      <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact stat-table cap-table" id="tm-salaries"></table></div>
+      <div class="table-wrap"><table class="table-95 table-95--hover table-95--compact stat-table cap-table" id="tm-salaries"></table></div>
     </section>
   </div>
 </template>
@@ -215,30 +209,22 @@
 <template id="view-scores">
   <div class="stack" id="scores">
     <div class="section-head"><h1 class="section-title"><span class="br">[</span> SCORES <span class="br">]</span></h1><a href="#teams/standings" id="sc-other">STANDINGS ▸</a></div>
-    <section class="window" id="hs-scores" aria-labelledby="hsc-title" hidden>
-      <div class="titlebar" id="hsc-title">HIGH_SCHOOL.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="toolbar-95">
-        <label>Week <select class="field-95" id="hsc-week"></select></label>
-        <span class="ml-auto" id="hsc-count" aria-live="polite"></span>
-      </div>
-      <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact" id="hsc-table"></table></div>
+    <section class="panel" id="hs-scores" aria-label="High school scores" hidden>
+      <div class="panel__head"><select class="field-95" id="hsc-week" aria-label="Week"></select><span class="panel__note" id="hsc-count" aria-live="polite"></span></div>
+      <div class="table-wrap"><table class="table-95 table-95--compact" id="hsc-table"></table></div>
     </section>
-    <section class="window" id="hs-records-win" aria-labelledby="hsr-title" hidden>
-      <div class="titlebar" id="hsr-title">RECORDS.TXT</div>
-      <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact" id="hsr-table"></table></div>
+    <section class="panel" id="hs-records-win" aria-labelledby="hsr-title" hidden>
+      <div class="panel__head"><h2 class="panel__title" id="hsr-title">RECORDS</h2></div>
+      <div class="table-wrap"><table class="table-95 table-95--compact" id="hsr-table"></table></div>
     </section>
-    <section class="window" id="sc-win" aria-labelledby="sc-title">
-      <div class="titlebar" id="sc-title">SCORES.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="toolbar-95">
-        <label>Two weeks <select class="field-95" id="sc-batch"></select></label>
-        <span class="ml-auto" id="sc-count" aria-live="polite"></span>
-      </div>
+    <section class="panel" id="sc-win" aria-label="NBA scores">
+      <div class="panel__head"><select class="field-95" id="sc-batch" aria-label="Two weeks"></select><span class="panel__note" id="sc-count" aria-live="polite"></span></div>
       <div id="sc-champ"></div>
-      <div id="sc-days"></div>
+      <div class="score-days" id="sc-days"></div>
     </section>
-    <section class="window" id="sc-bracket-win" aria-labelledby="br-title" hidden>
-      <div class="titlebar" id="br-title">PLAYOFFS.DAT</div>
-      <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact" id="sc-bracket"></table></div>
+    <section class="panel" id="sc-bracket-win" aria-labelledby="br-title" hidden>
+      <div class="panel__head"><h2 class="panel__title" id="br-title">PLAYOFFS</h2><span class="panel__note"><a href="#teams">BRACKET ▸</a></span></div>
+      <div class="table-wrap"><table class="table-95 table-95--compact" id="sc-bracket"></table></div>
     </section>
   </div>
 </template>
@@ -247,18 +233,17 @@
   <div class="stack" id="game">
     <section class="window" aria-labelledby="gm-title">
       <div class="titlebar" id="gm-title">BOXSCORE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="addressbar"><a href="#scores" id="gm-back">◀ Scores</a><span class="addressbar__path" id="gm-path">C:\EGE\GAMES\</span></div>
-      <div class="dialog__body">
+      <div class="scene scanlines game-hero">
+        <a class="team-hero__back" href="#scores" id="gm-back">◀ SCORES</a>
         <div class="scoreboard" id="gm-board"></div>
-        <div class="well table-wrap" id="gm-periods"></div>
-        <p class="soft-95" style="margin:0" id="gm-note"></p>
+        <p class="game-hero__note" id="gm-note"></p>
       </div>
+      <div class="panel table-wrap" id="gm-periods"></div>
     </section>
     <div class="grid-2" id="gm-boxes"></div>
-    <section class="window" aria-labelledby="pbp-title" id="gm-pbp-win">
-      <div class="titlebar" id="pbp-title">PLAY_BY_PLAY.TXT</div>
-      <div class="tabs-95" role="tablist" id="gm-tabs"></div>
-      <div class="well" style="margin:0 8px 8px"><ol class="pbp" id="gm-pbp"></ol></div>
+    <section class="panel" aria-labelledby="pbp-title" id="gm-pbp-win">
+      <div class="panel__head"><h2 class="panel__title" id="pbp-title">PLAY-BY-PLAY</h2><div class="seg-95 ml-auto" role="group" aria-label="Quarter" id="gm-tabs"></div></div>
+      <ol class="pbp" id="gm-pbp"></ol>
     </section>
   </div>
 </template>
@@ -267,22 +252,22 @@
   <div class="stack" id="live">
     <section class="window" aria-labelledby="lv-title">
       <div class="titlebar" id="lv-title">LIVE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="addressbar"><a href="#scores">◀ Scores</a><span class="addressbar__path" id="lv-path">C:\EGE\LIVE\</span></div>
-      <div class="dialog__body">
+      <div class="scene scanlines game-hero dark-95">
+        <a class="team-hero__back" href="#scores">◀ SCORES</a>
         <div class="scoreboard scoreboard--live" id="lv-board"></div>
         <div class="live-bar" aria-hidden="true"><span id="lv-bar"></span></div>
-        <div class="toolbar-95" style="padding:0" id="lv-tools"></div>
-        <p class="soft-95" style="margin:0" id="lv-note"></p>
+        <div class="row game-hero__tools" id="lv-tools"></div>
+        <p class="game-hero__note" id="lv-note"></p>
       </div>
     </section>
     <div class="grid-2">
-      <section class="window" aria-labelledby="lvf-title">
-        <div class="titlebar" id="lvf-title">FEED.TXT</div>
-        <div class="well" style="margin-top:3px"><ol class="pbp pbp--live" id="lv-feed" aria-live="polite"></ol></div>
+      <section class="panel" aria-labelledby="lvf-title">
+        <div class="panel__head"><h2 class="panel__title" id="lvf-title">PLAY-BY-PLAY</h2></div>
+        <ol class="pbp pbp--live" id="lv-feed" aria-live="polite"></ol>
       </section>
-      <section class="window" aria-labelledby="lvl-title">
-        <div class="titlebar" id="lvl-title">LEADERS.DAT</div>
-        <div class="well table-wrap" style="margin-top:3px" id="lv-leaders"></div>
+      <section class="panel" aria-labelledby="lvl-title">
+        <div class="panel__head"><h2 class="panel__title" id="lvl-title">LEADERS</h2></div>
+        <div class="table-wrap" id="lv-leaders"></div>
       </section>
     </div>
   </div>
@@ -294,40 +279,7 @@
       <div class="titlebar" id="ad-title">ADMIN.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="dialog__body">
         <div class="facts" id="ad-facts"></div>
-        <div class="row"><a class="btn-95" href="#office">League office</a></div>
         <p class="soft-95" style="margin:0" id="ad-msg" aria-live="polite"></p>
-      </div>
-    </section>
-
-    <section class="window adw" aria-labelledby="adw-title">
-      <div class="titlebar" id="adw-title">THIS_WEEK.EXE</div>
-      <div class="toolbar-95 adw__bar adw__nav" id="adw-nav">
-        <select class="field-95" id="adw-season" aria-label="Season"></select>
-        <select class="field-95 adw__weeksel" id="adw-week" aria-label="Week"></select>
-        <span class="adw__arrows"><button class="btn-95 adw__arrow" type="button" data-nav="-1" aria-label="Previous week">◀</button><button class="btn-95 adw__arrow" type="button" data-nav="1" aria-label="Next week">▶</button></span>
-        <button class="btn-95" type="button" id="adw-today" hidden>This week</button>
-      </div>
-      <div class="toolbar-95 adw__bar" id="ad-week-actions">
-        <button class="btn-95 btn-95--default" type="button" data-wk="play">Play the week</button>
-        <button class="btn-95 btn-95--default" type="button" data-wk="publish">Publish the week</button>
-        <button class="btn-95" type="button" data-wk="reroll">↻ Play them all again</button>
-        <button class="btn-95" type="button" data-wk="discard">Throw away</button>
-        <button class="btn-95 btn-95--default" type="button" data-wk="go">Go to this week</button>
-        <button class="btn-95" type="button" data-wk="unpublish">Take back this week</button>
-      </div>
-      <p class="soft-95 adw__note" id="ad-week-note" hidden></p>
-      <div class="well table-wrap" id="ad-week-wrap" hidden><table class="table-95 table-95--compact box-95 adw__table" id="ad-week"></table></div>
-    </section>
-
-    <section class="window" aria-labelledby="add-title">
-      <div class="titlebar" id="add-title">DISCORD.EXE</div>
-      <div class="dialog__body">
-        <div class="row" style="flex-wrap:wrap;gap:8px">
-          <label style="flex:1 1 360px;display:flex;gap:6px;align-items:center">Webhook <input class="field-95" style="flex:1" type="password" id="ad-hook" autocomplete="off" placeholder="https://discord.com/api/webhooks/..."></label>
-          <button class="btn-95" type="button" id="ad-hook-save">Save</button>
-          <button class="btn-95" type="button" id="ad-hook-test">Send a test</button>
-        </div>
-        <p class="soft-95" style="margin:0" id="ad-hook-note"></p>
       </div>
     </section>
 
@@ -368,79 +320,27 @@
   </div>
 </template>
 
+<!-- the admins' simulation page: js/pages/sim.js fills it in (sim-real.js for
+     the real league, sim-test.js for the test league) -->
 <template id="view-sim">
   <div class="stack" id="sim">
-    <section class="window" aria-labelledby="sim-title">
-      <div class="titlebar" id="sim-title">SIM_ADMIN.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="dialog__body">
-        <div class="facts" id="sim-facts"></div>
-        <div class="row" style="flex-wrap:wrap;gap:8px" id="sim-actions">
-          <button class="btn-95 btn-95--default" type="button" data-act="next">Play the next two weeks</button>
-          <button class="btn-95" type="button" data-act="reroll">Play them all again</button>
-          <button class="btn-95" type="button" data-act="publish">Publish</button>
-          <button class="btn-95" type="button" data-act="discard">Throw away</button>
-          <button class="btn-95" type="button" data-act="unpublish" title="Takes the last published two weeks off the site so you can play them again">Take back the last two weeks</button>
-          <button class="btn-95 ml-auto" type="button" data-act="reset">Start the season over</button>
+    <section class="window" aria-label="Simulation">
+      <div class="titlebar">SIMULATION.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="scene scene--hero scanlines sim-hero">
+        <div class="scene__text">
+          <div class="sim-bar">
+            <div class="sim-switch" role="group" aria-label="League"><button class="btn" type="button" data-league="real">REAL LEAGUE</button><button class="btn" type="button" data-league="test">TEST LEAGUE</button></div>
+            <div class="row sim-go sim-go--again" id="sim-again"></div>
+          </div>
+          <div class="sim-now"><span id="sim-art"></span><div class="sim-now__text"><span class="live-chip" id="sim-chip"></span><h1 class="headline" id="sim-now"></h1><span class="sim-now__line" id="sim-line"></span></div></div>
+          <div class="row sim-go" id="sim-go"></div>
+          <p class="sim-msg" id="sim-msg" aria-live="polite"></p>
         </div>
-        <p class="soft-95" style="margin:0" id="sim-msg" aria-live="polite"></p>
+        <nav class="sim-menu" id="sim-menu" aria-label="Simulation"></nav>
       </div>
+      <div class="sim-strip" id="sim-strip" hidden></div>
     </section>
-
-    <section class="window" aria-labelledby="sb-title">
-      <div class="titlebar" id="sb-title">SEASON.DAT</div>
-      <div class="batch-strip" id="sim-batches"></div>
-    </section>
-
-    <section class="window" id="sim-preview-win" aria-labelledby="pvw-title" hidden>
-      <div class="titlebar" id="pvw-title">WAITING_ON_YOU.TXT</div>
-      <p class="note-95" style="margin:8px" id="sim-pv-note"></p>
-      <div class="well table-wrap"><table class="table-95 table-95--compact" id="sim-games"></table></div>
-      <div class="grid-2" style="margin-top:8px">
-        <div class="well table-wrap"><table class="table-95 table-95--compact" id="sim-top"></table></div>
-        <div class="well table-wrap"><table class="table-95 table-95--compact" id="sim-six"></table></div>
-      </div>
-    </section>
-
-    <section class="window" id="sim-post-win" aria-labelledby="post-title" hidden>
-      <div class="titlebar" id="post-title">DISCORD_POST.TXT</div>
-      <p class="note-95" style="margin:8px">What goes to Discord when you publish (through the webhook saved on the Admin page), split under Discord's 2,000 characters a message. LIVES are listed as coming, never their scores.</p>
-      <div id="sim-post"></div>
-    </section>
-
-    <div class="grid-2">
-      <section class="window" aria-labelledby="bt-title">
-        <div class="titlebar" id="bt-title">BOOSTER_TEST.EXE</div>
-        <p class="note-95" style="margin:8px">Boosters work like EGE Football's: the game is played again until the boosted player has the night his booster asks for, which happens about 80% of the time. The six aren't on NBA rosters yet, so try it on anyone here: pick a game in the next two weeks.</p>
-        <div class="toolbar-95">
-          <label>Game <select class="field-95" id="bt-game"></select></label>
-          <label>Player <select class="field-95" id="bt-player"></select></label>
-          <label>Booster <select class="field-95" id="bt-kind"><option value="holo">Holo 2.5x</option><option value="gold">Gold 2.0x</option><option value="silver">Silver 1.5x</option></select></label>
-          <button class="btn-95" type="button" id="bt-place">Place</button>
-        </div>
-        <ul class="plain" style="margin:0 8px 8px" id="bt-list"></ul>
-      </section>
-      <section class="window" aria-labelledby="lt-title">
-        <div class="titlebar" id="lt-title">LIVES.EXE</div>
-        <p class="note-95" style="margin:8px">As soon as a season's schedule is out, each of the six gets five games to premiere LIVE: one in each fifth of his team's season, the biggest game in it. A published LIVE keeps its score to itself until you start it; then everyone watches it in real time (a quarter in about six minutes, two minutes at halftime). To try it now, make any game in the next two weeks a LIVE, publish, and start it from its page.</p>
-        <div class="toolbar-95">
-          <label>Game <select class="field-95" id="lt-game"></select></label>
-          <button class="btn-95" type="button" id="lt-make">Make it a LIVE</button>
-        </div>
-        <ul class="plain" style="margin:0 8px 8px" id="lt-list"></ul>
-      </section>
-    </div>
-  </div>
-</template>
-
-<template id="view-office">
-  <div class="stack" id="office">
-    <section class="window" aria-labelledby="of-title">
-      <div class="titlebar" id="of-title">LEAGUE_OFFICE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <ol class="plain office-steps" id="of-steps" aria-label="The year"></ol>
-      <div class="dialog__body" id="of-top"></div>
-    </section>
-    <nav class="tabs-95 office-tabs" id="of-tabs" aria-label="League office"></nav>
-    <div class="stack" id="of-view"></div>
+    <div class="stack" id="sim-view"></div>
   </div>
 </template>
 
@@ -954,6 +854,7 @@
 <script src="js/schools.js?v=dev"></script>
 <script src="js/draft.js?v=dev"></script>
 <script src="js/real-data.js?v=dev"></script>
+<script src="js/real-arcs.js?v=dev"></script>
 <script src="js/real.js?v=dev"></script>
 <script src="js/season-1996.js?v=dev"></script>
 <script src="js/past.js?v=dev"></script>
@@ -973,6 +874,7 @@
 <script src="js/shell.js?v=dev"></script>
 <script src="js/bracket.js?v=dev"></script>
 <script src="js/player-card.js?v=dev"></script>
+<script src="js/editor.js?v=dev"></script>
 <script src="js/pages/home.js?v=dev"></script>
 <script src="js/pages/players.js?v=dev"></script>
 <script src="js/pages/teams.js?v=dev"></script>
@@ -988,7 +890,8 @@
 <script src="js/pages/game.js?v=dev"></script>
 <script src="js/pages/live.js?v=dev"></script>
 <script src="js/pages/sim.js?v=dev"></script>
-<script src="js/pages/office.js?v=dev"></script>
+<script src="js/pages/sim-real.js?v=dev"></script>
+<script src="js/pages/sim-test.js?v=dev"></script>
 <script src="js/pages/admin.js?v=dev"></script>
 <script src="js/router.js?v=dev"></script>
 </body>

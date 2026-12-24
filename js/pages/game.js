@@ -38,8 +38,8 @@
     var bench = played.filter(function (b) { return !b.starter; });
     var tot = team;
     var pct = function (m, a) { return a ? (m / a * 100).toFixed(1) : '—'; };
-    return '<section class="window" aria-label="' + ui.esc(name) + ' box score"><div class="titlebar">' + ui.esc(name.toUpperCase()) + '</div>' +
-      '<div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact box-95"><thead><tr><th scope="col">PLAYER</th>' +
+    return '<section class="panel" aria-label="' + ui.esc(name) + ' box score"><div class="panel__head"><h2 class="panel__title">' + ui.esc(name.toUpperCase()) + '</h2></div>' +
+      '<div class="table-wrap"><table class="table-95 table-95--compact box-95"><thead><tr><th scope="col">PLAYER</th>' +
       ['MIN', 'PTS', 'FG', '3P', 'FT', 'OR', 'REB', 'AST', 'STL', 'BLK', 'TO', 'PF', '+/-'].map(function (h) { return '<th scope="col" class="num">' + h + '</th>'; }).join('') +
       '</tr></thead><tbody>' +
       '<tr class="group-row"><td colspan="14">STARTERS</td></tr>' + starters.map(row).join('') +
@@ -48,7 +48,7 @@
       '<tr class="box-95__total"><th scope="row">TEAM</th><td class="num"></td><td class="num"><b>' + tot.pts + '</b></td><td class="num">' + frac(tot.fgm, tot.fga) + '</td>' +
       '<td class="num">' + frac(tot.tpm, tot.tpa) + '</td><td class="num">' + frac(tot.ftm, tot.fta) + '</td><td class="num">' + tot.oreb + '</td><td class="num">' + (tot.oreb + tot.dreb) + '</td>' +
       '<td class="num">' + tot.ast + '</td><td class="num">' + tot.stl + '</td><td class="num">' + tot.blk + '</td><td class="num">' + tot.tov + '</td><td class="num">' + tot.pf + '</td><td></td></tr>' +
-      '</tbody></table></div><p class="soft-95" style="margin:8px">FG ' + pct(tot.fgm, tot.fga) + '% · 3P ' + pct(tot.tpm, tot.tpa) + '% · FT ' + pct(tot.ftm, tot.fta) + '% · ' +
+      '</tbody></table></div><p class="sim-note">FG ' + pct(tot.fgm, tot.fga) + '% · 3P ' + pct(tot.tpm, tot.tpa) + '% · FT ' + pct(tot.ftm, tot.fta) + '% · ' +
       tot.poss + ' possessions · ' + tot.paintPts + ' in the paint · ' + tot.fbPts + ' on the break</p></section>';
   }
 
@@ -56,9 +56,12 @@
   function board(g, score, extra) {
     var s = score || ['–', '–'];
     var awayWon = score && score[1] > score[0];
-    return '<div class="scoreboard__team' + (score && awayWon ? ' is-win' : '') + '"><span class="scoreboard__abbr">' + ui.esc(g.away.abbr) + '</span><span class="scoreboard__name">' + ui.esc(g.away.full) + '</span><span class="scoreboard__pts">' + s[1] + '</span></div>' +
-      '<div class="scoreboard__mid">' + (extra || '') + '</div>' +
-      '<div class="scoreboard__team scoreboard__team--home' + (score && !awayWon ? ' is-win' : '') + '"><span class="scoreboard__pts">' + s[0] + '</span><span class="scoreboard__name">' + ui.esc(g.home.full) + '</span><span class="scoreboard__abbr">' + ui.esc(g.home.abbr) + '</span></div>';
+    var team = function (t, pts, won, home) {
+      var who = '<span class="scoreboard__who">' + ui.teamLogo(t.id, g.year, 'lg') + '<a class="scoreboard__name" href="#team/' + EGE.franchises.code(t.id, g.year) + '">' + ui.esc(t.full) + '</a></span>';
+      var n = '<span class="scoreboard__pts">' + pts + '</span>';
+      return '<div class="scoreboard__team' + (home ? ' scoreboard__team--home' : '') + (won ? ' is-win' : '') + '">' + (home ? n + who : who + n) + '</div>';
+    };
+    return team(g.away, s[1], score && awayWon) + '<div class="scoreboard__mid">' + (extra || '') + '</div>' + team(g.home, s[0], score && score[0] > score[1], true);
   }
 
   function periods(g) {
@@ -89,8 +92,7 @@
     var parts = String(arg || '').split('/');
     var id = parts[0];
     var preview = parts[1] === 'preview';
-    $('gm-path').textContent = 'C:\\EGE\\GAMES\\' + id + '.BOX';
-    if (preview) { $('gm-back').setAttribute('href', '#sim'); $('gm-back').textContent = '◀ Sim'; }
+    if (preview) { $('gm-back').setAttribute('href', '#sim'); $('gm-back').textContent = '◀ SIMULATION'; }
     data.getGame(id, { preview: preview, admin: preview }).then(function (g) {
       var when = T.fmt(T.parse(g.date)) + (g.roundName ? ' · ' + g.roundName + ', game ' + g.game : '');
       if (g.live && g.live.hidden && !g.box) {
@@ -101,19 +103,25 @@
         return;
       }
       $('gm-board').innerHTML = board(g, g.score, '<span>' + (g.preview ? 'PREVIEW · ' : '') + 'FINAL' + (g.ot ? '/' + (g.ot > 1 ? g.ot : '') + 'OT' : '') + '</span><span>' + ui.esc(when) + '</span>' +
-        (g.live ? '<a class="live-chip" href="#live/' + g.id + '">LIVE</a>' : '') + '<a class="soft-95" href="#live/' + g.id + '/test">Watch it play out ▸</a>');
+        (g.live ? '<a class="live-chip" href="#live/' + g.id + '">LIVE</a>' : '') + (g.gone ? '' : '<a href="#live/' + g.id + '/test">Watch it play out ▸</a>'));
+      if (g.gone) {
+        $('gm-periods').hidden = true;
+        $('gm-pbp-win').hidden = true;
+        $('gm-note').textContent = 'Played before the sim was updated, so only the score is left.';
+        return;
+      }
       $('gm-periods').innerHTML = periods(g);
-      $('gm-note').textContent = 'Played possession by possession by the sim (engine ' + G.VERSION + ', take ' + g.take + '). This box score and play-by-play are the game played again from its seed' +
-        (g.check ? ', and they match the published score.' : '; they DON\'T match the published score (the rosters or the engine changed since).') +
+      /* the box score is the game played again: say so only when it no longer adds up */
+      $('gm-note').textContent = (g.check ? '' : 'This box score doesn\'t match the published score: the rosters changed since.') +
         (g.boost ? ' A booster was on this game' + (g.boost.hit ? ' and it got its night.' : (g.boost.rolled ? ', and it never found its night.' : ', and the dice left it as it was.')) : '');
       $('gm-boxes').setAttribute('data-year', g.year);
       $('gm-boxes').innerHTML = box(g.box[1], g.team[1], g.away.full) + box(g.box[0], g.team[0], g.home.full);
       var tabs = $('gm-tabs');
       tabs.innerHTML = g.periods.map(function (p, i) {
-        return '<button class="tab-95" type="button" role="tab" data-p="' + (i + 1) + '" aria-selected="' + (i === 0) + '">' + G.periodLabel(i + 1) + '</button>';
+        return '<button class="btn-95 btn-95--sm" type="button" data-p="' + (i + 1) + '" aria-pressed="' + (i === 0) + '">' + G.periodLabel(i + 1) + '</button>';
       }).join('');
       function show(n) {
-        Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute('aria-selected', String(Number(b.getAttribute('data-p')) === n)); });
+        Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-p')) === n)); });
         $('gm-pbp').innerHTML = plays(g, n);
       }
       tabs.addEventListener('click', function (e) {
@@ -122,7 +130,7 @@
       }, { signal: signal });
       show(1);
     }).catch(function (err) {
-      $('gm-board').innerHTML = '<p class="note-95" style="margin:0">' + ui.esc(err.message) + ' <a href="#scores">Back to scores ▸</a></p>';
+      $('gm-board').innerHTML = '<p class="scoreboard__none">' + ui.esc(err.message) + '</p>';
       $('gm-periods').hidden = true;
       $('gm-pbp-win').hidden = true;
     });

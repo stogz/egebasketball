@@ -17,8 +17,8 @@ var path = require('path');
 var vm = require('vm');
 
 var FILES = ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js', 'js/lineup.js', 'js/economy.js',
-  'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js', 'js/real-data.js', 'js/real.js', 'js/season-1996.js', 'js/past.js', 'js/sim-model.js',
-  'js/game.js', 'js/season.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js', 'js/sample-data.js', 'js/data.js', 'js/sim-data.js'];
+  'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js', 'js/real-data.js', 'js/real-arcs.js', 'js/real.js', 'js/season-1996.js', 'js/past.js', 'js/sim-model.js',
+  'js/game.js', 'js/season.js', 'js/office.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js', 'js/sample-data.js', 'js/data.js', 'js/sim-data.js'];
 
 function boot(stored) {
   var box = stored || {};
@@ -146,6 +146,39 @@ async function main() {
   check('a two-season deal has one left', next && next.contract.years === 1 && next.contract.aav === two.aav, two.p.name);
   await data.undoSigning(two.p.id);
   check('and gone again with it', ids(team(EGE, some.id, YEAR + 1).roster).join() === ids(team(boot(), some.id, YEAR + 1).roster).join());
+
+  console.log('Changes to players, and lineups');
+  function on(id, year, n) { return team(EGE, t, year || YEAR, n).roster.filter(function (p) { return p.id === id; })[0]; }
+  function five(n) { var x = team(EGE, t, YEAR, n); return ids(EGE.game.rotation(x.roster, x.start).slice(0, 5)); }
+  await data.simNext(YEAR); await data.simPublish();
+  var played = await boxes(EGE);
+  var man = team(EGE, t, YEAR).roster.slice().sort(function (a, b) { return b.ovr - a.ovr; })[3];
+  var up = EGE.real.shiftTo(man.ratings, man.ovr + 6);
+  var later = on(man.id, YEAR + 1).ovr;
+  await data.editPlayer(man.id, { r: up, pos: 'C', pos2: 'PG', aav: 9.5, years: 5 });
+  var now = on(man.id);
+  check('overall, positions and contract change', now.ovr >= man.ovr + 5 && now.pos === 'C' && now.pos2 === 'PG' && now.contract.aav === 9.5 && now.contract.years === 5, man.name + ', ' + man.ovr + ' to ' + now.ovr);
+  check('from the next two weeks on', on(man.id, YEAR, 1).ovr === man.ovr && await boxes(EGE) === played);
+  var after = on(man.id, YEAR + 1);
+  check('he takes it into the next season', after.ovr >= later + 3 && after.pos === 'C' && after.contract.years === 4, later + ' would have been, ' + after.ovr + ' now');
+  var mine = five().slice().reverse();
+  await data.setLineup(t, mine);
+  check('the admin\'s five start, each at his spot', five().join() === mine.join() && five(1).join() !== mine.join());
+  check('only five different players of theirs', /five different/.test(await refused(data.setLineup(t, [mine[0]].concat(mine.slice(0, 4))))) && /five different/.test(await refused(data.setLineup(t, mine.slice(0, 4)))));
+  await data.simNext(YEAR); await data.simPublish();
+  var lines = [];
+  var games = (await data.listGames(YEAR)).games.filter(function (g) { return g.home.id === t || g.away.id === t; });
+  for (var gi = 0; gi < games.length; gi += 1) {
+    var full = await data.getGame(games[gi].id);
+    lines.push(full.box[full.home.id === t ? 0 : 1].filter(function (b) { return b.starter; }).map(function (b) { return b.id; }).join());
+  }
+  check('and they do, every game', lines.length > 0 && lines.every(function (l) { return l === mine.join(); }), lines.length + ' games');
+  check('a year later the coach picks again', !team(EGE, t, YEAR + 1).start);
+  await data.setLineup(t, null);
+  check('or as soon as the admin says so', five().join() !== mine.join());
+  EGE.auth.admin = false;
+  check('admins only', /Admins only/.test(await refused(data.editPlayer(man.id, { pos: 'PG' }))) && /Admins only/.test(await refused(data.setLineup(t, mine))) && (await data.playerCard(man.id, YEAR)).edit === false);
+  EGE.auth.admin = true;
 
   console.log(bad ? bad + ' MISSED' : 'All on target.');
   process.exitCode = bad ? 1 : 0;

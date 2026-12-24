@@ -16,7 +16,8 @@
                                 (#team/lal: this season)
      #ratings/ai                how the front-office AI works
      #camps                     the summer camps after the junior year
-     #office  #office/trades    the league office: the admin's test league
+     #sim  #sim/trades  #sim/rosters  running the league, real or test (admins;
+                                #office, where the test league was, goes there)
      #stogsdill                 a player's card (any player's id)
 
    Each view is a <template id="view-NAME"> in index.html plus a script in
@@ -30,6 +31,7 @@
   var EGE = window.EGE;
   var outlet = document.getElementById('view');
   var running = null;
+  var again = null;       /* the view on the screen draws itself again with this, if it gave us one */
   var now = { name: 'home', arg: '' };
   var first = true;
 
@@ -38,6 +40,11 @@
     var parts = raw.split('/');
     var name = decodeURIComponent(parts[0] || 'home').toLowerCase();
     var arg = decodeURIComponent(parts.slice(1).join('/'));
+    if (name === 'office') {
+      name = 'sim';
+      arg = arg.replace(/^teams/, 'rosters');
+      history.replaceState(history.state, '', '#sim' + (arg ? '/' + arg : ''));
+    }
     /* anything that isn't a view is a player id: #stogsdill */
     if (!EGE.views[name] || name === 'player') { return { name: 'player', arg: name }; }
     return { name: name, arg: arg };
@@ -58,9 +65,10 @@
     outlet.setAttribute('data-view', now.name);
     document.title = (def.title ? def.title + ' · ' : '') + 'EGE in the NBA';
     EGE.shell.markTab(def.tab || now.name, def.title || now.name);
+    EGE.shell.testBar();
 
     if (EGE.shell.teamsLocked()) { EGE.ui.lockTeamLinks(outlet); }
-    def.mount(EGE.shell.ctx, now.arg, running.signal);
+    again = def.mount(EGE.shell.ctx, now.arg, running.signal);
 
     /* #home/news, #teams/standings: scroll to that part; anything else: to the top */
     var target = now.arg && /^[a-z-]+$/.test(now.arg) ? outlet.querySelector('#' + now.arg) : null;
@@ -77,7 +85,10 @@
   EGE.router = {
     current: function () { return now; },
     /* draw the current address again (after logging in or out) */
-    go: draw
+    go: draw,
+    /* the same after a change to what's on the page. A view whose mount()
+       gives back a function does it in place, without going to the top */
+    redraw: function () { if (typeof again === 'function') { again(); } else { draw(); } }
   };
 
   /* live (js/neon.js): look for new saves or a new sim before drawing, at

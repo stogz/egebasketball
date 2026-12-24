@@ -81,8 +81,17 @@
     flag = yes;
     try { if (yes) { window.localStorage.setItem(FLAG, '1'); } else { window.localStorage.removeItem(FLAG); } } catch (e) { /* this visit only */ }
   }
+  /* a run from before players had habits (js/real-arcs.js): give them theirs */
+  function upgrade(old) {
+    if (!old || old.v >= 2) { return old; }
+    old.v = 2;
+    old.teams.reduce(function (all, t) { return all.concat(t.roster, t.stash || []); }, []).concat(old.free).forEach(function (p) {
+      if (p.real && !p.habits) { p.habits = EGE.real.habitsAt(p.id, p.age); }
+    });
+    return old;
+  }
   function unpack(all) {
-    lg = all.lg ? JSON.parse(all.lg) : null;
+    lg = all.lg ? upgrade(JSON.parse(all.lg)) : null;
     sim.seasons = {};
     past = {};
     marks = {};
@@ -154,7 +163,7 @@
       need();
       if (!canRedo(what)) { throw new Error('There\'s nothing to do over yet.'); }
       var gone = [];
-      lg = JSON.parse(marks[what].lg);
+      lg = upgrade(JSON.parse(marks[what].lg));
       lg.seed = seed();
       lg.rev += 1;
       Object.keys(sim.seasons).forEach(function (y) {

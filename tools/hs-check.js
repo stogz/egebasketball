@@ -30,7 +30,7 @@ var FIT = args.indexOf('--fit') !== -1;
 
 var FILES = ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js',
   'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js',
-  'js/real-data.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js'];
+  'js/real-data.js', 'js/real-arcs.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js'];
 function boot() {
   var sandbox = { window: {}, Math: Math, Date: Date, JSON: JSON, Promise: Promise, console: console };
   vm.createContext(sandbox);
@@ -108,8 +108,11 @@ console.log('\nTHE NBA');
    real positions, so other fives start. No NBA season was published yet, and
    a new VERSION would have changed the high-school games that were. And
    again that day: free agents nobody signs stay around for the next summer,
-   so later rosters moved a little. */
-var NBA_PRINT = 'b58e919bec';
+   so later rosters moved a little. And once more, on purpose: the NBA's own
+   engine is number 2 now (G.NBA), with every player's real habits, star
+   minutes and stronger rebounders and passers. High-school games go by
+   G.VERSION and didn't change at all. */
+var NBA_PRINT = '5cfe23af6f';
 var S = EGE.season;
 var ctx = { year: 1999, teams: EGE.real.season(1999, 0) };
 var hash = crypto.createHash('sha1');
@@ -118,8 +121,8 @@ S.schedule(1999, ctx.teams.map(function (t) { return t.id; })).slice(0, 60).forE
   hash.update(JSON.stringify([r.score, r.box, r.log]));
 });
 var print = hash.digest('hex').slice(0, 10);
-check('NBA games play exactly as engine version ' + G.VERSION + ' does (published seasons replay from their seeds; a change to the engine must bump VERSION)', print === NBA_PRINT,
-  'fingerprint ' + print + (print === NBA_PRINT ? '' : ' (expected ' + NBA_PRINT + ': if the engine changed on purpose, bump VERSION)'));
+check('NBA games play exactly as NBA engine ' + G.NBA + ' does (published seasons replay from their seeds; a change to the engine must bump G.NBA)', print === NBA_PRINT,
+  'fingerprint ' + print + (print === NBA_PRINT ? '' : ' (expected ' + NBA_PRINT + ': if the engine changed on purpose, bump G.NBA)'));
 
 /* --- 3. Rep ----------------------------------------------------------------------------- */
 console.log('\nREP');

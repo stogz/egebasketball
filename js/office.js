@@ -33,7 +33,8 @@
      over        the season has a champion
      teams, free this season's opening rosters and free agents (from July 1
                  to opening night: as they are now)
-     moves       signings, releases and trades since opening night, in order,
+     moves       signings, releases, trades, lineups and the admin's changes
+                 to players since opening night, in order,
                  each with `from`, the first two weeks it counts in, so a
                  game already played can always be shown again by the rosters
                  that played it
@@ -93,14 +94,26 @@
   function plain(teams) {
     return teams.map(function (t) { var out = Object.assign({}, t); delete out.modeWhy; return out; });
   }
+  /* everyone in the league, the free agents and the rights held abroad too */
+  function everyone(teams) { return teams.reduce(function (all, t) { return all.concat(t.roster, t.stash || []); }, []).concat(teams.free || []); }
   function whole(rec) { var t = rec.teams.slice(); t.free = rec.free.slice(); return t; }
 
   function apply(teams, m) {
     var limit = m.from && m.from < 900 ? RULES.max : RULES.summer;
     function gone(p) { p.team = null; p.contract = null; delete p.ask; teams.free.push(p); }
     function take(t, id) { var p = byId(t.roster, id); if (p) { t.roster.splice(t.roster.indexOf(p), 1); } return p; }
+    if (m.k === 'edit') {
+      var who = everyone(teams).filter(function (x) { return x.id === m.id; })[0];
+      if (!who) { return false; }
+      EGE.real.amend(who, m.set);
+      return true;
+    }
     var t = byId(teams, m.k === 'trade' ? m.a : m.team);
     if (!t) { return false; }
+    if (m.k === 'lineup') {
+      if (m.five) { t.start = m.five.slice(); } else { delete t.start; }
+      return true;
+    }
     if (m.k === 'sign') {
       var p = byId(teams.free, m.id);
       if (!p || (m.out && !byId(t.roster, m.out)) || t.roster.length - (m.out ? 1 : 0) >= limit) { return false; }
@@ -197,7 +210,7 @@
   function create(year, seed) {
     var teams = EGE.real.copy(EGE.real.season(year, 0));
     teams.forEach(function (t) { t.w = 0; t.l = 0; t.roster.forEach(function (p) { delete p.signed; }); });
-    var lg = { v: 1, seed: String(seed), rolls: 0, rev: 1, start: year, year: year, phase: 'season', stretch: 0, over: false,
+    var lg = { v: 2, seed: String(seed), rolls: 0, rev: 1, start: year, year: year, phase: 'season', stretch: 0, over: false,
       teams: plain(teams), free: teams.free, moves: [], records: {}, picks: [], offers: [], next: 1, no: {},
       draft: null, expiring: null, fa: null, cuts: null, summer: null, log: [], history: [] };
     for (var i = 1; i <= RULES.ahead; i += 1) { addPicks(lg, year + i, teams.map(function (t) { return t.id; })); }
@@ -353,6 +366,8 @@
       if (older(p, null) && p.out < 3) { pool.push(p); }
     });
     teams.forEach(function (t) {
+      /* a new year, a new five */
+      delete t.start;
       t.roster = t.roster.filter(function (p) {
         if (!older(p, t)) { return false; }
         p.contract.years -= 1;
@@ -609,6 +624,44 @@
     log(lg, 'cut', 'The ' + t.name + ' released ' + p.name + '.');
   }
 
+  /* change a player: { id, set } (EGE.real.amend). He plays that way from the
+     next two weeks on */
+  function edit(lg, m) {
+    var teams = season(lg);
+    var p = everyone(teams).filter(function (x) { return x.id === m.id; })[0];
+    if (!p) { throw new Error('He isn\'t in the league.'); }
+    var said = changes(p, m.set);
+    if (!said.length) { throw new Error('Nothing changed.'); }
+    change(lg, { k: 'edit', id: p.id, set: m.set });
+    tidy(lg);
+    var text = p.name + ': ' + said.join(', ') + '.';
+    log(lg, 'edit', text);
+    return text;
+  }
+  /* in words, what an edit does to him */
+  function changes(p, set) {
+    var out = [];
+    var keys = Object.keys(set.r || {}).filter(function (k) { return set.r[k] !== p.ratings[k]; });
+    var ovr = keys.length ? A.overall(Object.assign({}, p.ratings, set.r)) : p.ovr;
+    function spots(a, b) { return a + (b ? '/' + b : ''); }
+    if (ovr !== p.ovr) { out.push('overall ' + p.ovr + ' to ' + ovr); } else if (keys.length) { out.push(keys.length + (keys.length === 1 ? ' attribute' : ' attributes') + ' changed'); }
+    if (set.pos && spots(set.pos, set.pos2) !== spots(p.pos, p.pos2)) { out.push('position ' + spots(p.pos, p.pos2) + ' to ' + spots(set.pos, set.pos2)); }
+    if (set.aav && p.contract && (set.aav !== p.contract.aav || set.years !== p.contract.years)) { out.push('contract ' + deal({ aav: set.aav, years: set.years || p.contract.years })); }
+    return out;
+  }
+  /* who starts, point guard to center: { team, five: [ids] } or five: null
+     for the coach's own */
+  function lineup(lg, m) {
+    var t = byId(season(lg), m.team);
+    if (!t) { throw new Error('No such team.'); }
+    fiveOf(t, m.five);
+    change(lg, { k: 'lineup', team: t.id, five: m.five || null });
+  }
+  /* is that a five this team can start? */
+  function fiveOf(t, five) {
+    if (five && (five.length !== 5 || five.some(function (id, i) { return five.indexOf(id) !== i || !byId(t.roster, id); }))) { throw new Error('Pick five different players from the roster.'); }
+  }
+
   /* --- trades --------------------------------------------------------------------------------- */
 
   /* open until the deadline, and again from the day the season is over */
@@ -831,6 +884,156 @@
     return j && !j.stop && !j.broken.length && j.a.says === 'yes' && j.b.says === 'yes' ? d : null;
   }
 
+  /* --- the trade builder ------------------------------------------------------------------------
+     The admin says who goes where, or which hole a team has; it looks for
+     what the other side would have to send. A deal is { d (a trade, see
+     gather; a gets the player), j (judge), ok (it's worth it to both), fair
+     (and both front offices say yes: his isn't one they won't trade) } */
+
+  /* what `t` could send for `p` of team `o`, the best deals first: every mix
+     of up to three players and two picks, by what each front office thinks
+     they're worth, the closest ones put to both of them. When `o`'s roster
+     is full its last men come along. If nobody would sign off, the one that
+     comes closest */
+  function deals(lg, t, o, p, count) {
+    var teams = season(lg);
+    var year = lg.year;
+    var cap = X.salaryCap(year);
+    var inSeason = lg.phase === 'season' && !lg.over;
+    var most = inSeason ? RULES.max : RULES.summer;
+    var least = inSeason ? RULES.min : 0;
+    var star = offLimits(p, o);
+    var cost = M.tradeValue(p, o, year);
+    var mine = M.tradeValue(p, t, year);
+    var plain = M.tradeValue(p, o, year, 'hopeful');
+    function owed(x) { return x.contract && x.contract.years > 0; }
+    var men = t.roster.filter(function (x) { return owed(x) && !offLimits(x, t); }).map(function (x) {
+      return { p: x, them: M.tradeValue(x, o, year), us: M.tradeValue(x, t, year), par: M.tradeValue(x, o, year, 'hopeful'), aav: x.contract.aav };
+    });
+    /* the dozen they'd like most, and the biggest contracts (to match salaries) */
+    var some = men.slice().sort(function (a, b) { return b.them - a.them; }).slice(0, 12);
+    men.slice().sort(function (a, b) { return b.aav - a.aav; }).slice(0, 4).forEach(function (x) { if (some.indexOf(x) === -1) { some.push(x); } });
+    var picks = picksOf(lg, t.id).filter(function (k) { return k.r === 1; }).slice(0, 4).map(function (k) {
+      var s = slotOf(lg, teams, k);
+      return { k: k, them: M.pickValue(s, o, year), us: M.pickValue(s, t, year), par: M.pickValue(s, o, year, 'hopeful'), aav: 0 };
+    });
+    function mixes(list, max) {
+      var out = [[]];
+      list.forEach(function (x) { out.slice().forEach(function (m) { if (m.length < max) { out.push(m.concat([x])); } }); });
+      return out;
+    }
+    var fill = o.roster.filter(function (x) { return x !== p && owed(x) && !offLimits(x, o); }).sort(function (a, b) { return a.ovr - b.ovr; });
+    var payA = payroll(t);
+    var payB = payroll(o);
+    var pickMixes = mixes(picks, 2);
+    var found = [];
+    mixes(some, 3).forEach(function (m) {
+      /* a full roster has to let somebody go */
+      var back = fill.slice(0, clamp(o.roster.length - 1 + m.length - most, 0, 2));
+      var inA = p.contract.aav + sum(back.map(function (x) { return x.contract.aav; }));
+      var out = sum(m.map(function (x) { return x.aav; }));
+      if (o.roster.length - 1 - back.length + m.length > most || o.roster.length - 1 - back.length + m.length < least) { return; }
+      if (t.roster.length + 1 + back.length - m.length > most || t.roster.length + 1 + back.length - m.length < least) { return; }
+      if (!(inA <= 1.25 * out + 0.1 || payA - out + inA <= cap) || !(out <= 1.25 * inA + 0.1 || payB - inA + out <= cap)) { return; }
+      pickMixes.forEach(function (ks) {
+        var all = m.concat(ks);
+        if (!all.length) { return; }
+        var them = sum(all.map(function (x) { return x.them; })) / Math.max(1, cost);
+        var us = sum(all.map(function (x) { return x.us; })) / Math.max(1, mine);
+        /* a robbery, whatever they'd say themselves: only if there's nothing else */
+        var par = sum(all.map(function (x) { return x.par; })) / Math.max(1, plain);
+        /* how far from a deal: their side short, or ours giving up too much;
+           then the simpler the better */
+        var rob = par < 0.7 || par > 1.6;
+        var miss = Math.max(0, 1.04 - them) * 3 + Math.max(0, us - 0.97) * 3 + (rob ? 1 + Math.abs(par - 1) : 0);
+        found.push({ all: all, back: back, rob: rob, score: miss * 10 + Math.abs(them - 1.08) + 0.07 * all.length + 0.1 * back.length });
+      });
+    });
+    found.sort(function (a, b) { return a.score - b.score; });
+    var good = [];
+    var close = null;
+    var led = {};
+    for (var i = 0; i < found.length && i < (count > 1 ? 60 : 20) && good.length < count; i += 1) {
+      var x = found[i];
+      /* looking at the whole league: a team that far off isn't in it */
+      if (count === 1 && x.score > 6) { break; }
+      /* not the same deal twice with another last man in it */
+      var head = x.all.slice().sort(function (a, b) { return b.them - a.them; })[0];
+      var key = head.p ? head.p.id : 'pick';
+      if (led[key]) { continue; }
+      var d = { a: t.id, b: o.id, give: x.all.filter(function (y) { return y.p; }).map(function (y) { return y.p.id; }), get: [p.id].concat(x.back.map(function (y) { return y.id; })),
+        gp: x.all.filter(function (y) { return y.k; }).map(function (y) { return pickKey(y.k); }), tp: [] };
+      var j = judge(lg, d);
+      if (!j || j.stop) { continue; }
+      var yes = !x.rob && j.a.says === 'yes' && !j.broken.length && (star ? j.b.delta > 0 : j.b.says === 'yes');
+      if (yes) { led[key] = true; good.push({ d: d, j: j, ok: true, fair: !star }); } else if (!close && !j.broken.length) { close = { d: d, j: j, ok: false, fair: false }; }
+    }
+    return good.length ? good : (close ? [close] : []);
+  }
+
+  /* get a player traded: { id, to (a team, or null: whoever offers most) }.
+     { p, team, star (his team says he's off limits), why (nothing can be
+     done now), deals } */
+  function shop(lg, m) {
+    var teams = season(lg);
+    var o = teams.filter(function (t) { return byId(t.roster, m.id); })[0];
+    if (!o) { throw new Error('He has no team: sign him instead.'); }
+    var p = byId(o.roster, m.id);
+    var out = { p: p, team: o, star: offLimits(p, o), why: tradesClosed(lg), deals: [] };
+    if (!out.why && !(p.contract && p.contract.years > 0)) { out.why = 'His contract is up, so he can\'t be traded.'; }
+    if (out.why) { return out; }
+    if (m.to) {
+      if (m.to === o.id) { throw new Error('He already plays there.'); }
+      out.deals = deals(lg, byId(teams, m.to), o, p, 4);
+      return out;
+    }
+    /* whoever has the most use for him over what he's worth to his own team */
+    var list = teams.filter(function (t) { return t !== o; }).map(function (t) { return { t: t, s: M.evaluate(p, t, 'trade', { year: lg.year }).score }; }).sort(function (a, b) { return b.s - a.s; });
+    for (var i = 0; i < list.length && out.deals.length < 6; i += 1) {
+      var best = deals(lg, list[i].t, o, p, 1)[0];
+      if (best && best.ok) { out.deals.push(best); }
+    }
+    /* what his own team likes best first */
+    out.deals.sort(function (a, b) { return b.j.b.delta - a.j.b.delta; });
+    return out;
+  }
+
+  /* how each spot on a team stands: [{ pos, men (who plays there, starter
+     first), level (the starter's overall, and a little for who's behind him) }] */
+  function spots(t) {
+    return EGE.game.depth(t.roster, EGE.game.rotation(t.roster, t.start).slice(0, 5)).map(function (men, i) {
+      return { pos: A.positions[i], men: men, level: men.length ? 0.8 * men[0].ovr + 0.2 * (men[1] ? men[1].ovr : 60) : 0 };
+    });
+  }
+  /* fill a hole: { team, pos (or null: its weakest spot) }. Players at that
+     spot who'd be better than who's there and can be had, the most useful
+     first: { team, pos, now (who's there), why, deals } */
+  function gap(lg, m) {
+    var teams = season(lg);
+    var t = byId(teams, m.team);
+    var all = spots(t);
+    var spot = m.pos ? all.filter(function (x) { return x.pos === m.pos; })[0] : all.slice().sort(function (a, b) { return a.level - b.level; })[0];
+    var out = { team: t, pos: spot.pos, now: spot.men, why: tradesClosed(lg), deals: [] };
+    if (out.why) { return out; }
+    var bar = spot.men.length ? spot.men[0].ovr : 0;
+    var list = [];
+    teams.forEach(function (o) {
+      if (o === t) { return; }
+      o.roster.forEach(function (p) {
+        if ((p.pos !== spot.pos && p.pos2 !== spot.pos) || p.ovr <= bar || offLimits(p, o) || !p.contract || !(p.contract.years > 0)) { return; }
+        var s = M.evaluate(p, t, 'trade', { year: lg.year, quick: true }).score;
+        /* his own spot before his second one; not somebody his team needs more */
+        list.push({ p: p, o: o, s: s - 0.5 * M.evaluate(p, o, 'trade', { year: lg.year, quick: true }).score + (p.pos === spot.pos ? 2 : 0) + 0.35 * (p.ovr - bar) });
+      });
+    });
+    list.sort(function (a, b) { return b.s - a.s; });
+    for (var i = 0; i < list.length && i < 24 && out.deals.length < 6; i += 1) {
+      var best = deals(lg, t, list[i].o, list[i].p, 1)[0];
+      if (best && best.fair) { out.deals.push(best); }
+    }
+    return out;
+  }
+
   /* --- during the season ------------------------------------------------------------------------ */
 
   /* two more weeks are played (n in all): offers that no longer work are
@@ -888,6 +1091,10 @@
     sign: sign,
     askOf: askOf,
     release: release,
+    edit: edit,
+    changes: changes,
+    lineup: lineup,
+    fiveOf: fiveOf,
     /* trades */
     tradesClosed: tradesClosed,
     offLimits: offLimits,
@@ -900,6 +1107,9 @@
     trade: trade,
     refuse: refuse,
     propose: propose,
+    shop: shop,
+    gap: gap,
+    spots: spots,
     /* the season */
     played: played,
     lastCall: lastCall,
