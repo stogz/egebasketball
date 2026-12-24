@@ -36,7 +36,9 @@
      mostly from the average rookie at his real slot) and a ceiling from
      his real draft slot (scouts didn't know Dirk would be Dirk), so the
      sim's drafts don't run on hindsight;
-   - draft-and-stash picks keep the season they really came over.
+   - draft-and-stash picks keep the season they really came over;
+   - the free agents of 1997-98: who really was in the league around then
+     (up to two seasons before) and on none of the 29 rosters.
    ========================================================================== */
 
 'use strict';
@@ -366,7 +368,8 @@ function careerOf(id) {
      isn't followed: he retires where the first long break started */
   var last = rows[0];
   for (var i = 1; i < rows.length; i += 1) {
-    if (rows[i].year - last.year > 2) { break; }
+    /* (a free agent of 1997-98 who really came back keeps going) */
+    if (rows[i].year - last.year > 2 && !(last.year < START && rows[i].year > START)) { break; }
     last = rows[i];
   }
   return { primeStart: ps, primeEnd: pe, decline: decline, lastAge: last.year >= LAST_YEAR ? null : last.age };
@@ -527,16 +530,36 @@ seasons[START].forEach(function (a) {
 var LEAGUE = {};
 Object.keys(league).forEach(function (t) {
   /* the 15 who played the most for the team */
-  LEAGUE[t] = league[t].sort(function (x, z) { return z.Min - x.Min; }).slice(0, 15).map(function (a) {
-    var rr = rated(a, a.ovr);
-    var pot = Math.max(rr.ovr, potentialOf(a.id));
-    if (a.age > 27) { pot = rr.ovr; }
-    /* front offices see most of a young player's future, not all of it */
-    var seen = a.age <= 26 ? Math.round(0.5 * pot + 0.5 * (rr.ovr + 0.5 * M.growthLeft(a.age))) : rr.ovr;
-    return { id: a.id, name: a.name, age: a.age, ovr: rr.ovr, pos: rr.pos, ratings: rr.ratings, potential: pot,
-      ceiling: Math.max(rr.ovr, seen), yil: yearsIn(a.id, START), min: Math.round(a.Min), real: a };
-  });
+  LEAGUE[t] = league[t].sort(function (x, z) { return z.Min - x.Min; }).slice(0, 15).map(function (a) { return ready(a, a.age); });
 });
+/* a player-season as the sim starts with him, `age` years old */
+function ready(a, age) {
+  var rr = rated(a, a.ovr);
+  var pot = Math.max(rr.ovr, potentialOf(a.id));
+  if (age > 27) { pot = rr.ovr; }
+  /* front offices see most of a young player's future, not all of it */
+  var seen = age <= 26 ? Math.round(0.5 * pot + 0.5 * (rr.ovr + 0.5 * M.growthLeft(age))) : rr.ovr;
+  return { id: a.id, name: a.name, age: age, ovr: rr.ovr, pos: rr.pos, ratings: rr.ratings, potential: pot,
+    ceiling: Math.max(rr.ovr, seen), yil: yearsIn(a.id, START), min: Math.round(a.Min), real: a };
+}
+
+/* the free agents of 1997-98: he played that season but not enough for his
+   team's fifteen, or in one of the two before it and either came back later
+   or was still 35 or younger. As he was the last time he played */
+var FREE = [];
+(function () {
+  var taken = {};
+  Object.keys(LEAGUE).forEach(function (t) { LEAGUE[t].forEach(function (p) { taken[p.id] = true; }); });
+  Object.keys(byPlayer).forEach(function (id) {
+    var rows = byPlayer[id];
+    var last = rows.filter(function (a) { return a.year <= START; }).pop();
+    if (taken[id] || !last || last.year < START - 2) { return; }
+    var age = last.age + START - last.year;
+    var back = rows[rows.length - 1].year > START;
+    if (last.year === START || back || (last.year === START - 1 && age <= 35)) { FREE.push(ready(last, age)); }
+  });
+  FREE.sort(function (x, z) { return z.ovr - x.ovr || (x.id < z.id ? -1 : 1); });
+}());
 
 /* --- draft classes 1998-2019 ------------------------------------------------------------------
    Front offices never see a prospect's real rookie season before they
@@ -618,6 +641,7 @@ var all97 = [];
 Object.keys(LEAGUE).forEach(function (t) { LEAGUE[t].forEach(function (p) { all97.push(p); }); });
 all97.sort(function (x, z) { return z.ovr - x.ovr; });
 console.log('1997-98: ' + all97.length + ' players on ' + Object.keys(LEAGUE).length + ' teams');
+console.log('  free agents: ' + FREE.length + ', best ' + FREE.slice(0, 12).map(line).join(' | '));
 console.log('  top 20: ' + all97.slice(0, 20).map(line).join(' | '));
 ['Kobe Bryant', 'Tim Duncan', 'Kevin Garnett', 'Tracy McGrady', 'Jermaine O\'Neal', 'Dennis Rodman', 'Dikembe Mutombo', 'Allen Iverson', 'Ray Allen', 'Steve Nash', 'Ben Wallace'].forEach(function (n) {
   var p = all97.filter(function (x) { return x.name === n; })[0];
@@ -688,6 +712,10 @@ Object.keys(LEAGUE).sort().forEach(function (t) {
     return [p.id, p.age, p.ovr, p.ceiling, p.potential, p.yil, pack(p.ratings)];
   });
 });
+var freeOut = FREE.map(function (p) {
+  person(p.id);
+  return [p.id, p.age, p.ovr, p.ceiling, p.potential, p.yil, pack(p.ratings)];
+});
 var draftsOut = {};
 Object.keys(DRAFTS).forEach(function (y) {
   draftsOut[y] = DRAFTS[y].map(function (p) {
@@ -704,6 +732,7 @@ var js = '/* ===================================================================
   '   Stats: FiveThirtyEight NBA player advanced metrics (CC BY 4.0), built from\n' +
   '   Basketball-Reference; heights, colleges and drafts: NBA.com player index.\n' +
   '   league[team]: [id, age, ovr, ceiling, potential, yearsInLeague, ratings]\n' +
+  '   free:         the free agents of that first season, the same way\n' +
   '   drafts[year]: [id, age, ovr, ceiling, potential, real pick (0 undrafted), ratings, scouted ovr,\n' +
   '                  first season if he stayed abroad first (0: came right away)]\n' +
   '   players[id]:  [name, height in, weight lb, college, country, draft year, pick, first season,\n' +
@@ -712,6 +741,6 @@ var js = '/* ===================================================================
   '   ratings: two digits per rating, in the order of keys\n' +
   '   ========================================================================== */\n' +
   '(function () {\n  \'use strict\';\n  var EGE = window.EGE = window.EGE || {};\n  EGE.realData = ' +
-  JSON.stringify({ start: START, keys: KEYS, net: net, league: leagueOut, drafts: draftsOut, players: players }) + ';\n}());\n';
+  JSON.stringify({ start: START, keys: KEYS, net: net, league: leagueOut, free: freeOut, drafts: draftsOut, players: players }) + ';\n}());\n';
 fs.writeFileSync(OUT, js);
 console.log('wrote ' + path.relative(path.join(__dirname, '..'), OUT) + ' (' + Math.round(js.length / 1024) + ' KB, ' + Object.keys(players).length + ' players)');

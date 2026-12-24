@@ -29,6 +29,13 @@
    EGE.real.player(id)           a real player's bio
    EGE.real.setRecords(year, r)  a season the sim played: its real records
                                  (the lottery and later seasons follow them)
+   EGE.real.free(year)           the free agents that season: on nobody's
+                                 roster (1997-98 starts with the real ones)
+   EGE.real.setMoves(year, m)    the admin's signings that season, in order:
+                                 [{ id, team, out, aav, years, from }]
+                                 out: who was released for him (or null);
+                                 from: the first two weeks he's there for
+   EGE.real.season(year, games, n)  the rosters as they were for two weeks n
 
    This is a stand-in for the Simulation section, which will play the
    games, run free agency and trades, and save each season instead.
@@ -51,6 +58,7 @@
   var T = EGE.timeline;
 
   var START = D.start;
+  var MAX_ROSTER = 15;
   var KEYS = D.keys;
 
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
@@ -97,6 +105,11 @@
       p.realPick = row[5];
       p.scout = row[7];
       p.arrives = row[8] || 0;
+    } else if (!team) {
+      /* a free agent: no deal until somebody signs him */
+      p.yearsInLeague = row[5];
+      p.contract = null;
+      p.team = null;
     } else {
       p.yearsInLeague = row[5];
       /* first-round picks still on their rookie deal; everyone else a deal by worth */
@@ -135,20 +148,67 @@
   function setRecords(year, records) {
     if (JSON.stringify(RECORDS[year] || null) === JSON.stringify(records || null)) { return; }
     if (records) { RECORDS[year] = records; } else { delete RECORDS[year]; }
+    forget(year);
+  }
+  /* something in that season changed: it and everything after it is worked out again */
+  function forget(year) {
     Object.keys(states).forEach(function (y) { if (Number(y) >= year) { delete states[y]; } });
+    Object.keys(bases).forEach(function (y) { if (Number(y) > year) { delete bases[y]; } });
     Object.keys(drafts).forEach(function (y) { if (Number(y) > year) { delete drafts[y]; } });
     views = {};
   }
 
-  /* the opening rosters of 1997-98 */
+  /* --- the admin's signings ------------------------------------------------------------- */
+
+  var MOVES = {};      /* year -> [{ id, team, out, aav, years, from }] */
+  function setMoves(year, moves) {
+    if (JSON.stringify(MOVES[year] || []) === JSON.stringify(moves || [])) { return; }
+    if (moves && moves.length) { MOVES[year] = JSON.parse(JSON.stringify(moves)); } else { delete MOVES[year]; }
+    forget(year);
+  }
+  /* put a season's signings on its rosters, those from two weeks `n` or
+     before (all of them without it). One that no longer fits (he's not a
+     free agent any more, or the one to release is gone) is skipped.
+     Gives back the ones that were */
+  function applyMoves(teams, moves, n) {
+    var skipped = [];
+    (moves || []).forEach(function (m) {
+      if (n && m.from > n) { return; }
+      var t = teams.filter(function (x) { return x.id === m.team; })[0];
+      var p = teams.free.filter(function (x) { return x.id === m.id; })[0];
+      var out = m.out && t ? t.roster.filter(function (x) { return x.id === m.out; })[0] : null;
+      if (!t || !p || (m.out && !out) || t.roster.length - (out ? 1 : 0) >= MAX_ROSTER) { skipped.push(m); return; }
+      if (out) {
+        t.roster.splice(t.roster.indexOf(out), 1);
+        out.team = null;
+        out.contract = null;
+        delete out.signed;
+        teams.free.push(out);
+      }
+      teams.free.splice(teams.free.indexOf(p), 1);
+      p.team = t.id;
+      p.contract = { aav: m.aav, years: m.years };
+      p.signed = { from: m.from };
+      delete p.out;
+      t.roster.push(p);
+    });
+    teams.free.sort(function (a, b) { return b.ovr - a.ovr || (a.id < b.id ? -1 : 1); });
+    return skipped;
+  }
+  /* would these signings all go through? the first one that wouldn't, or null */
+  function checkMoves(year, moves) { return applyMoves(copyTeams(base(year)), moves)[0] || null; }
+
+  /* the opening rosters of 1997-98, and who had no team */
   function opening() {
     var rnd = EGE.rng('real-league:' + START);
-    return F.forSeason(START).map(function (f) {
+    var teams = F.forSeason(START).map(function (f) {
       var t = Object.assign({}, f);
       t.identity = I.identity(t.id, START);
       t.roster = (D.league[t.id] || []).map(function (row) { return make(row, t.id, START, rnd); });
       return t;
     });
+    teams.free = (D.free || []).map(function (row) { return make(row, null, START, rnd); });
+    return teams;
   }
 
   /* a draft class as fresh prospects */
@@ -228,7 +288,14 @@
     var next = year + 1;
     var pool = [];
     var byId = {};
-    teams.forEach(function (t) { byId[t.id] = t; });
+    teams.forEach(function (t) { byId[t.id] = t; t.roster.forEach(function (p) { delete p.signed; }); });
+    /* the free agents nobody signed: a year older, and after three seasons
+       without a team they stop looking */
+    teams.free.forEach(function (p) {
+      progress(p, next, rnd);
+      p.out = (p.out || 0) + 1;
+      if (!retires(p) && p.out < 3) { pool.push(p); }
+    });
     /* the draft: first-rounders on the rookie scale, second-rounders on the minimum */
     function signRookie(p, pk, year) {
       p.contract = pk.round === 1 ? { aav: M.rookieScale(pk.pick, year), years: 3, rookie: true }
@@ -270,7 +337,7 @@
         if (p.contract.years <= 0) {
           /* expiring: he stays if the team still has a place for him */
           var keep = p.ovr >= 72 || p.age <= 26;
-          if (keep) { p.contract = L.vetContract(p, next, rnd); } else { p.team = null; pool.push(p); return; }
+          if (keep) { p.contract = L.vetContract(p, next, rnd); } else { p.team = null; p.contract = null; pool.push(p); return; }
         }
         kept.push(p);
       });
@@ -303,7 +370,7 @@
     /* too many: the lowest overalls go; too few: the best free agents for them */
     teams.forEach(function (t) {
       t.roster.sort(function (a, b) { return b.ovr - a.ovr; });
-      while (t.roster.length > 15) { var cut = t.roster.pop(); cut.team = null; pool.push(cut); }
+      while (t.roster.length > MAX_ROSTER) { var cut = t.roster.pop(); cut.team = null; cut.contract = null; pool.push(cut); }
     });
     pool.sort(function (a, b) { return b.ovr - a.ovr; });
     var needy = teams.filter(function (t) { return t.roster.length < 13; });
@@ -319,14 +386,17 @@
       pool.splice(pool.indexOf(p2), 1);
       p2.team = t2.id;
       p2.contract = L.vetContract(p2, next, rnd);
+      delete p2.out;
       t2.roster.push(p2);
       needy = teams.filter(function (x) { return x.roster.length < 13; });
     }
+    teams.free = pool;
     return teams;
   }
 
   /* --- seasons ------------------------------------------------------------------------ */
 
+  var bases = {};      /* year -> teams before the admin's signings */
   var states = {};     /* year -> teams after the regular season (full records) */
   var drafts = {};     /* draft year -> picks */
 
@@ -334,22 +404,31 @@
     return Object.assign({}, p, { ratings: Object.assign({}, p.ratings), contract: p.contract ? Object.assign({}, p.contract) : null });
   }
   function copyTeams(teams) {
-    return teams.map(function (t) {
+    var out = teams.map(function (t) {
       return Object.assign({}, t, { roster: t.roster.map(copyPlayer), stash: (t.stash || []).map(copyPlayer) });
     });
+    out.free = teams.free.map(copyPlayer);
+    return out;
+  }
+
+  /* the rosters a season starts with, before the admin signs anyone */
+  function base(year) {
+    if (bases[year]) { return bases[year]; }
+    if (year <= START) {
+      bases[year] = opening();
+    } else {
+      var before = state(year - 1);
+      var picks = draftFor(year);
+      bases[year] = advance(copyTeams(before), year - 1, picks, EGE.rng('real-offseason:' + year));
+    }
+    return bases[year];
   }
 
   /* the league at the end of season `year`, every game played */
   function state(year) {
     if (states[year]) { return states[year]; }
-    var teams;
-    if (year <= START) {
-      teams = opening();
-    } else {
-      var before = state(year - 1);
-      var picks = draftFor(year);
-      teams = advance(copyTeams(before), year - 1, picks, EGE.rng('real-offseason:' + year));
-    }
+    var teams = copyTeams(base(year));
+    applyMoves(teams, MOVES[year]);
     finish(teams, year, T.nba(year).games, EGE.rng('real-season:' + year));
     states[year] = teams;
     return teams;
@@ -376,12 +455,15 @@
   }
 
   /* the league during season `year`, after `games` games (records by
-     expected wins, like the sample league) */
+     expected wins, like the sample league). n: with the rosters of two
+     weeks n, before any later signing */
   var views = {};
-  function season(year, games) {
-    var key = year + ':' + (games || 0);
+  function season(year, games, n) {
+    var some = (MOVES[year] || []).filter(function (m) { return !n || m.from <= n; }).length;
+    var key = year + ':' + (games || 0) + ':' + some;
     if (views[key]) { return views[key]; }
-    var teams = copyTeams(state(year));
+    var teams = copyTeams(base(year));
+    applyMoves(teams, MOVES[year], n);
     finish(teams, year, games || 0, EGE.rng('real-season:' + year));
     views[key] = teams;
     return teams;
@@ -390,12 +472,16 @@
   EGE.real = {
     available: true,
     start: START,
+    maxRoster: MAX_ROSTER,
     season: season,
     draft: draftFor,
     draftClass: draftClass,
     player: bio,
     net: D.net,
     progress: progress,
-    setRecords: setRecords
+    setRecords: setRecords,
+    free: function (year) { return season(year, 0).free; },
+    setMoves: setMoves,
+    checkMoves: checkMoves
   };
 }());
