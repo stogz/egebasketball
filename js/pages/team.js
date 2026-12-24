@@ -127,10 +127,12 @@
     draw();
   }
 
-  /* the five the coach starts (js/game.js; 1996-97: who really did), point guard to center */
+  /* the five the coach starts (js/game.js), or the admin's own (js/editor.js);
+     1996-97: who really did. Point guard to center */
+  function starters(t) { return t.five || EGE.game.rotation(t.roster, t.start).slice(0, 5); }
   function lineup(t, players) {
     var slots = ['PG', 'SG', 'SF', 'PF', 'C'];
-    return (t.five || EGE.game.rotation(t.roster).slice(0, 5)).map(function (p, i) {
+    return starters(t).map(function (p, i) {
       var s = totals(players[p.id], 'rs');
       var line = function (key, label) { return '<span><b>' + (s ? (s[key] / s.g).toFixed(1) : '—') + '</b> ' + label + '</span>'; };
       return '<li class="lineup__card"><span class="lineup__pos">' + slots[i] + '</span><span class="lineup__shot">' + ui.headshot(p, 'lg') + '</span>' +
@@ -142,7 +144,7 @@
   /* everybody by position, starters first. On a phone a position is a row */
   function depth(t) {
     var slots = EGE.attributes.positions;
-    return EGE.game.depth(t.roster, t.five).map(function (list, i) {
+    return EGE.game.depth(t.roster, starters(t)).map(function (list, i) {
       return '<div class="depth__pos"><h3 class="depth__head">' + slots[i] + '</h3><ol class="plain depth__list">' + list.map(function (p) {
         return '<li>' + ui.playerLink(p, ui.tier(p.ovr, 'sm', false) + '<span>' + ui.esc(p.name) + '</span>', 'depth__who') + '</li>';
       }).join('') + '</ol></div>';
@@ -298,6 +300,10 @@
       $('team').setAttribute('data-team', id);
       $('tm-lineup').innerHTML = lineup(t, sim.players);
       $('tm-depth').innerHTML = depth(t);
+      if (!EGE.data.changesClosed(year)) {
+        $('tm-five').hidden = false;
+        $('tm-five').addEventListener('click', function () { EGE.editor.lineup(t); }, { signal: signal });
+      }
       var gone = (sim.gone || []).map(function (g) { return Object.assign({}, g.p, { gone: g.traded ? 'traded' : 'released' }); });
       var open = !EGE.data.signingClosed(year);
       stats(t.roster.concat(gone).sort(function (a, b) { return b.ovr - a.ovr; }), sim.players, open, signal);

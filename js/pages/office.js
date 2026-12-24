@@ -5,9 +5,11 @@
 
      #office              what the league is doing now: the season, the
                           draft room, re-signings, free agency or camp
-     #office/trades       offers waiting for a yes or a no, and the trade
-                          machine (#office/trades/chi/jordami01 opens it
-                          with him in it)
+     #office/trades       offers waiting for a yes or a no, the trade
+                          builder (get a player traded, fill a gap: it
+                          finds deals both front offices like) and the
+                          trade machine (#office/trades/chi/jordami01
+                          opens them with him in them)
      #office/teams        every team's payroll, cap room and draft picks
      #office/log          every move, and how each season ended
 
@@ -37,6 +39,8 @@
   var staying = { team: '' };
   var machine = { a: '', b: '', give: {}, get: {}, gp: {}, tp: {} };
   var room = '';          /* the team the draft stops for next */
+  /* the trade builder: what's asked for, and what it found (got) */
+  var builder = { mode: 'move', from: '', id: '', to: '', team: '', pos: '', got: null };
 
   /* --- small pieces ------------------------------------------------------------------- */
 
@@ -283,7 +287,45 @@
         '<div class="toolbar-95"><button class="btn-95 btn-95--default" type="button" data-approve="' + o.id + '">Approve</button><button class="btn-95" type="button" data-refuse="' + o.id + '">Turn down</button></div></li>';
     }).join('') + '</ul>' : '<p class="fa-note office-pad"><span>' + (closed || 'No offers waiting.') + '</span></p>') +
       '<div class="toolbar-95">' + (lg.offers.length > 1 ? btn('approveAll', 'Approve all') + btn('refuseAll', 'Turn down all') : '') + btn('look', 'Ask the front offices for trades', false, !!closed || lg.offers.length >= O.rules.offers) + '</div>', lg.offers.length ? lg.offers.length + ' waiting on you' : '');
-    return html + win('TRADE_MACHINE.EXE', '<div data-machine></div>');
+    return html + win('TRADE_BUILDER.EXE', '<div data-builder></div>') + win('TRADE_MACHINE.EXE', '<div data-machine></div>');
+  }
+
+  /* the trade builder: a player to move, or a spot to fill */
+  function drawBuilder(lg) {
+    var el = document.querySelector('[data-builder]');
+    if (!el) { return; }
+    var first = L.teams().slice().sort(function (a, b) { return a.full < b.full ? -1 : 1; })[0].id;
+    if (!team(builder.from)) { builder.from = first; }
+    if (!team(builder.team)) { builder.team = builder.from; }
+    var men = team(builder.from).roster.slice().sort(function (a, b) { return b.ovr - a.ovr; });
+    if (!men.some(function (p) { return p.id === builder.id; })) { builder.id = men[0] ? men[0].id : ''; }
+    if (builder.to === builder.from) { builder.to = ''; }
+    var move = builder.mode === 'move';
+    function mode(key, text) { return '<button class="btn-95" type="button" data-mode="' + key + '" aria-pressed="' + (builder.mode === key) + '">' + text + '</button>'; }
+    el.innerHTML = '<div class="toolbar-95"><span class="seg-95" role="group" aria-label="What to look for">' + mode('move', 'Trade a player') + mode('gap', 'Fill a gap') + '</span></div>' +
+      '<div class="builder__ask">' + (move
+        ? '<label>From <select class="field-95" data-b="from">' + teamOptions(builder.from) + '</select></label>' +
+          '<label>Player <select class="field-95" data-b="id">' + options(men.map(function (p) { return [p.id, p.name + ' (' + pos(p) + ', ' + p.ovr + ')']; }), builder.id) + '</select></label>' +
+          '<label>To <select class="field-95" data-b="to">' + teamOptions(builder.to, 'Any team') + '</select></label>'
+        : '<label>Team <select class="field-95" data-b="team">' + teamOptions(builder.team) + '</select></label>' +
+          '<label>Position <select class="field-95" data-b="pos">' + options([['', 'Weakest spot']].concat(SPOTS.map(function (s) { return [s, s]; })), builder.pos) + '</select></label>') +
+      '<button class="btn-95 btn-95--default" type="button" data-find-deals>Find trades</button></div><div data-deals aria-live="polite">' + found(lg) + '</div>';
+  }
+  /* what it found. Trades that don't work any more are left out */
+  function found(lg) {
+    var r = builder.got;
+    if (!r) { return ''; }
+    if (r.why) { return '<p class="fa-note office-pad"><span>' + esc(r.why) + '</span></p>'; }
+    var list = r.deals.map(function (x) { return { x: x, j: O.judge(lg, x.d) }; });
+    var html = list.map(function (y, i) {
+      if (!y.j || y.j.stop) { return ''; }
+      var g = y.j.trade;
+      var fine = y.j.a.says === 'yes' && y.j.b.says === 'yes' && !y.j.broken.length;
+      return '<li class="trade"><div class="trade__sides">' + gets(lg, g.a, g.get, g.tp, y.j.a, g.teams) + gets(lg, g.b, g.give, g.gp, y.j.b, g.teams) + '</div>' +
+        '<div class="toolbar-95"><button class="btn-95' + (fine ? ' btn-95--default' : '') + '" type="button" data-deal="' + i + '">' + (fine ? 'Make the trade' : 'Force the trade') + '</button><button class="btn-95" type="button" data-change="' + i + '">Change it</button></div></li>';
+    }).join('');
+    return (r.now ? '<p class="fa-note office-pad" data-year="' + lg.year + '"><span><b>' + esc(team(r.team).name) + ' at ' + r.pos + ':</b> ' + (r.now.map(function (p) { return ui.playerLink(p) + ' ' + p.ovr; }).join(', ') || 'nobody') + '</span></p>' : '') +
+      (html ? '<ul class="plain trade-list">' + html + '</ul>' : '<p class="fa-note office-pad"><span>No trade both sides would like.</span></p>');
   }
   function keys(o) { return Object.keys(o).filter(function (k) { return o[k]; }); }
   function drawMachine(lg) {
@@ -343,7 +385,7 @@
           '<td class="nowrap">' + (firsts.map(function (k) { return k.y + (k.o !== t.id ? ' (' + esc(team(k.o).abbr) + ')' : ''); }).join(', ') || '—') + '</td></tr>';
       }).join('') + '</tbody></table></div>', 'Cap ' + money(cap));
   }
-  var KINDS = { trade: 'TRADE', sign: 'SIGNED', cut: 'WAIVED', draft: 'DRAFT', league: 'LEAGUE' };
+  var KINDS = { trade: 'TRADE', edit: 'EDIT', sign: 'SIGNED', cut: 'WAIVED', draft: 'DRAFT', league: 'LEAGUE' };
   function logPage(lg) {
     var html = '';
     if (lg.history.length) {
@@ -420,6 +462,7 @@
     if (tab === 'trades' && team(parts[1])) {
       machine = { a: parts[1], b: machine.b, give: {}, get: {}, gp: {}, tp: {} };
       if (parts[2]) { machine.give[parts[2]] = true; }
+      Object.assign(builder, { mode: 'move', from: parts[1], id: parts[2] || '', to: '', team: parts[1], got: null });
     }
 
     function draw() {
@@ -439,6 +482,7 @@
         $('of-view').innerHTML = h;
         drawBoard(lg);
         drawMarket(lg);
+        drawBuilder(lg);
         drawMachine(lg);
       });
     }
@@ -536,6 +580,35 @@
         return;
       }
       if (a('refuse')) { run(function () { return L.act('refuse', Number(a('refuse'))); }); return; }
+      if (a('mode')) { builder.mode = a('mode'); builder.got = null; drawBuilder(L.league()); root.querySelector('[data-mode="' + builder.mode + '"]').focus({ preventScroll: true }); return; }
+      if (b.hasAttribute('data-find-deals')) {
+        b.disabled = true;
+        root.querySelector('[data-deals]').innerHTML = '<p class="fa-note office-pad"><span>They\'re on the phone…</span></p>';
+        setTimeout(function () {
+          if (signal.aborted) { return; }
+          var lg = L.league();
+          try {
+            var r = builder.mode === 'move' ? O.shop(lg, { id: builder.id, to: builder.to || null }) : O.gap(lg, { team: builder.team, pos: builder.pos || null });
+            builder.got = { why: r.why, deals: r.deals, now: r.now, pos: r.pos, team: builder.team };
+          } catch (err) { builder.got = null; ui.toast('ERROR.EXE', esc(err.message)); }
+          drawBuilder(lg);
+          root.querySelector('[data-find-deals]').focus({ preventScroll: true });
+        }, 20);
+        return;
+      }
+      if (a('deal')) {
+        var deal = builder.got.deals[Number(a('deal'))].d;
+        run(function () { return L.act('trade', deal); }, function (text) { builder.got = null; return text; });
+        return;
+      }
+      if (a('change')) {
+        var d = builder.got.deals[Number(a('change'))].d;
+        var ticked = function (list) { var o = {}; list.forEach(function (k) { o[k] = true; }); return o; };
+        machine = { a: d.a, b: d.b, give: ticked(d.give), get: ticked(d.get), gp: ticked(d.gp), tp: ticked(d.tp) };
+        drawMachine(L.league());
+        root.querySelector('[data-machine]').closest('.window').scrollIntoView({ block: 'start' });
+        return;
+      }
       if (a('keep')) { run(function () { return L.act('decide', a('keep'), a('yes') === '1'); }); return; }
       if (a('offers')) { offers(L.league(), a('offers'), run); return; }
       if (a('sort')) {
@@ -550,6 +623,11 @@
       var el = e.target;
       if (el.hasAttribute('data-pos')) {
         if (document.querySelector('[data-board]')) { board.pos = el.value; drawBoard(L.league()); } else { market.pos = el.value; drawMarket(L.league()); }
+      } else if (el.hasAttribute('data-b')) {
+        builder[el.getAttribute('data-b')] = el.value;
+        builder.got = null;
+        drawBuilder(L.league());
+        root.querySelector('[data-b="' + el.getAttribute('data-b') + '"]').focus({ preventScroll: true });
       } else if (el.hasAttribute('data-room')) {
         room = el.value;
       } else if (el.hasAttribute('data-staying')) {

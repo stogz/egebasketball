@@ -427,7 +427,7 @@
   /* record one played game: the score, the take, and everyone's totals */
   var STAT_KEYS = ['sec', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm'];
   function record(state, meta, take, res, extra) {
-    var r = { s: res.score.slice(), ot: res.periods.length - 4, t: take };
+    var r = { s: res.score.slice(), ot: res.periods.length - 4, t: take, e: EGE.game.NBA };
     if (extra) { Object.keys(extra).forEach(function (k) { r[k] = extra[k]; }); }
     state.results[meta.id] = r;
     tally(state, meta, res, 1);

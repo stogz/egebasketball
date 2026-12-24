@@ -998,6 +998,39 @@ img.icon { image-rendering: pixelated; }
 .fa-yrs { margin-left: 6px; }
 .table-95--hover.stat-table tbody tr:hover > .muted, .table-95--hover.stat-table tbody tr:hover .muted { color: #ffffff; }
 
+/* the admin's changes (js/editor.js): a player, and a starting five */
+.edit { --popup: 860px; }
+.edit .popup__body, .five .popup__body { display: flex; flex-direction: column; }
+.edit__top { display: flex; align-items: center; gap: 12px; padding: 10px 12px 0; }
+.edit__name { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: 34px; font-weight: 400; line-height: 1; text-transform: uppercase; overflow-wrap: anywhere; }
+.edit__facts { display: flex; flex-wrap: wrap; gap: 10px 16px; padding: 12px; }
+.edit__facts label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.edit__facts .field-95 { width: 8em; }
+.edit__attrs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; padding: 0 12px 12px; }
+.edit__group { min-width: 0; margin: 0 0 10px; padding: 0; border: 0; }
+.edit__group legend { width: 100%; padding: 0 0 3px; border-bottom: 1px solid #808080; font-family: var(--font-pixel); font-size: 12px; letter-spacing: 1px; color: var(--w95-navy); }
+.edit__attr { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 3px; font-size: 15px; line-height: 1.15; }
+.edit__attr .field-95 { flex: none; width: 64px; min-height: 30px; padding: 0 6px; }
+.edit .field-95.is-changed { background: #fff6c8; font-weight: 700; }
+.edit__foot { position: sticky; bottom: 0; z-index: 2; background: var(--w95); border-top: 1px solid #808080; }
+.five { --popup: 640px; }
+.five .popup__body { overflow: hidden; }
+.five__now { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 8px; }
+.five__now li { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 4px; background: var(--party); border: 1px solid var(--party-line); color: #ffffff; text-align: center; font-size: 14px; line-height: 1.1; }
+.five__now b { flex: 1; display: flex; align-items: center; font-weight: 400; overflow-wrap: anywhere; }
+.five__pos { font-family: var(--font-pixel); font-size: 13px; color: var(--orange); }
+.five__list { min-height: 0; overflow: auto; }
+.five__list thead th { position: sticky; top: 0; z-index: 2; }
+.five__list .is-mid { text-align: center; }
+.five__list td { padding: 2px; }
+.five__who { display: flex; flex-direction: column; line-height: 1.2; }
+.five__who > span { font-size: 13px; color: #444444; }
+.five__list .is-in th { background: #fff6c8; }
+.five__at { width: 100%; min-width: 40px; min-height: 36px; border: 0; background: var(--w95); box-shadow: var(--raised); color: #555555; font-size: 16px; cursor: pointer; }
+.five__at.is-own { color: #000000; font-weight: 700; }
+.five__at:hover { background: #fff6c8; }
+.five__at[aria-pressed="true"] { background: var(--w95-navy); box-shadow: var(--sunken); color: #ffffff; font-weight: 700; }
+
 /* the salary cap: a meter over the salaries, full at the cap, with a black
    mark at the floor. Over the cap it's all red */
 .cap-meter { display: grid; grid-template-columns: minmax(0, 1fr) 52px; align-items: center; gap: 4px 8px; padding: 12px 10px; }
@@ -1297,6 +1330,9 @@ a.taskbar__tray:hover { text-decoration: underline; }
 .trade__say--yes { background: #b8f0c4; color: #003d0f; }
 .trade__say--close { background: #fff6c8; color: #5a3d00; }
 .trade__say--no { background: #ffd9d4; color: #7a0000; }
+.builder__ask { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding: 0 8px 12px; }
+.builder__ask label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.builder__ask .btn-95 { min-height: var(--tap); }
 .machine { gap: 0 8px; padding: 0 8px 8px; }
 .machine .toolbar-95 { padding: 8px 0; }
 .machine .toolbar-95 .field-95 { width: 100%; }
@@ -1517,6 +1553,16 @@ a.taskbar__tray:hover { text-decoration: underline; }
   .pfile__who { flex: 1 1 100%; }
   .pfile__name { font-size: 30px; }
   .pfile__attrs { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px; }
+  .edit__top { gap: 8px; padding: 8px 8px 0; }
+  .edit__name { font-size: 26px; }
+  .edit__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; }
+  .edit__facts .field-95 { width: 100%; }
+  .edit__attrs { grid-template-columns: minmax(0, 1fr); padding: 0 8px 8px; }
+  .edit__attr .field-95 { min-height: 34px; }
+  .five__now { gap: 3px; padding: 5px; }
+  .five__now li { padding: 5px 2px; font-size: 12px; }
+  .five__list .table-95 tbody th { padding: 3px 4px; font-size: 14px; }
+  .five__at { min-width: 34px; }
   .fa-list .shot { display: none; }
   .fa-yrs { display: block; margin: 0; }
   .fa-list tbody th { max-width: 116px; }
@@ -1585,6 +1631,9 @@ a.taskbar__tray:hover { text-decoration: underline; }
   .trade__sides .tier, .trade__pick, .machine .tier { width: 30px; height: 26px; font-size: 10px; }
   .trade__sides .tier__value, .machine .tier__value { font-size: 15px; }
   .trade__say { padding: 5px 6px; font-size: 13px; }
+  .builder__ask { gap: 8px; padding: 0 6px 8px; }
+  .builder__ask label { flex: 1 1 140px; min-width: 0; }
+  .builder__ask .btn-95 { flex: 1 1 100%; }
   .machine.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6px; padding: 0 6px 6px; }
   .machine__list { max-height: 380px; }
   .machine__list label { flex-wrap: wrap; gap: 4px 6px; padding: 5px 6px; }
@@ -1598,6 +1647,9 @@ a.taskbar__tray:hover { text-decoration: underline; }
   .site-header { column-gap: 4px; }
   .site-nav > [data-tab] { padding: 0 3px; font-size: 10px; letter-spacing: 0; }
   .fa-list tr > :nth-child(4) { display: none; }   /* no room for his age: it's on his card */
+  .five__list .table-95 .is-mid { padding: 2px 1px; }
+  .five__at { min-width: 30px; font-size: 14px; }
+  .five__now b { font-size: 11px; }
   .fa-list tbody th { max-width: 100px; }
   .office-expiring tr > :nth-child(7), .office-board tr > :nth-child(2), .office-day tr > :nth-child(2) { display: none; }
   .team-logo:not(.team-logo--md):not(.team-logo--lg) { width: 26px; height: 22px; margin-right: 4px; }

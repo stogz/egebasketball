@@ -70,6 +70,69 @@
     return r;
   }
 
+  /* --- how he really played, age by age (js/real-arcs.js) ----------------------------
+     habits: what sets him apart from his ratings (EGE.game reads them).
+     shape: his ratings at a stretch of his career, for the way they move. */
+  var ARCS = EGE.realArcs || { arcs: {}, steps: [] };
+  var CODE = {};
+  (ARCS.chars || '').split('').forEach(function (c, i) { CODE[c] = i; });
+  /* a value for his age, between the two stretches around it */
+  function between(list, age, read) {
+    var after = 0;
+    while (after < list.length && list[after][0] < age) { after += 1; }
+    if (after === 0) { return read(list[0]); }
+    if (after === list.length) { return read(list[after - 1]); }
+    var a = list[after - 1];
+    var b = list[after];
+    var k = (age - a[0]) / (b[0] - a[0]);
+    var x = read(a);
+    var y = read(b);
+    return x.map(function (v, i) { return v + k * (y[i] - v); });
+  }
+  function habitsAt(id, age) {
+    var list = ARCS.arcs[id];
+    if (!list) { return null; }
+    var v = between(list, age, function (s) { return ARCS.steps.map(function (st, i) { return (CODE[s[1][i]] - ARCS.mid) * st[1]; }); });
+    var out = {};
+    ARCS.steps.forEach(function (st, i) { out[st[0]] = Math.round(v[i] * 1e4) / 1e4; });
+    return out;
+  }
+  /* no two seasons are the same: how far a season's habits stray from his
+     usual ones */
+  var FORM = { usg: 0.01, tpar: 0.05, ftr: 0.04, fg3: 0.01, fg2: 0.011, ft: 0.01, ast: 0.05, tov: 0.04, orb: 0.04, drb: 0.04, stl: 0.05, blk: 0.05, min: 0.8 };
+  function newHabits(p, rnd) {
+    var h = (p.real && habitsAt(p.id, p.age)) || {};
+    Object.keys(FORM).forEach(function (k) { h[k] = Math.round(((h[k] || 0) + FORM[k] * clamp(gauss(rnd), -2.2, 2.2)) * 1e4) / 1e4; });
+    return h;
+  }
+  /* his ratings at an age: the ones he came in with, then every stretch
+     that has some */
+  var first = null;
+  function shapeAt(id, age) {
+    if (!first) {
+      first = {};
+      Object.keys(D.league).forEach(function (t) { D.league[t].forEach(function (r) { first[r[0]] = r; }); });
+      (D.free || []).forEach(function (r) { first[r[0]] = r; });
+      Object.keys(D.drafts).forEach(function (y) { D.drafts[y].forEach(function (r) { first[r[0]] = r; }); });
+    }
+    var row = first[id];
+    var list = (ARCS.arcs[id] || []).filter(function (s) { return s[2] && row && s[0] > row[1] + 0.4; });
+    if (!list.length) { return null; }
+    return between([[row[1], null, null]].concat(list), age, function (s) {
+      return KEYS.map(function (k, i) { return s[2] ? CODE[s[2][i]] + 25 : Number(row[6].substr(i * 2, 2)); });
+    });
+  }
+  /* a year older: his skills move the way they really did, on top of
+     wherever they are now */
+  function grown(p) {
+    var a = shapeAt(p.id, p.age);
+    if (!a) { return p.ratings; }
+    var b = shapeAt(p.id, p.age + 1);
+    var r = {};
+    KEYS.forEach(function (k, i) { r[k] = clamp(p.ratings[k] + b[i] - a[i], A.min, A.max); });
+    return r;
+  }
+
   function bio(id) {
     var b = D.players[id];
     if (!b) { return null; }
@@ -100,6 +163,7 @@
     };
     Object.assign(p, spotsOf(p.id, year));
     p.arch = A.archetype(r).key;
+    p.habits = habitsAt(p.id, p.age);
     if (draftRow) {
       p.yearsInLeague = 0;
       p.realPick = row[5];
@@ -158,15 +222,35 @@
     views = {};
   }
 
-  /* --- the admin's signings ------------------------------------------------------------- */
+  /* --- the admin's moves ------------------------------------------------------------------ */
 
-  var MOVES = {};      /* year -> [{ id, team, out, aav, years, from }] */
+  /* the admin changes a player (edit): { r: { key: rating }, pos, pos2 (null:
+     none), aav, years }, whatever of it he touched. What he can become moves
+     along with his overall, so a year later he isn't back where he was */
+  function amend(p, set) {
+    if (set.r) {
+      var was = p.ovr;
+      p.ratings = Object.assign({}, p.ratings);
+      Object.keys(set.r).forEach(function (k) { if (KEYS.indexOf(k) !== -1) { p.ratings[k] = clamp(Math.round(set.r[k]), A.min, A.max); } });
+      p.ovr = A.overall(p.ratings);
+      p.arch = A.archetype(p.ratings).key;
+      if (typeof p.potential === 'number') { p.potential = clamp(p.potential + p.ovr - was, A.min, A.max); }
+      if (typeof p.ceiling === 'number') { p.ceiling = clamp(Math.max(p.ovr, p.ceiling + p.ovr - was), A.min, A.max); }
+    }
+    if (set.pos) { p.pos = set.pos; p.pos2 = set.pos2 || null; p.spot = true; }
+    if (set.aav && p.contract) { p.contract = Object.assign({}, p.contract, { aav: set.aav, years: set.years || p.contract.years }); }
+  }
+
+  /* year -> [{ id, team, out, aav, years, from }] signings,
+     [{ k: 'edit', id, set, from }] changes to a player and
+     [{ k: 'lineup', team, five (ids, or null: the coach's own), from }] */
+  var MOVES = {};
   function setMoves(year, moves) {
     if (JSON.stringify(MOVES[year] || []) === JSON.stringify(moves || [])) { return; }
     if (moves && moves.length) { MOVES[year] = JSON.parse(JSON.stringify(moves)); } else { delete MOVES[year]; }
     forget(year);
   }
-  /* put a season's signings on its rosters, those from two weeks `n` or
+  /* put a season's moves on its rosters, those from two weeks `n` or
      before (all of them without it). One that no longer fits (he's not a
      free agent any more, or the one to release is gone) is skipped.
      Gives back the ones that were */
@@ -175,6 +259,16 @@
     (moves || []).forEach(function (m) {
       if (n && m.from > n) { return; }
       var t = teams.filter(function (x) { return x.id === m.team; })[0];
+      if (m.k === 'edit') {
+        var who = teams.concat([{ roster: teams.free }]).reduce(function (hit, x) { return hit || x.roster.filter(function (y) { return y.id === m.id; })[0]; }, null);
+        if (who) { amend(who, m.set); } else { skipped.push(m); }
+        return;
+      }
+      if (m.k === 'lineup') {
+        if (!t) { skipped.push(m); return; }
+        if (m.five) { t.start = m.five.slice(); } else { delete t.start; }
+        return;
+      }
       var p = teams.free.filter(function (x) { return x.id === m.id; })[0];
       var out = m.out && t ? t.roster.filter(function (x) { return x.id === m.out; })[0] : null;
       if (!t || !p || (m.out && !out) || t.roster.length - (out ? 1 : 0) >= MAX_ROSTER) { skipped.push(m); return; }
@@ -264,13 +358,18 @@
       target = p.ovr - (typeof c.decline === 'number' ? c.decline : usual);
     }
     target = clamp(Math.round(target + clamp(gauss(rnd), -2.5, 2.5) * (age <= 23 ? 1.2 : 0.8)), A.min, A.max);
+    var r = p.real ? grown(p) : p.ratings;
     p.age = next;
     p.yearsInLeague = (p.yearsInLeague || 0) + 1;
-    if (target !== p.ovr) {
-      p.ratings = shiftTo(p.ratings, target);
+    if (r !== p.ratings || target !== p.ovr) {
+      p.ratings = shiftTo(r, target);
       p.ovr = A.overall(p.ratings);
     }
-    if (p.real) { Object.assign(p, spotsOf(p.id, year)); } else if (p.pos2 === undefined) { p.pos = A.bestPosition(p.ratings); }
+    if (p.real) {
+      /* the admin moved him: he plays there from now on */
+      if (!p.spot) { Object.assign(p, spotsOf(p.id, year)); }
+    } else if (p.pos2 === undefined) { p.pos = A.bestPosition(p.ratings); }
+    p.habits = newHabits(p, rnd);
     /* front offices see a little more of the truth every season he plays */
     p.ceiling = p.age <= 27 ? Math.max(p.ovr, Math.round(p.ceiling + 0.35 * (pot - p.ceiling))) : p.ovr;
   }
@@ -288,7 +387,7 @@
     var next = year + 1;
     var pool = [];
     var byId = {};
-    teams.forEach(function (t) { byId[t.id] = t; t.roster.forEach(function (p) { delete p.signed; }); });
+    teams.forEach(function (t) { byId[t.id] = t; delete t.start; t.roster.forEach(function (p) { delete p.signed; }); });
     /* the free agents nobody signed: a year older, and after three seasons
        without a team they stop looking */
     teams.free.forEach(function (p) {
@@ -481,6 +580,8 @@
     finish: finish,
     retires: retires,
     shiftTo: shiftTo,
+    habitsAt: habitsAt,
+    amend: amend,
     player: bio,
     net: D.net,
     progress: progress,

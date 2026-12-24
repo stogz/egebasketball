@@ -37,7 +37,9 @@
     return '<div class="pfile__top"><div class="pfile__shot">' + ui.headshot(p, 'lg') + '</div>' +
       '<div class="pfile__who"><div class="pfile__head"><div class="pfile__names"><h2 class="pfile__name" id="pfile-name">' + ui.esc(p.name) + '</h2>' + team + '</div>' + ui.tier(p.ovr, 'lg') + '</div>' +
       '<div class="facts">' + fact('POSITION', p.pos + (pos2 ? ' / ' + pos2 : '')) + fact('AGE', p.age) + fact('HEIGHT', inches(b.height)) + fact('WEIGHT', b.weight ? b.weight + ' lb' : '') +
-      fact(b.college ? 'COLLEGE' : 'COUNTRY', b.college || b.country) + fact('DRAFT', draft) + '</div></div></div>';
+      fact(b.college ? 'COLLEGE' : 'COUNTRY', b.college || b.country) + fact('DRAFT', draft) + '</div>' +
+      /* the admin's (js/editor.js) */
+      (c.edit ? '<div class="row"><button class="btn-95 btn-95--sm" type="button" data-edit>Edit player</button></div>' : '') + '</div></div>';
   }
 
   /* a row a season, the playoffs under the regular season */
@@ -76,7 +78,7 @@
       c.recent.map(function (g) {
         var text = g.date + ' ' + (g.home ? 'vs ' : '@ ') + g.opp + ', ' + (g.won ? 'W ' : 'L ') + g.score + (g.ot ? ' OT' : '');
         return '<tr><th scope="row" class="nowrap"><a href="#game/' + ui.esc(g.id) + '">' + ui.esc(text) + '</a></th>' +
-          (g.box && g.box.sec > 0 ? ui.statCells(g.box) : '<td class="muted" colspan="' + ui.STAT_COLS.length + '">Did not play</td>') + '</tr>';
+          (g.box && g.box.sec > 0 ? ui.statCells(g.box) : '<td class="muted" colspan="' + ui.STAT_COLS.length + '">' + (g.gone ? '—' : 'Did not play') + '</td>') + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -111,6 +113,8 @@
           (c.office ? '<div class="row" style="gap:8px"><a class="btn-95 btn-95--sm" href="#office/trades/' + c.team.id + '/' + ui.esc(id) + '">Trade</a><button class="btn-95 btn-95--sm" type="button" data-release>Release</button></div>' : '')) + section('LAST 5 GAMES', recent(c))) +
         section('ATTRIBUTES', attributes(c.p)), 'pfile');
       box.setAttribute('aria-labelledby', 'pfile-name');
+      var edit = box.querySelector('[data-edit]');
+      if (edit) { edit.addEventListener('click', function () { box.close(); EGE.editor.player(c); }); }
       var release = box.querySelector('[data-release]');
       if (release) {
         release.addEventListener('click', function () {

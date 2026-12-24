@@ -18,7 +18,7 @@ var path = require('path');
 var vm = require('vm');
 
 var FILES = ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js', 'js/lineup.js', 'js/economy.js',
-  'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js', 'js/real-data.js', 'js/real.js', 'js/season-1996.js', 'js/past.js', 'js/sim-model.js',
+  'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js', 'js/real-data.js', 'js/real-arcs.js', 'js/real.js', 'js/season-1996.js', 'js/past.js', 'js/sim-model.js',
   'js/game.js', 'js/season.js', 'js/office.js', 'js/test-league.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js', 'js/sample-data.js', 'js/data.js', 'js/sim-data.js'];
 var YEARS = Number(process.argv[2]) || 6;
 
@@ -244,6 +244,36 @@ async function main() {
   check('there\'s always a handful of stars', stats.stars.every(function (n) { return n >= 6 && n <= 45; }), stats.stars.join(' ') + ' players at 90+');
   check('trades keep coming', lg().next - asked >= 6 * YEARS, lg().next - asked + ' offers, ' + stats.offers + ' of them in the season');
   check('quick enough', (Date.now() - start) / YEARS < 6000, ((Date.now() - start) / YEARS / 1000).toFixed(1) + 's a year');
+
+  console.log('\nThe admin\'s tools');
+  await TL.reset('tools');
+  function all() { return TL.teams().reduce(function (l, t) { return l.concat(t.roster); }, []); }
+  function him(id) { return all().filter(function (p) { return p.id === id; })[0]; }
+  /* a player his team would move, to anyone: every trade it finds is one both front offices take */
+  var asks = all().filter(function (p) { var t = TL.teams().filter(function (x) { return x.id === p.team; })[0]; return p.ovr >= 80 && p.contract.years > 0 && !O.offLimits(p, t); });
+  var shops = asks.filter(function (p, i) { return i % 6 === 0; }).map(function (p) { return O.shop(lg(), { id: p.id }); });
+  var fair = function (x) { return x.fair && x.j.a.says === 'yes' && x.j.b.says === 'yes' && !x.j.broken.length && !x.j.stop; };
+  check('a player to move finds a taker', count(shops, function (s) { return s.deals.length > 0; }) >= 0.8 * shops.length && shops.every(function (s) { return s.deals.every(fair); }),
+    count(shops, function (s) { return s.deals.length; }) + ' of ' + shops.length + ', ' + (shops.reduce(function (s, x) { return s + x.deals.length; }, 0) / shops.length).toFixed(1) + ' trades each');
+  var star = all().filter(function (p) { return p.ovr >= 95; })[0];
+  var hot = O.shop(lg(), { id: star.id });
+  check('a star\'s team still says no', hot.star && hot.deals.length > 0 && hot.deals.every(function (x) { return !x.fair && x.j.b.says === 'no'; }), star.name);
+  var gaps = TL.teams().map(function (t) { return O.gap(lg(), { team: t.id }); });
+  check('a hole gets filled with somebody better', count(gaps, function (g) { return g.deals.length > 0; }) >= 0.8 * gaps.length && gaps.every(function (g) {
+    return g.deals.every(function (x) { var p = him(x.d.get[0]); return fair(x) && (p.pos === g.pos || p.pos2 === g.pos) && (!g.now.length || p.ovr > g.now[0].ovr); });
+  }), count(gaps, function (g) { return g.deals.length; }) + ' of ' + gaps.length + ' teams');
+  var plan = gaps.filter(function (g) { return g.deals.length; })[0].deals[0].d;
+  await act('trade', plan);
+  check('and the trade goes through', him(plan.get[0]).team === plan.a);
+  var kid = all().filter(function (p) { return p.age <= 23 && p.ovr <= 78; })[0];
+  await act('edit', { id: kid.id, set: { r: EGE.real.shiftTo(kid.ratings, 88), pos: 'SF', pos2: null } });
+  check('a player is changed', him(kid.id).ovr >= 87 && him(kid.id).pos === 'SF' && him(kid.id).pos2 === null && lg().log.slice(-1)[0].k === 'edit', lg().log.slice(-1)[0].x);
+  check('nothing to change', /Nothing changed/.test(await refused(act('edit', { id: kid.id, set: { pos: 'SF', pos2: null } }))));
+  var rec2 = {};
+  TL.teams().forEach(function (t) { rec2[t.id] = [41, 41]; });
+  O.finished(lg(), rec2, { y: lg().year, champ: 'chi' });
+  await act('openDraft'); await act('pickOn', null); await act('july');
+  check('and stays that way over the summer', him(kid.id) && him(kid.id).ovr >= 85 && him(kid.id).pos === 'SF', him(kid.id) && him(kid.id).ovr + ' at ' + him(kid.id).age);
 
   console.log('\nThe real league');
   await TL.reset('again');

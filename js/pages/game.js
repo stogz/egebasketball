@@ -101,7 +101,13 @@
         return;
       }
       $('gm-board').innerHTML = board(g, g.score, '<span>' + (g.preview ? 'PREVIEW · ' : '') + 'FINAL' + (g.ot ? '/' + (g.ot > 1 ? g.ot : '') + 'OT' : '') + '</span><span>' + ui.esc(when) + '</span>' +
-        (g.live ? '<a class="live-chip" href="#live/' + g.id + '">LIVE</a>' : '') + '<a class="soft-95" href="#live/' + g.id + '/test">Watch it play out ▸</a>');
+        (g.live ? '<a class="live-chip" href="#live/' + g.id + '">LIVE</a>' : '') + (g.gone ? '' : '<a class="soft-95" href="#live/' + g.id + '/test">Watch it play out ▸</a>'));
+      if (g.gone) {
+        $('gm-periods').hidden = true;
+        $('gm-pbp-win').hidden = true;
+        $('gm-note').textContent = 'Played before the sim was updated, so only the score is left.';
+        return;
+      }
       $('gm-periods').innerHTML = periods(g);
       $('gm-note').textContent = 'Played possession by possession by the sim (engine ' + G.VERSION + ', take ' + g.take + '). This box score and play-by-play are the game played again from its seed' +
         (g.check ? ', and they match the published score.' : '; they DON\'T match the published score (the rosters or the engine changed since).') +

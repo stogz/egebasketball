@@ -12,6 +12,9 @@
    }
    home / away: { id, abbr, roster: [players with ratings, ovr, pos],
                   identity (js/identities.js) }
+   A team's `start` (five ids, point guard to center) is a lineup the admin
+   set: they start there. A real player's `habits` (js/real-arcs.js) are what
+   sets him apart from his ratings: his share of the shots, his minutes...
    opts: { year, seed (string: the game's dice), log, playoff, neutral }
 
    The same seed, rosters and year always give the same game, event for
@@ -75,6 +78,10 @@
   /* 2: a player who fouls out leaves the floor at once (in version 1 he
      could stay on until the next substitution) */
   var VERSION = 2;
+  /* the NBA's own changes since (VERSION also seeds the high-school games,
+     which are published): 2 plays by real habits and the era's minutes. Each
+     NBA result says which one played it (js/season.js) */
+  var NBA = 2;
 
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
   function mean(xs) { return xs.reduce(function (s, v) { return s + v; }, 0) / xs.length; }
@@ -94,7 +101,8 @@
     stealCap: 0.8,
     blockOfMiss: 1.0,
     fg2Shift: -0.018,
-    fg3Shift: 0.008,         /* threes are taken against a set defense, late and tired: a nudge back up */        /* the busiest scorers finish best, so the league's two-point rate needs a nudge down */
+    /* (the busiest scorers finish best, so the league's two-point rate needs a nudge down) */
+    fg3Shift: 0.008,         /* high school: threes are taken against a set defense, late and tired: a nudge back up */
     zone: {                  /* base make rates by zone, 2000s, and their share of 2PA (era 1997) */
       rim: { make: 0.585, share: 0.36 },
       paint: { make: 0.41, share: 0.17 },
@@ -112,8 +120,15 @@
     transition: 0.16,        /* chance of a fast break after a steal or a long rebound (scaled by tendency) */
     putback: 0.42,           /* share of offensive rebounds that go straight back up */
     ftOreb: 0.42,            /* offensive rebounding on a missed free throw, against a field goal */
-    starters: [42.5, 40, 37, 35, 33],     /* starters' minutes, best player first */
-    bench: [21, 15, 9.5, 5, 2],           /* sixth man to tenth */
+    /* the NBA's minutes a game by place, the starters best first, then the
+       bench: around 2000 the best man played more than 40, and coaches have
+       rested their starters more every year since */
+    minutes: { then: [39.5, 37, 34.5, 31, 28, 24, 19.5, 14.5, 8.5, 3.5], now: [34.5, 33, 31.5, 29.5, 27.5, 24.5, 21.5, 18, 12.5, 7.5] },
+    minutesHabit: 1.15,       /* how much of a real player's own minutes counts */
+    minutesLost: 0.8,       /* minutes over 30 his coach plans for but foul trouble and blowouts take */
+    passers: 1.85,           /* the NBA: assists for what the four around the shooter create */
+    keen: 1.18,              /* the NBA: >1: the best rebounders and passers take more than their linear share */
+    busy: 0.14,              /* the NBA: tired legs and late shots cost the busiest scorers; this gives it back */
     subGap: 150,             /* seconds ahead of or behind his minutes before a coach subs */
     shotClock: 0.006,        /* shot clock violations a trip */
     heave: 0.1,              /* a heave at the buzzer when there's under 2.5 seconds to go */
@@ -143,7 +158,9 @@
     nba: {
       key: 'nba', quarter: 720, ot: 300, shotClock: 24, foulOut: 6, trouble: [2, 3, 4, 5], late: 360, halfFouls: false,
       shift: 0, era: null, home: null, trip: 1, maxTrip: 22.5, hold: 24, stall: [16, 6], hack: 1, fouls: 1, assist: 1,
-      starters: null, bench: null
+      starters: null, bench: null,
+      /* an assist comes as often as the four around him really create one */
+      passers: true, keen: true
     },
     hs: {
       key: 'hs', quarter: 480, ot: 240, shotClock: 0, foulOut: 5, trouble: [2, 2, 3, 4], late: 240, halfFouls: true,
@@ -197,15 +214,18 @@
     Object.keys(fit.w).forEach(function (k) { v += fit.w[k] * ((k === 'ovr' ? p.ovr : r[k]) - 70); });
     return v;
   }
+  /* what he's really like beyond his ratings (js/real-arcs.js): a real
+     player's habits, by key; nobody else has any */
+  function habit(key, p) { return p.habits ? p.habits[key] || 0 : 0; }
   function onScale(key, p, e) {
     var fit = MODEL.fits[key];
-    var v = link(key, p);
+    var v = link(key, p) + habit(key, p);
     if (fit.kind === 'ratio') { return Math.max(0.03, v) * e[fit.era]; }
     if (fit.kind === 'diff') { return v + e[fit.era]; }
     return v;
   }
   var BIG = { C: 1.5, PF: 1.3, SF: 1.0, SG: 0.88, PG: 0.8 };
-  function profile(p, year, eraIn) {
+  function profile(p, year, eraIn, L) {
     var e = eraIn || era(year);
     var r = p.ratings;
     var c = A.composites(r);
@@ -222,7 +242,8 @@
     };
     var tw = w.rim + w.paint + w.mid;
     var mix = { rim: w.rim / tw, paint: w.paint / tw, mid: w.mid / tw };
-    var fg2 = clamp(onScale('fg2', p, e) + TUNE.fg2Shift, 0.33, 0.66);
+    var usg = clamp(link('usg', p) + habit('usg', p), 0.08, p.habits ? 0.42 : 0.38);
+    var fg2 = clamp(onScale('fg2', p, e) + TUNE.fg2Shift + (L && L.keen ? TUNE.busy * (usg - 0.21) : 0), 0.33, 0.66);
     /* each zone's rate: the league's for that zone, moved so his mix comes
        out at his own two-point percentage, tilted toward what he's good at */
     var base = mix.rim * TUNE.zone.rim.make + mix.paint * TUNE.zone.paint.make + mix.mid * TUNE.zone.mid.make;
@@ -236,12 +257,12 @@
     };
     return {
       p: p, id: p.id, name: p.name, pos: pos, ovr: p.ovr, c: c,
-      usg: clamp(link('usg', p), 0.08, 0.38),
+      usg: usg,
       tpar: clamp(onScale('tpar', p, e), 0, 0.8),
       ftr: clamp(onScale('ftr', p, e), 0.05, 0.9),
-      fg3: clamp(onScale('fg3', p, e) + TUNE.fg3Shift, 0.12, 0.48),
+      fg3: clamp(onScale('fg3', p, e) + (L && L.keen ? 0 : TUNE.fg3Shift), 0.12, 0.48),
       ft: clamp(onScale('ft', p, e), 0.35, 0.95),
-      ast: clamp(onScale('ast', p, e), 0.02, 0.55),
+      ast: clamp(onScale('ast', p, e), 0.02, 0.6),
       tov: clamp(onScale('tov', p, e), 0.04, 0.25),
       orb: clamp(onScale('orb', p, e), 0.005, 0.2),
       drb: clamp(onScale('drb', p, e), 0.04, 0.36),
@@ -262,7 +283,9 @@
      rarely plays the two). A real player's positions are known (pos, and
      pos2 or null, js/real.js): he starts at one of them unless his team
      has nobody for the spot, and a center without a second one (Shaq) only
-     ever plays center. The bench follows by overall. */
+     ever plays center. The bench follows by overall.
+     start: the five the admin wants, point guard to center. Anyone in it who
+     isn't on the team any more is replaced by the best man for his spot. */
   var SLOTS = ['PG', 'SG', 'SF', 'PF', 'C'];
   var PERMS = (function () {
     var out = [];
@@ -272,21 +295,32 @@
     }([0, 1, 2, 3, 4], []));
     return out;
   }());
-  function rotation(roster) {
+  function atSpots(p) {
+    var own = SLOTS.indexOf(p.pos || A.bestPosition(p.ratings));
+    var other = SLOTS.indexOf(p.pos2);
+    return SLOTS.map(function (slot, k) {
+      var off = Math.abs(own - k);
+      if (p.pos2 !== undefined && off) {
+        off = k === other ? 0.6 : (own === 4 && other < 0 ? 40 : 1.5 + (other < 0 ? off : Math.min(off, Math.abs(other - k))));
+      }
+      return A.overall(p.ratings, slot) - 2.5 * off;
+    });
+  }
+  function rotation(roster, start) {
     var pool = roster.slice().sort(function (a, b) { return b.ovr - a.ovr; });
     var top = pool.slice(0, Math.min(9, pool.length));
     if (top.length < 5) { return pool; }
-    var at = top.map(function (p) {
-      var own = SLOTS.indexOf(p.pos || A.bestPosition(p.ratings));
-      var other = SLOTS.indexOf(p.pos2);
-      return SLOTS.map(function (slot, k) {
-        var off = Math.abs(own - k);
-        if (p.pos2 !== undefined && off) {
-          off = k === other ? 0.6 : (own === 4 && other < 0 ? 40 : 1.5 + (other < 0 ? off : Math.min(off, Math.abs(other - k))));
-        }
-        return A.overall(p.ratings, slot) - 2.5 * off;
-      });
-    });
+    if (start) {
+      var set = start.map(function (id) { return pool.filter(function (p) { return p.id === id; })[0] || null; });
+      if (set.some(Boolean)) {
+        set.forEach(function (p, k) {
+          if (p) { return; }
+          set[k] = top.filter(function (x) { return set.indexOf(x) === -1; }).sort(function (a, b) { return atSpots(b)[k] - atSpots(a)[k]; })[0];
+        });
+        return set.concat(pool.filter(function (p) { return set.indexOf(p) === -1; }));
+      }
+    }
+    var at = top.map(atSpots);
     var best = -Infinity;
     var pickSet = null;
     var n = top.length;
@@ -342,10 +376,41 @@
     return chart;
   }
 
+  /* the NBA's minutes a game for a rotation in a season (TUNE.minutes) */
+  function resting(year) { return clamp(((year || 1999) - 2006) / 12, 0, 1); }
+  function usual(order, year) {
+    var k = resting(year);
+    var at = TUNE.minutes.then.map(function (m, i) { return m + k * (TUNE.minutes.now[i] - m); });
+    var out = order.map(function (p, i) { return i < 5 ? 0 : at[i] || 0; });
+    [0, 1, 2, 3, 4].sort(function (a, b) { return order[b].ovr - order[a].ovr || a - b; }).forEach(function (i, n) { out[i] = at[n]; });
+    return out;
+  }
+  /* and tonight's (seconds): a real player as much more or less as his
+     coaches really played him, a star without a real career two more;
+     what that takes comes from the others, least from who plays the most */
+  function nbaMinutes(order, year, rnd, playoff) {
+    var most = 44.5 - 8 * resting(year);
+    var plan = usual(order, year).map(function (m, i) {
+      if (!m) { return 0; }
+      var p = order[i];
+      var own = TUNE.minutesHabit * habit('min', p) + (!p.real && i < 5 && p.ovr >= 92 ? 2 : 0);
+      return clamp(m + own + (playoff ? (i < 5 ? 2.5 : -2.5) : 0) + (rnd() - 0.5) * 3, 0, most);
+    });
+    for (var round = 0; round < 3; round += 1) {
+      var over = plan.reduce(function (s, m) { return s + m; }, 0) - 240;
+      var w = plan.map(function (m) { return m * (47 - m); });
+      var all = w.reduce(function (s, x) { return s + x; }, 0);
+      plan = plan.map(function (m, i) { return clamp(m - over * w[i] / all, 0, most + 1); });
+    }
+    /* foul trouble and lopsided games cost the busiest men minutes the plan can't see */
+    return plan.map(function (m) { return 60 * (m + Math.max(0, m - 30) * TUNE.minutesLost); });
+  }
+
   /* minutes for each spot in the rotation (seconds): the best starter the
      most, stars a bit more, starters more in the playoffs */
-  function minutesPlan(order, rnd, playoff, L) {
+  function minutesPlan(order, rnd, playoff, L, year) {
     L = L || LEVELS.nba;
+    if (!L.starters) { return nbaMinutes(order, year, rnd, playoff); }
     var starters = L.starters || TUNE.starters;
     var benchMin = L.bench || TUNE.bench;
     var q = L.quarter / 720;
@@ -376,8 +441,8 @@
     away = heat(away);
 
     var sides = [home, away].map(function (t, s) {
-      var order = rotation(t.roster);
-      var profs = order.map(function (p) { return profile(p, year, e); });
+      var order = rotation(t.roster, t.start);
+      var profs = order.map(function (p) { return profile(p, year, e, L); });
       var tend = I.tendencies(t.identity, year);
       /* the style leans on his habits, it doesn't replace them */
       var threeTilt = L.era ? 0.7 + 0.3 * tend.three / I.era('three', year)
@@ -409,7 +474,7 @@
         pr.make = { rim: clamp(pr.make.rim + d, 0.3, 0.85), paint: clamp(pr.make.paint + d, 0.18, 0.65), mid: clamp(pr.make.mid + d, 0.18, 0.58) };
       });
       return {
-        t: t, s: s, order: order, pr: profs, plan: minutesPlan(order, rnd, opts.playoff, L),
+        t: t, s: s, order: order, pr: profs, plan: minutesPlan(order, rnd, opts.playoff, L, year),
         tend: tend,
         threeTilt: threeTilt,
         pace: tend.pace,
@@ -607,6 +672,7 @@
       sd.on[at] = best;
       ev(sd.s, 'sub', best, j, 1);
     }
+    function keen(x) { return L.keen ? Math.pow(x, TUNE.keen) : x; }
     function rebound(off, def, ftMiss) {
       var octx = context(off).unit;
       var dctx = context(def).unit;
@@ -618,12 +684,12 @@
         return { offense: keep, who: -1 };
       }
       if (rnd() < pOff) {
-        var i = off.on[pick(off.on.map(function (k) { return off.pr[k].orb; }))];
+        var i = off.on[pick(off.on.map(function (k) { return keen(off.pr[k].orb); }))];
         off.box[i].oreb += 1;
         ev(off.s, 'reb', i, 1);
         return { offense: true, who: i };
       }
-      var j = def.on[pick(def.on.map(function (k) { return def.pr[k].drb; }))];
+      var j = def.on[pick(def.on.map(function (k) { return keen(def.pr[k].drb); }))];
       def.box[j].dreb += 1;
       ev(def.s, 'reb', j, 0);
       return { offense: false, who: j };
@@ -729,11 +795,13 @@
       var ast = -1;
       var blk = -1;
       if (made) {
-        var aShare = (TUNE.assisted[zone] || 0) * TUNE.astScale * L.assist * (kind === 'break' ? 1.15 : 1) * (kind === 'putback' ? 0.15 : 1) *
+        var mates = off.on.filter(function (k) { return k !== i; });
+        /* the NBA: as often as these four really set each other up */
+        var given = L.passers ? TUNE.passers * mates.reduce(function (s, k) { return s + off.pr[k].ast; }, 0) : TUNE.astScale * L.assist;
+        var aShare = (TUNE.assisted[zone] || 0) * given * (kind === 'break' ? 1.15 : 1) * (kind === 'putback' ? 0.15 : 1) *
           (1 - clamp((pr.c.creation - 65) / 120, -0.2, 0.3));
         if (rnd() < aShare) {
-          var mates = off.on.filter(function (k) { return k !== i; });
-          ast = mates[pick(mates.map(function (k) { return off.pr[k].ast; }))];
+          ast = mates[pick(mates.map(function (k) { return keen(off.pr[k].ast); }))];
           off.box[ast].ast += 1;
         }
       } else if (fouled) {
@@ -1020,11 +1088,13 @@
 
   EGE.game = {
     VERSION: VERSION,
+    NBA: NBA,
     TUNE: TUNE,
     LEVELS: LEVELS,
     play: play,
     profile: profile,
     rotation: rotation,
+    usual: usual,
     depth: depth,
     describe: describe,
     replay: replay,

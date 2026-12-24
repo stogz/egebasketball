@@ -24,7 +24,7 @@ var vm = require('vm');
 
 var FILES = ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js',
   'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js',
-  'js/real-data.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js', 'js/sample-data.js', 'js/data.js'];
+  'js/real-data.js', 'js/real-arcs.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js', 'js/sample-data.js', 'js/data.js'];
 
 /* a fresh copy of the site's scripts, at a preview date, with saved data */
 function boot(preview, saved) {

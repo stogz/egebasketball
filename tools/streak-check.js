@@ -31,7 +31,7 @@ var MEASURE = args.indexOf('--measure') !== -1;
 
 var FILES = ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js',
   'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js',
-  'js/real-data.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js',
+  'js/real-data.js', 'js/real-arcs.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js',
   'js/sample-data.js', 'js/data.js'];
 function boot(preview, store) {
   store = store || {};

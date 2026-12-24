@@ -133,7 +133,7 @@
       EGE.real.season(year, 0).forEach(function (t) { teams[t.id] = t; });
       var keep = $('bt-player').value;
       $('bt-player').innerHTML = [meta.away, meta.home].map(function (tid) {
-        return '<optgroup label="' + ui.esc(teams[tid].full) + '">' + EGE.game.rotation(teams[tid].roster).slice(0, 10).map(function (p) {
+        return '<optgroup label="' + ui.esc(teams[tid].full) + '">' + EGE.game.rotation(teams[tid].roster, teams[tid].start).slice(0, 10).map(function (p) {
           return '<option value="' + p.id + '">' + ui.esc(p.name + ' (' + p.pos + ' ' + p.ovr + ')') + '</option>';
         }).join('') + '</optgroup>';
       }).join('');

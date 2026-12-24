@@ -20,8 +20,8 @@
                     only games with the six
      boosts         (game_id, player_id, kind, rolled, hit)
      lives          (game_id, members, start_at)
-     signings       (season, seq, player_id, team, released, aav, years,
-                     from_batch): the admin's free agents
+     moves          (season, seq, kind, player_id, team, data, from_batch):
+                     the admin's signings, changes to players and lineups
    Simulating runs where the admin is (the sim is deterministic, so the
    server can check a take by playing it again); publishing is one RPC
    (publish_batch) that writes the games, lines and totals and flips the
@@ -434,19 +434,21 @@
     var aav = Math.max(X.vetMinimum(year), Math.min(worth, X.maxContract(year, p.yearsInLeague)));
     return { aav: Math.round(aav * 100) / 100, years: p.age >= 33 ? 1 : 2 };
   }
-  /* change the season's signings: fn(store, moves, next two weeks, year)
+  /* change the season's moves: fn(store, moves, next two weeks, year)
      edits the list. All of them have to work together, and two weeks waiting
-     on the admin are dropped (they were played with the old rosters) */
-  function moving(fn) {
+     on the admin are dropped (they were played with the old rosters).
+     shut(year): why it can't be done now, or null */
+  function moving(fn, shut) {
     var year = data.teamsYear();
     function run() {
-      var closed = api.signingClosed(year);
+      var closed = (shut || api.signingClosed)(year);
       if (closed) { throw new Error(closed); }
       var store = load();
       var moves = clone((store.moves || {})[year] || []);
       fn(store, moves, nextFor(store, year), year);
       var bad = EGE.real.checkMoves(year, moves);
-      if (bad) { throw new Error('That doesn\'t fit with the signing of ' + nameOf(year, bad.id) + '. Take that one back first.'); }
+      if (bad && !bad.k) { throw new Error('That doesn\'t fit with the signing of ' + nameOf(year, bad.id) + '. Take that one back first.'); }
+      if (bad) { throw new Error('That doesn\'t fit with a later change.'); }
       store.moves = store.moves || {};
       store.moves[year] = moves;
       var dropped = !!(store.preview && store.preview.year === year);
@@ -482,13 +484,17 @@
     }).sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); }).slice(0, n);
     return metas.map(function (g) {
       var home = g.home === teamThen(g.batch);
-      var res = S.playGame(g, ctxFor(st.year, g.batch), st.results[g.id].t, false);
+      var gone = stale(st, g.id);
+      var res = gone ? null : S.playGame(g, ctxFor(st.year, g.batch), st.results[g.id].t, false);
       var s = st.results[g.id].s;
       return { id: g.id, date: T.fmt(T.parse(g.date), false), home: home, opp: abbrOf(st.year, home ? g.away : g.home), round: g.round || 0,
         won: (s[0] > s[1]) === home, score: home ? s[0] + '–' + s[1] : s[1] + '–' + s[0], ot: st.results[g.id].ot,
-        box: res.box[home ? 0 : 1].filter(function (b) { return b.id === pid; })[0] || null };
+        gone: gone, box: (res && res.box[home ? 0 : 1].filter(function (b) { return b.id === pid; })[0]) || null };
     });
   }
+  /* played by an earlier engine (js/game.js NBA): the score and the totals
+     stand, but it can't be played again for its box score */
+  function stale(st, id) { return (st.results[id].e || 1) !== G.NBA; }
 
   /* --- the API -------------------------------------------------------------------------- */
   var api = {
@@ -724,6 +730,7 @@
       out.year = year;
       out.roundName = meta.round ? S.ROUND_NAMES[meta.round] : null;
       if (out.live && out.live.hidden && !(opts && opts.admin)) { return ok(out); }
+      if (stale(st, id)) { out.gone = true; return ok(out); }
       var g = api._replay(st, id);
       out.box = g.res.box;
       out.team = g.res.team;
@@ -758,6 +765,7 @@
       out.startAt = lv ? lv.startAt || null : null;
       if (!lv && !(opts && opts.test)) { return ok(out); }
       if (lv && !lv.startAt && !(opts && opts.test)) { out.waiting = true; out.score = null; return ok(out); }
+      if (stale(st, id)) { return fail('That game was played before the sim was updated, so it can\'t be watched again.'); }
       var g = api._replay(st, id);
       var plays = G.replay(g.res.log, g.names);
       var at = liveFeed(g.res.log);
@@ -871,16 +879,53 @@
        free agent again, and whoever was released for him is back */
     undoSigning: function (playerId) {
       return moving(function (store, moves, next) {
-        var i = moves.map(function (m) { return m.id; }).lastIndexOf(playerId);
+        var i = moves.map(function (m) { return m.k ? null : m.id; }).lastIndexOf(playerId);
         if (i === -1 || moves[i].from < next) { throw new Error('Too late: games were played since he signed.'); }
         moves.splice(i, 1);
       });
     },
 
+    /* --- the admin's changes: players and lineups ------------------------------------------ */
+
+    /* can players and lineups be changed for that season now? null: yes, or
+       why not. This season's only, until it has a champion */
+    changesClosed: function (year) {
+      if (!admin()) { return 'Admins only.'; }
+      if (!EGE.real || !EGE.real.available || year !== data.teamsYear() || year < T.nbaFirst) { return 'Only this season can change.'; }
+      if (data.testing()) { return null; }
+      var st = load().seasons[year];
+      return st && st.champion ? 'The season is over.' : null;
+    },
+
+    /* change a player: { r: { key: rating }, pos, pos2, aav, years }, whatever
+       of it is new. It counts from the next two weeks on, and he takes it with
+       him from season to season. Neon: POST /rpc/edit_player */
+    editPlayer: function (playerId, set) {
+      if (data.testing()) { return EGE.testLeague.act('edit', { id: playerId, set: set }).then(function () { return { dropped: false }; }); }
+      return moving(function (store, moves, next, year) {
+        var hit = findPlayer(year, playerId);
+        if (!hit) { throw new Error('No such player.'); }
+        if (!EGE.office.changes(hit.p, set).length) { throw new Error('Nothing changed.'); }
+        moves.push({ k: 'edit', id: playerId, set: set, from: next });
+      }, api.changesClosed);
+    },
+
+    /* a team's starters, point guard to center: five ids, or null for the
+       coach's own. For the rest of that season. Neon: POST /rpc/set_lineup */
+    setLineup: function (teamId, five) {
+      if (data.testing()) { return EGE.testLeague.act('lineup', { team: teamId, five: five }).then(function () { return { dropped: false }; }); }
+      return moving(function (store, moves, next, year) {
+        EGE.office.fiveOf(teamOf(year, teamId), five);
+        /* only the last word for the same two weeks */
+        for (var i = moves.length - 1; i >= 0; i -= 1) { if (moves[i].k === 'lineup' && moves[i].team === teamId && moves[i].from === next) { moves.splice(i, 1); } }
+        moves.push({ k: 'lineup', team: teamId, five: five || null, from: next });
+      }, api.changesClosed);
+    },
+
     /* --- one player ------------------------------------------------------------------------ */
 
     /* everything on his card (js/player-card.js): { p, team (null: a free
-       agent), bio, seasons: [{ year, team, rs, po }] up to that one, recent:
+       agent), edit (the admin can change him), bio, seasons: [{ year, team, rs, po }] up to that one, recent:
        his team's last five games [{ id, date, home, opp, won, score, round,
        box }], asks (a free agent), undo (the admin can take his signing back),
        office (he's on a roster in the admin's test league now), prospect (the
@@ -914,8 +959,8 @@
         if (s && (s.rs || s.po)) { seasons.push({ year: y, team: abbrOf(y, (s.rs || s.po).team), rs: s.rs, po: s.po }); }
       }
       var next = nextFor(store, year);
-      var move = past ? null : ((store.moves || {})[year] || []).filter(function (m) { return m.id === playerId; }).pop();
-      return ok({ p: hit.p, team: hit.team, year: year, past: !!past, bio: hit.p.bio || (EGE.real && EGE.real.player(playerId)) || null, seasons: seasons,
+      var move = past ? null : ((store.moves || {})[year] || []).filter(function (m) { return !m.k && m.id === playerId; }).pop();
+      return ok({ p: hit.p, team: hit.team, year: year, past: !!past, edit: !past && !api.changesClosed(year), bio: hit.p.bio || (EGE.real && EGE.real.player(playerId)) || null, seasons: seasons,
         recent: past ? null : recentGames(store.seasons[year], playerId, 5), asks: hit.team ? null : asks(hit.p, year),
         office: !!(lg && hit.team && year === lg.year), undo: !!(hit.team && move && move.from >= next && !api.signingClosed(year)) });
     },
