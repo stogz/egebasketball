@@ -216,6 +216,25 @@
     return year < 1997 ? CAP[1997] : CAP[2019] * Math.pow(1.04, year - 2019);
   }
 
+  /* the salary floor, the least a team has to spend in a season: 75% of the
+     cap (1995, 1999 and 2005 CBAs), 85% in the first two seasons of the 2011
+     CBA, 90% since */
+  function salaryFloor(year) { return salaryCap(year) * (year >= 2013 ? 0.9 : (year >= 2011 ? 0.85 : 0.75)); }
+
+  /* a team's salaries this season and the five after it (contract: { aav,
+     years left, this one included }), the best paid first:
+     { years: [first year of each season], rows: [{ p, pay: [6] }], total: [6],
+       caps: [6], payroll, cap, floor }; pay is 0 once his contract is up */
+  function capSheet(roster, year) {
+    var years = [0, 1, 2, 3, 4, 5].map(function (i) { return year + i; });
+    var rows = roster.map(function (p) {
+      var c = p.contract || { aav: 0, years: 0 };
+      return { p: p, pay: years.map(function (y, i) { return i < c.years ? c.aav : 0; }) };
+    }).sort(function (a, b) { return b.pay[0] - a.pay[0] || b.p.ovr - a.p.ovr; });
+    var total = years.map(function (y, i) { return rows.reduce(function (s, r) { return s + r.pay[i]; }, 0); });
+    return { years: years, rows: rows, total: total, caps: years.map(salaryCap), payroll: total[0], cap: salaryCap(year), floor: salaryFloor(year) };
+  }
+
   /* max contract share of the cap by years in the league (1999 CBA) */
   function maxContract(year, yearsInLeague) {
     var share = yearsInLeague >= 10 ? 0.35 : (yearsInLeague >= 7 ? 0.3 : 0.25);
@@ -493,6 +512,8 @@
     gradeFor: gradeFor,
     gamePay: gamePay,
     salaryCap: salaryCap,
+    salaryFloor: salaryFloor,
+    capSheet: capSheet,
     maxContract: maxContract,
     vetMinimum: vetMinimum,
     marketValue: marketValue,

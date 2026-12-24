@@ -13,7 +13,9 @@
                                 archetypes, lineup check, team identities)
      #teams/offices             every team's front-office theme and identity
      #teams/modes               every front office's mode this season
-     #team/lal                  one team: mode, needs, weights, trade targets
+     #teams/98                  the standings of another season (1997-98)
+     #team/lal98                one team in one season: the 1997-98 Lakers
+                                (#team/lal: this season)
      #ratings/ai                how the front-office AI works
      #camps                     the summer camps after the junior year
      #stogsdill                 a player's card (any player's id)
@@ -61,8 +63,10 @@
     if (EGE.shell.teamsLocked()) { EGE.ui.lockTeamLinks(outlet); }
     def.mount(EGE.shell.ctx, now.arg, running.signal);
 
-    /* #home/news, #teams/standings: scroll to that part; anything else: to the top */
-    var target = now.arg && /^[a-z-]+$/.test(now.arg) ? outlet.querySelector('#' + now.arg) : null;
+    /* #home/news, #teams/standings: scroll to that part (a view's part()
+       can name one: #teams/98); anything else: to the top */
+    var part = (def.part && def.part(now.arg)) || (/^[a-z-]+$/.test(now.arg) ? now.arg : '');
+    var target = part ? outlet.querySelector('#' + part) : null;
     if (target) {
       target.scrollIntoView();
     } else if (!first) {

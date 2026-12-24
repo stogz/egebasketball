@@ -135,6 +135,21 @@
       return file ? '<img class="team-logo' + (size ? ' team-logo--' + size : '') + '" src="' + file + '" alt="" decoding="async">' : '';
     },
 
+    /* pick a season: a list and the arrows either side of it. years: first
+       to last; href(year): where that season lives */
+    seasonNav: function (el, years, year, href) {
+      var label = EGE.timeline.seasonLabel;
+      function arrow(y, sign, text) {
+        return years.indexOf(y) !== -1 ? '<a class="btn-95 season-nav__arrow" href="' + href(y) + '" aria-label="' + text + ', ' + label(y) + '">' + sign + '</a>'
+          : '<span class="btn-95 season-nav__arrow is-off" aria-hidden="true">' + sign + '</span>';
+      }
+      el.className = 'season-nav';
+      el.innerHTML = arrow(year - 1, '◀', 'Previous season') + '<select class="field-95" aria-label="Season">' + years.slice().reverse().map(function (y) {
+        return '<option value="' + y + '"' + (y === year ? ' selected' : '') + '>' + label(y) + '</option>';
+      }).join('') + '</select>' + arrow(year + 1, '▶', 'Next season');
+      el.querySelector('select').addEventListener('change', function (e) { location.hash = href(Number(e.target.value)); });
+    },
+
     /* a player's headshot from nba.com (p.nbaId, js/real-data.js), or his
        initials where nba.com has none: ui.headshot(p) small, for a table;
        ui.headshot(p, 'lg') the full 1040x760 picture. The six use

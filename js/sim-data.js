@@ -656,6 +656,7 @@
        the regular season }; null before its first published game */
     simTeam: function (id, year) {
       year = year || CFG.year;
+      if (EGE.past && year === EGE.past.year) { return ok(EGE.past.stats(id)); }
       var st = load().seasons[year];
       if (!st || !st.published) { return ok(null); }
       var all = shownTotals(st);

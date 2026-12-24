@@ -1,0 +1,61 @@
+/* ==========================================================================
+   EGE in the NBA: the season before the sim. The real 1996-97 season
+   (js/season-1996.js, built by tools/build-1996.js), in the shapes the
+   team pages use, so #team/chi97 and #teams/97 look like any other year.
+   It has no front offices, contracts or attribute ratings: those start
+   with 1997-98.
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  var EGE = window.EGE = window.EGE || {};
+  var D = EGE.season1996;
+  if (!D) { return; }
+  var F = EGE.franchises;
+
+  function franchise(id) { return F.forSeason(D.year).filter(function (f) { return f.id === id; })[0]; }
+
+  /* the final standings, as data.listStandings gives them */
+  function standings() {
+    var cities = {};
+    F.forSeason(D.year).forEach(function (f) { cities[f.city] = (cities[f.city] || 0) + 1; });
+    function rows(conf) {
+      var list = F.finish1996[conf];
+      return list.map(function (r, i) {
+        var f = franchise(r[0]);
+        return { rank: i + 1, id: f.id, team: cities[f.city] > 1 ? f.city.replace('Los Angeles', 'LA') + ' ' + f.name : f.city, full: f.full, abbr: f.abbr,
+          w: r[1], l: r[2], pct: (r[1] / (r[1] + r[2])).toFixed(3).replace(/^0/, ''),
+          gb: i === 0 ? '—' : ((list[0][1] - r[1] + r[2] - list[0][2]) / 2).toFixed(1) };
+      });
+    }
+    return { east: rows('East'), west: rows('West'), playoffLine: 8, playInLine: 0, games: 82, of: 82, real: true };
+  }
+
+  /* a team that season: roster, and the five who started most, PG to C */
+  function team(id) {
+    var t = D.teams[id];
+    if (!t) { return null; }
+    var f = franchise(id);
+    var roster = t.players.map(function (p) { return { id: p[0], name: p[1], pos: p[2], age: p[3], ovr: p[4], nbaId: p[5], real: true }; });
+    return { id: id, city: f.city, name: f.name, full: f.full, abbr: f.abbr, conf: f.conf, theme: f.theme, past: true, roster: roster,
+      five: t.five.map(function (pid) { return roster.filter(function (p) { return p.id === pid; })[0]; }) };
+  }
+
+  /* its players' totals and its ratings, as data.simTeam gives them */
+  function stats(id) {
+    var t = D.teams[id];
+    if (!t) { return null; }
+    var players = {};
+    function part(v) {
+      if (!v) { return null; }
+      var o = {};
+      D.keys.forEach(function (k, i) { o[k] = v[i]; });
+      return o;
+    }
+    t.players.forEach(function (p) { players[p[0]] = { rs: part(p[6]), po: part(p[7]) }; });
+    return { players: players, rating: { off: t.rating[0], def: t.rating[1] } };
+  }
+
+  EGE.past = { year: D.year, standings: standings, team: team, stats: stats };
+}());

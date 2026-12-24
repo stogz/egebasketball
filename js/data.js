@@ -1494,6 +1494,16 @@
        (1997-98, before opening night) while the six are in high school */
     teamsYear: function () { return Math.max(CFG.year, T.nbaFirst); },
 
+    /* the seasons the team pages can show, first to last: from 1996-97, the
+       real one before the sim (js/season-1996.js); id: only this team's */
+    teamSeasons: function (id) {
+      var out = [];
+      for (var y = EGE.past ? EGE.past.year : T.nbaFirst; y <= data.teamsYear(); y += 1) {
+        if (!id || EGE.franchises.plays(EGE.franchises.byId[id], y)) { out.push(y); }
+      }
+      return out;
+    },
+
     /* where each of the six plays in a season, from the choices made so far */
     sixTeams: function (year) {
       var cs = careers(load());
@@ -1523,6 +1533,7 @@
        year: another season than the league's own (data.teamsYear()) */
     listStandings: function (year) {
       year = year || CFG.year;
+      if (EGE.past && year === EGE.past.year) { return ok(EGE.past.standings()); }
       if (year < T.nbaFirst) {
         return ok({ east: [], west: [], playoffLine: 8, playInLine: 0, games: 0,
           note: 'The NBA side of the sim starts with the ' + T.seasonLabel(T.nbaFirst) + ' season, when the six are in college.' });
@@ -1570,6 +1581,7 @@
        Resolves to { team, league }: league is every team, for trade targets */
     getTeam: function (id, year) {
       year = year || CFG.year;
+      if (EGE.past && year === EGE.past.year) { return EGE.past.team(id) ? ok({ team: EGE.past.team(id), league: [] }) : fail('No team ' + id); }
       if (year < T.nbaFirst) { return fail('The NBA side of the sim starts in ' + T.seasonLabel(T.nbaFirst) + '.'); }
       var league = leagueAt(year, gamesPlayed(year));
       var team = league.filter(function (t) { return t.id === id; })[0];
