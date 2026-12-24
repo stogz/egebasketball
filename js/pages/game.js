@@ -28,7 +28,7 @@
     var played = lines.filter(function (b) { return b.sec > 0; });
     var dnp = lines.filter(function (b) { return b.sec <= 0; });
     var row = function (b) {
-      return '<tr><th scope="row" class="nowrap">' + ui.esc(b.name) + ' <span class="muted">' + b.pos + '</span></th>' +
+      return '<tr><th scope="row" class="nowrap">' + ui.playerLink(b) + ' <span class="muted">' + b.pos + '</span></th>' +
         '<td class="num">' + mmss(b.sec) + '</td><td class="num"><b>' + b.pts + '</b></td><td class="num">' + frac(b.fgm, b.fga) + '</td><td class="num">' + frac(b.tpm, b.tpa) + '</td>' +
         '<td class="num">' + frac(b.ftm, b.fta) + '</td><td class="num">' + b.oreb + '</td><td class="num">' + (b.oreb + b.dreb) + '</td><td class="num">' + b.ast + '</td>' +
         '<td class="num">' + b.stl + '</td><td class="num">' + b.blk + '</td><td class="num">' + b.tov + '</td><td class="num">' + b.pf + '</td>' +
@@ -44,7 +44,7 @@
       '</tr></thead><tbody>' +
       '<tr class="group-row"><td colspan="14">STARTERS</td></tr>' + starters.map(row).join('') +
       '<tr class="group-row"><td colspan="14">BENCH</td></tr>' + bench.map(row).join('') +
-      (dnp.length ? '<tr><td colspan="14" class="muted">DNP: ' + dnp.map(function (b) { return ui.esc(b.name); }).join(', ') + '</td></tr>' : '') +
+      (dnp.length ? '<tr><td colspan="14" class="muted">DNP: ' + dnp.map(function (b) { return ui.playerLink(b); }).join(', ') + '</td></tr>' : '') +
       '<tr class="box-95__total"><th scope="row">TEAM</th><td class="num"></td><td class="num"><b>' + tot.pts + '</b></td><td class="num">' + frac(tot.fgm, tot.fga) + '</td>' +
       '<td class="num">' + frac(tot.tpm, tot.tpa) + '</td><td class="num">' + frac(tot.ftm, tot.fta) + '</td><td class="num">' + tot.oreb + '</td><td class="num">' + (tot.oreb + tot.dreb) + '</td>' +
       '<td class="num">' + tot.ast + '</td><td class="num">' + tot.stl + '</td><td class="num">' + tot.blk + '</td><td class="num">' + tot.tov + '</td><td class="num">' + tot.pf + '</td><td></td></tr>' +
@@ -106,6 +106,7 @@
       $('gm-note').textContent = 'Played possession by possession by the sim (engine ' + G.VERSION + ', take ' + g.take + '). This box score and play-by-play are the game played again from its seed' +
         (g.check ? ', and they match the published score.' : '; they DON\'T match the published score (the rosters or the engine changed since).') +
         (g.boost ? ' A booster was on this game' + (g.boost.hit ? ' and it got its night.' : (g.boost.rolled ? ', and it never found its night.' : ', and the dice left it as it was.')) : '');
+      $('gm-boxes').setAttribute('data-year', g.year);
       $('gm-boxes').innerHTML = box(g.box[1], g.team[1], g.away.full) + box(g.box[0], g.team[0], g.home.full);
       var tabs = $('gm-tabs');
       tabs.innerHTML = g.periods.map(function (p, i) {

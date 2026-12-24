@@ -195,13 +195,40 @@
         '<div class="titlebar">' + ui.esc(title) + '<span class="titlebar__controls"><button class="ctl" type="button" data-close aria-label="Close">×</button></span></div>' +
         '<div class="dialog__body"><div class="dialog__msg">' + (iconName ? icon(iconName, 36) : '') +
         '<p>' + message + '</p></div><div class="dialog__actions"><button class="btn-95 btn-95--default" type="button" data-close>OK</button></div></div>';
-      document.body.appendChild(box);
+      /* over an open pop-up it goes inside, or nobody could reach it */
+      (Array.prototype.slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body).appendChild(box);
       var okBtn = box.querySelector('.btn-95');
       okBtn.focus();
       function close() { box.remove(); document.removeEventListener('keydown', onKey); }
       function onKey(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } }
       box.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) { close(); } });
       document.addEventListener('keydown', onKey);
+    },
+
+    /* a window over the page that the page waits for. ×, Escape, a click
+       beside it or going to another page close it. Gives back the <dialog>;
+       its body is the part that scrolls. cls: a class for the dialog */
+    popup: function (title, html, cls) {
+      var box = document.createElement('dialog');
+      box.className = 'popup' + (cls ? ' ' + cls : '');
+      box.setAttribute('aria-label', title);
+      box.innerHTML = '<div class="window popup__win"><div class="titlebar">' + ui.esc(title) +
+        '<span class="titlebar__controls"><button class="ctl" type="button" data-close aria-label="Close">×</button></span></div><div class="popup__body">' + html + '</div></div>';
+      function shut() { box.close(); }
+      box.addEventListener('click', function (e) {
+        if (e.target.closest('.toast')) { return; }     /* a message box over it closes itself */
+        if (e.target === box || e.target.closest('[data-close]') || e.target.closest('a[href]')) { shut(); }
+      });
+      box.addEventListener('close', function () { window.removeEventListener('hashchange', shut); box.remove(); });
+      window.addEventListener('hashchange', shut);
+      document.body.appendChild(box);
+      box.showModal();
+      return box;
+    },
+
+    /* a player's name (or anything) that opens his card (js/player-card.js) */
+    playerLink: function (p, html, cls) {
+      return '<button type="button" class="who-95' + (cls ? ' ' + cls : '') + '" data-player="' + ui.esc(p.id) + '">' + (html || ui.esc(p.name)) + '</button>';
     },
 
     /* what a logged-out visitor sees on Shop and Cards */

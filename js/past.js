@@ -2,8 +2,7 @@
    EGE in the NBA: the season before the sim. The real 1996-97 season
    (js/season-1996.js, built by tools/build-1996.js), in the shapes the
    team pages use, so #team/chi97 and #teams/97 look like any other year.
-   It has no front offices, contracts or attribute ratings: those start
-   with 1997-98.
+   It has no front offices or contracts: those start with 1997-98.
    ========================================================================== */
 
 (function () {
@@ -32,12 +31,21 @@
     return { east: rows('East'), west: rows('West'), playoffLine: 8, playInLine: 0, games: 82, of: 82, real: true };
   }
 
+  /* a player: ratings are two digits each, in the order of js/attributes.js */
+  function player(p) {
+    var ratings = {};
+    EGE.attributes.list.forEach(function (a, i) { ratings[a.key] = Number(p[7].substr(i * 2, 2)); });
+    var b = D.bios[p[0]];
+    return { id: p[0], name: p[1], pos: p[2], age: p[3], ovr: p[4], nbaId: p[5], pos2: p[6], ratings: ratings, real: true,
+      bio: b ? { height: b[0], weight: b[1], college: b[2], country: b[3], draftYear: b[4], pick: b[5] } : EGE.real.player(p[0]) };
+  }
+
   /* a team that season: roster, and the five who started most, PG to C */
   function team(id) {
     var t = D.teams[id];
     if (!t) { return null; }
     var f = franchise(id);
-    var roster = t.players.map(function (p) { return { id: p[0], name: p[1], pos: p[2], age: p[3], ovr: p[4], nbaId: p[5], pos2: p[6], real: true }; });
+    var roster = t.players.map(player);
     return { id: id, city: f.city, name: f.name, full: f.full, abbr: f.abbr, conf: f.conf, theme: f.theme, past: true, roster: roster,
       five: t.five.map(function (pid) { return roster.filter(function (p) { return p.id === pid; })[0]; }) };
   }
@@ -53,8 +61,19 @@
       D.keys.forEach(function (k, i) { o[k] = v[i]; });
       return o;
     }
-    t.players.forEach(function (p) { players[p[0]] = { rs: part(p[7]), po: part(p[8]) }; });
+    t.players.forEach(function (p) { players[p[0]] = { rs: part(p[8]), po: part(p[9]) }; });
     return { players: players, rating: { off: t.rating[0], def: t.rating[1] } };
+  }
+
+  /* everything a player did that season, one entry a team: [{ team, rs, po }] */
+  function lines(pid) {
+    var out = [];
+    Object.keys(D.teams).forEach(function (id) {
+      if (!D.teams[id].players.some(function (p) { return p[0] === pid; })) { return; }
+      var s = stats(id).players[pid];
+      out.push({ team: franchise(id).abbr, rs: s.rs, po: s.po });
+    });
+    return out;
   }
 
   /* the real 1997 playoffs, a round at a time: each series' winner and the
@@ -78,5 +97,5 @@
     });
   }
 
-  EGE.past = { year: D.year, standings: standings, team: team, stats: stats, bracket: bracket };
+  EGE.past = { year: D.year, standings: standings, team: team, stats: stats, lines: lines, bracket: bracket };
 }());

@@ -115,6 +115,21 @@ function five(t) {
   return out.sort(function (a, b) { return POS.indexOf(a.pos) - POS.indexOf(b.pos) || b.min - a.min; });
 }
 
+/* his 45 ratings that season (tools/build-real.js), two digits each, and who
+   he is if js/real-data.js doesn't know him */
+var ROW = {};
+B.seasons[1996].forEach(function (a) { ROW[a.id] = a; });
+function ratings(id) {
+  var r = B.rated(ROW[id], ROW[id].ovr).ratings;
+  return B.A.list.map(function (a) { return r[a.key]; }).join('');
+}
+var bios = {};
+function known(id) {
+  if (KNOWN[id]) { return; }
+  var b = B.BIO[id] || {};
+  bios[id] = [b.ht || null, b.wt || null, b.college || '', b.country || '', b.draftYear || 0, b.pick || 0];
+}
+
 var out = {};
 Object.keys(teams).sort().forEach(function (id) {
   var t = teams[id];
@@ -122,7 +137,7 @@ Object.keys(teams).sort().forEach(function (id) {
   console.log(id + ': ' + start.map(function (p) { return p.pos + ' ' + p.name + ' ' + p.gs; }).join(', '));
   out[id] = { rating: t.rating, five: start.map(function (p) { return p.id; }), players: Object.keys(t.players).map(function (pid) { return t.players[pid]; })
     .sort(function (a, b) { return b.min - a.min; })
-    .map(function (p) { return [p.id, p.name, p.pos, p.age, p.ovr, p.nbaId, p.pos2, p.rs || null].concat(p.po ? [p.po] : []); }) };
+    .map(function (p) { known(p.id); return [p.id, p.name, p.pos, p.age, p.ovr, p.nbaId, p.pos2, ratings(p.id), p.rs || null].concat(p.po ? [p.po] : []); }) };
 });
 if (Object.keys(out).length !== 29) { throw new Error(Object.keys(out).length + ' teams'); }
 
@@ -133,11 +148,12 @@ fs.writeFileSync(OUT, '/* ======================================================
   '   FiveThirtyEight NBA player advanced metrics (CC BY 4.0).\n' +
   '   teams[id]: rating [scored, allowed per 100 possessions], five (PG to C),\n' +
   '   players [id, name, position, age, overall, nba.com id (0: not found),\n' +
-  '            second position (null: none), regular season, playoffs], each season\'s totals in the order of keys\n' +
-  '            (null: not known)\n' +
+  '            second position (null: none), 45 ratings (two digits each, in the order of js/attributes.js),\n' +
+  '            regular season, playoffs], each season\'s totals in the order of keys (null: not known)\n' +
+  '   bios[id]: [height in, weight lb, college, country, draft year, pick], for the ones not in js/real-data.js\n' +
   '   Used by js/past.js.\n' +
   '   ========================================================================== */\n' +
   '(function () {\n  \'use strict\';\n  var EGE = window.EGE = window.EGE || {};\n  EGE.season1996 = ' +
-  JSON.stringify({ year: 1996, keys: KEYS, teams: out }).replace(/("[a-z]{3}":\{"rating")/g, '\n    $1') + ';\n}());\n');
+  JSON.stringify({ year: 1996, keys: KEYS, bios: bios, teams: out }).replace(/("[a-z]{3}":\{"rating")/g, '\n    $1') + ';\n}());\n');
 console.log('no nba.com id: ' + (noShot.join(', ') || 'none'));
 console.log('wrote js/season-1996.js (' + Math.round(fs.statSync(OUT).size / 1024) + ' KB, ' + rows.length + ' lines)');

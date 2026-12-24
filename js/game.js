@@ -313,6 +313,35 @@
     return starters.concat(bench);
   }
 
+  /* the depth chart: [five lists of players], PG to C, the starters first
+     (five: who starts, if it's known; otherwise the rotation's). Everyone
+     else, best first, is at his own position, unless his second one has
+     fewer people */
+  function depth(roster, five) {
+    var starters = five || rotation(roster).slice(0, 5);
+    var chart = SLOTS.map(function (s, k) { return starters[k] ? [starters[k]] : []; });
+    roster.filter(function (p) { return starters.indexOf(p) === -1; }).sort(function (a, b) { return b.ovr - a.ovr; }).forEach(function (p) {
+      var own = SLOTS.indexOf(p.pos || A.bestPosition(p.ratings));
+      var other = SLOTS.indexOf(p.pos2);
+      chart[other !== -1 && chart[other].length < chart[own].length ? other : own].push(p);
+    });
+    /* still two short of the other one: the best man who plays both moves over */
+    for (var from = 0; from < chart.length; from += 1) {
+      for (var i = 1; i < chart[from].length; i += 1) {
+        var p = chart[from][i];
+        var to = SLOTS.indexOf(p.pos2 && SLOTS[from] === p.pos ? p.pos2 : p.pos);
+        if (chart[from].length - chart[to].length >= 2) {
+          chart[from].splice(i, 1);
+          chart[to].push(p);
+          chart[to] = chart[to].slice(0, 1).concat(chart[to].slice(1).sort(function (a, b) { return b.ovr - a.ovr; }));
+          from = -1;     /* look at all of them again */
+          break;
+        }
+      }
+    }
+    return chart;
+  }
+
   /* minutes for each spot in the rotation (seconds): the best starter the
      most, stars a bit more, starters more in the playoffs */
   function minutesPlan(order, rnd, playoff, L) {
@@ -996,6 +1025,7 @@
     play: play,
     profile: profile,
     rotation: rotation,
+    depth: depth,
     describe: describe,
     replay: replay,
     clockLabel: clockLabel,
