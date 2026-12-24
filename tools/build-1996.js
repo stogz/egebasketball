@@ -13,7 +13,8 @@
                          games, with the shooting solved to fit the
                          percentages and FiveThirtyEight's rates: checked on
                          the 154, never more than 3 off over the season.
-                         gs is empty where the starts aren't known. pm is the
+                         gs is basketball-reference.com's for everyone (every
+                         team's add up to 410). pm is the
                          team's points per 100 possessions with him on court
                          times his possessions, empty where that's unknown.
      538-historical.csv, PlayerIndex.csv   the overalls and the nba.com ids,
@@ -70,7 +71,13 @@ var KNOWN = box.window.EGE.realData.players;
 var OVR = {};
 B.seasons[1996].forEach(function (a) { OVR[a.id] = a.ovr; });
 
-var KEYS = ['g', 'pts', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'pm'];
+/* the other position he really played, if any (tools/build-real.js) */
+function second(id, pos) {
+  var s = B.positionsOf(id).filter(function (x) { return x.year === 1996; })[0];
+  return s.pos2 !== pos ? s.pos2 : s.pos;
+}
+
+var KEYS = ['g', 'gs', 'pts', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'pm'];
 var COL = { oreb: 'orb', dreb: 'drb' };
 var POS = ['PG', 'SG', 'SF', 'PF', 'C'];
 var teams = {};
@@ -82,28 +89,29 @@ rows.forEach(function (r) {
   var pos = r.pos === 'C-F' ? 'C' : r.pos;
   if (POS.indexOf(pos) === -1 || !OVR[r.player_id]) { throw new Error('what is ' + JSON.stringify(r)); }
   var p = t.players[r.player_id] = t.players[r.player_id] || { id: r.player_id, name: k ? k[0] : r.name, pos: pos, age: +r.age, ovr: OVR[r.player_id],
-    nbaId: (k && k[12]) || NBA_ID[r.player_id] || (B.BIO[r.player_id] || {}).nbaId || 0, min: 0, gs: null };
+    pos2: second(r.player_id, pos), nbaId: (k && k[12]) || NBA_ID[r.player_id] || (B.BIO[r.player_id] || {}).nbaId || 0, min: 0, gs: 0 };
   if (!p.nbaId && noShot.indexOf(p.name) === -1) { noShot.push(p.name); }
   p[r.type.toLowerCase()] = KEYS.map(function (key) { var v = r[COL[key] || key]; return v === '' ? null : +v; });
-  if (r.type === 'RS') { p.min = +r.min; p.g = +r.g; p.gs = r.gs === '' ? null : +r.gs; }
+  if (r.type === 'RS') { p.min = +r.min; p.g = +r.g; p.gs = +r.gs; }
+});
+Object.keys(teams).forEach(function (id) {
+  var starts = Object.keys(teams[id].players).reduce(function (n, pid) { return n + teams[id].players[pid].gs; }, 0);
+  if (starts !== 410) { throw new Error(id + ': ' + starts + ' starts'); }
 });
 
 /* the starting five: whoever started most, with ten starts' head start for a
-   position nobody fills yet. A team whose starts aren't all known (gs empty)
-   is only fine if the missing ones couldn't change that */
+   position nobody fills yet */
 function five(t) {
   var left = Object.keys(t.players).map(function (id) { return t.players[id]; });
   var out = [];
   function starts(p) {
-    var n = p.gs || 0;
+    var n = p.gs;
     return n + (n && !out.some(function (o) { return o.pos === p.pos; }) ? 10 : 0) + (p.g ? p.min / p.g / 100 : 0);
   }
   while (out.length < 5) {
     left.sort(function (a, b) { return starts(b) - starts(a); });
     out.push(left.shift());
   }
-  var missing = 410 - Object.keys(t.players).reduce(function (n, id) { return n + (t.players[id].gs || 0); }, 0);
-  if (missing > Math.min.apply(null, out.map(function (p) { return p.gs; }))) { console.log('  not sure of the next five: ' + missing + ' starts unknown'); }
   return out.sort(function (a, b) { return POS.indexOf(a.pos) - POS.indexOf(b.pos) || b.min - a.min; });
 }
 
@@ -111,10 +119,10 @@ var out = {};
 Object.keys(teams).sort().forEach(function (id) {
   var t = teams[id];
   var start = five(t);
-  console.log(id + ': ' + start.map(function (p) { return p.pos + ' ' + p.name + ' ' + (p.gs === null ? '?' : p.gs); }).join(', '));
+  console.log(id + ': ' + start.map(function (p) { return p.pos + ' ' + p.name + ' ' + p.gs; }).join(', '));
   out[id] = { rating: t.rating, five: start.map(function (p) { return p.id; }), players: Object.keys(t.players).map(function (pid) { return t.players[pid]; })
     .sort(function (a, b) { return b.min - a.min; })
-    .map(function (p) { return [p.id, p.name, p.pos, p.age, p.ovr, p.nbaId, p.rs || null].concat(p.po ? [p.po] : []); }) };
+    .map(function (p) { return [p.id, p.name, p.pos, p.age, p.ovr, p.nbaId, p.pos2, p.rs || null].concat(p.po ? [p.po] : []); }) };
 });
 if (Object.keys(out).length !== 29) { throw new Error(Object.keys(out).length + ' teams'); }
 
@@ -125,7 +133,7 @@ fs.writeFileSync(OUT, '/* ======================================================
   '   FiveThirtyEight NBA player advanced metrics (CC BY 4.0).\n' +
   '   teams[id]: rating [scored, allowed per 100 possessions], five (PG to C),\n' +
   '   players [id, name, position, age, overall, nba.com id (0: not found),\n' +
-  '            regular season, playoffs], each season\'s totals in the order of keys\n' +
+  '            second position (null: none), regular season, playoffs], each season\'s totals in the order of keys\n' +
   '            (null: not known)\n' +
   '   Used by js/past.js.\n' +
   '   ========================================================================== */\n' +

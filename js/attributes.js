@@ -233,6 +233,16 @@
     return best;
   }
 
+  /* a second one, for a player without a real career to go by: the best
+     next-door position, if he's within two points of his overall there.
+     null: only his own */
+  function secondPosition(ratings, pos) {
+    var own = POSITIONS.indexOf(pos || bestPosition(ratings));
+    var at = [own - 1, own + 1].filter(function (i) { return POSITIONS[i]; }).map(function (i) { return { pos: POSITIONS[i], ovr: overall(ratings, POSITIONS[i]) }; })
+      .sort(function (a, b) { return b.ovr - a.ovr; })[0];
+    return overall(ratings, POSITIONS[own]) - at.ovr <= 2 ? at.pos : null;
+  }
+
   /* overall(ratings) = best position; overall(ratings, 'C') = as a center */
   function overall(ratings, pos) {
     if (POSITIONS.indexOf(pos) === -1) { pos = bestPosition(ratings); }
@@ -346,6 +356,7 @@
     overall: overall,
     overallByPosition: overallByPosition,
     bestPosition: bestPosition,
+    secondPosition: secondPosition,
     groupAverage: groupAverage,
     composites: composites,
     archetypeScores: archetypeScores,

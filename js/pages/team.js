@@ -28,8 +28,12 @@
   }
 
   /* --- the stats table ---------------------------------------------------------
-     [key, header a game, header in all]; what you picked stays picked from
-     one team's page to the next */
+     who he is first (overall, positions, age), then his games and starts,
+     then COLS: [key, header a game, header in all]. What you picked stays
+     picked from one team's page to the next */
+  var ABOUT = [['ovr', 'OVR'], ['pos', 'POS'], ['pos2', '2ND POS'], ['age', 'AGE']];
+  var GAMES = [['g', 'GP'], ['gs', 'GS']];
+  var UP = { name: 1, pos: 1, pos2: 1 };     /* these start with A, or the point guards */
   var COLS = [['pts', 'PPG', 'PTS'], ['reb', 'RPG', 'REB'], ['ast', 'APG', 'AST'], ['stl', 'SPG', 'STL'], ['blk', 'BPG', 'BLK'], ['tov', 'TOPG', 'TO'],
     ['fgm', 'FGM', 'FGM'], ['fga', 'FGA', 'FGA'], ['tpm', '3PM', '3PM'], ['tpa', '3PA', '3PA'], ['ftm', 'FTM', 'FTM'], ['fta', 'FTA', 'FTA'], ['pm', '+/-', '+/-']];
   var pick = { part: 'rs', per: 'game', sort: 'pts', down: true };
@@ -38,9 +42,10 @@
   function totals(s, part) {
     var parts = !s ? [] : (part === 'all' ? [s.rs, s.po] : [s[part]]).filter(function (x) { return x && x.g > 0; });
     if (!parts.length) { return null; }
-    var out = { g: 0 };
+    var out = { g: 0, gs: 0 };
     parts.forEach(function (x) {
       out.g += x.g;
+      out.gs += x.gs || 0;
       COLS.forEach(function (c) {
         var n = c[0] === 'reb' ? x.oreb + x.dreb : x[c[0]];
         /* null: nobody knows (some of 1996-97's plus-minus) */
@@ -51,36 +56,44 @@
   }
   function statTable(roster, players) {
     var per = pick.per === 'game';
+    var about = ABOUT.some(function (c) { return c[0] === pick.sort; });
+    var spots = EGE.attributes.positions;
     var rows = roster.map(function (p, i) {
       var t = totals(players[p.id], pick.part);
-      var v = { g: t ? t.g : 0 };
+      /* js/real.js knows a real player's second position, or that he has none */
+      var pos2 = p.pos2 === undefined ? EGE.attributes.secondPosition(p.ratings, p.pos) : p.pos2;
+      var v = { ovr: p.ovr, age: p.age, pos: spots.indexOf(p.pos), pos2: pos2 ? spots.indexOf(pos2) : null, g: t ? t.g : null, gs: t ? t.gs : null };
       COLS.forEach(function (c) { v[c[0]] = t && t[c[0]] !== null ? t[c[0]] / (per ? t.g : 1) : null; });
-      return { p: p, i: i, played: !!t, v: v };
+      return { p: p, i: i, v: v };
     });
-    /* whoever hasn't played stays at the bottom, in roster order */
+    /* a dash stays at the bottom either way: whoever hasn't played, or has no second position */
     rows.sort(function (a, b) {
       if (pick.sort === 'name') { return (pick.down ? -1 : 1) * a.p.name.localeCompare(b.p.name); }
-      if (a.played !== b.played) { return a.played ? -1 : 1; }
-      var known = [a, b].map(function (r) { return r.v[pick.sort] !== null; });
-      if (known[0] !== known[1]) { return known[0] ? -1 : 1; }
-      return (a.played && known[0] ? (pick.down ? 1 : -1) * (b.v[pick.sort] - a.v[pick.sort]) : 0) || a.i - b.i;
+      var x = a.v[pick.sort];
+      var y = b.v[pick.sort];
+      if ((x === null) !== (y === null)) { return x === null ? 1 : -1; }
+      return (x === null ? 0 : (pick.down ? y - x : x - y)) || (about ? b.p.ovr - a.p.ovr : 0) || a.i - b.i;
     });
-    function head(key, label, num) {
+    function kind(key) { return key === 'ovr' || key === 'pos' || key === 'pos2' ? 'is-mid' : 'num'; }
+    function head(key, label) {
       var on = pick.sort === key;
-      return '<th scope="col"' + (num ? ' class="num"' : '') + (on ? ' aria-sort="' + (pick.down ? 'descending' : 'ascending') + '"' : '') + '>' +
+      return '<th scope="col"' + (key === 'name' ? '' : ' class="' + kind(key) + '"') + (on ? ' aria-sort="' + (pick.down ? 'descending' : 'ascending') + '"' : '') + '>' +
         '<button type="button" class="sort-95" data-sort="' + key + '">' + label + '<span class="sort-95__dir" aria-hidden="true">' + (on ? (pick.down ? '▼' : '▲') : '') + '</span></button></th>';
     }
     function cell(key, row) {
-      var on = pick.sort === key ? ' is-sorted' : '';
-      if (!row.played || row.v[key] === null) { return '<td class="num muted' + on + '">—</td>'; }
+      var on = kind(key) + (pick.sort === key ? ' is-sorted' : '');
       var n = row.v[key];
-      var text = (per && key !== 'g' ? n.toFixed(1) : String(n)).replace(/^-(0\.0)$/, '$1');
-      return '<td class="num' + on + '">' + (key === 'pm' && Number(text) > 0 ? '+' : '') + text.replace('-', '−') + '</td>';
+      if (n === null) { return '<td class="muted ' + on + '">—</td>'; }
+      if (key === 'ovr') { return '<td class="' + on + '">' + ui.tier(n, 'sm', false) + '</td>'; }
+      var whole = key === 'g' || key === 'gs' || key === 'age';
+      var text = key === 'pos' || key === 'pos2' ? spots[n] : (per && !whole ? n.toFixed(1) : String(n)).replace(/^-(0\.0)$/, '$1');
+      return '<td class="' + on + '">' + (key === 'pm' && Number(text) > 0 ? '+' : '') + text.replace('-', '−') + '</td>';
     }
-    return '<thead><tr>' + head('name', 'PLAYER') + head('g', 'GP', true) + COLS.map(function (c) { return head(c[0], c[per ? 1 : 2], true); }).join('') +
+    var cols = ABOUT.concat(GAMES, COLS);
+    return '<thead><tr>' + head('name', 'PLAYER') + cols.map(function (c) { return head(c[0], c[!per && c[2] ? 2 : 1]); }).join('') +
       '</tr></thead><tbody>' + rows.map(function (r) {
-        return '<tr><th scope="row"><span class="stat-table__who">' + ui.headshot(r.p) + '<span>' + ui.esc(r.p.name) + ' <span class="muted">' + r.p.pos + '</span></span></span></th>' +
-          cell('g', r) + COLS.map(function (c) { return cell(c[0], r); }).join('') + '</tr>';
+        return '<tr><th scope="row"><span class="stat-table__who">' + ui.headshot(r.p) + '<span>' + ui.esc(r.p.name) + '</span></span></th>' +
+          cols.map(function (c) { return cell(c[0], r); }).join('') + '</tr>';
       }).join('') + '</tbody>';
   }
   function stats(roster, players, signal) {
@@ -98,8 +111,8 @@
     on('tm-part', 'data-part', function (v) { pick.part = v; });
     on('tm-per', 'data-per', function (v) { pick.per = v; });
     on('tm-stats', 'data-sort', function (v) {
-      /* numbers start with the most, names with A; again turns it around */
-      pick.down = pick.sort === v ? !pick.down : v !== 'name';
+      /* numbers start with the most; again turns it around */
+      pick.down = pick.sort === v ? !pick.down : !UP[v];
       pick.sort = v;
     });
     /* the table is drawn again: keep the keyboard on the header just used */

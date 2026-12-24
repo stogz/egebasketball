@@ -23,7 +23,7 @@ reloading the site, and back/forward work.
 | `#home` (or nothing) | Home dashboard: this week's results, the main menu, the six, standings, leaders, news |
 | `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
 | `#teams` | East and West standings, with a list and arrows for other seasons (`#teams/97` is 1996-97), a line under the last playoff spot, and that season's playoff bracket. While the six are in high school it's greyed out for everyone but the admin, who sees 1997-98 before opening night; it opens by itself when the league's date gets there (`#team/...` too) |
-| `#team/lal98` | One team in one season (`lal98` is the 1997-98 Lakers, `chi97` the 1996-97 Bulls; `#team/lal` is this season), with a list and arrows to go through its seasons back to 1996-97, through every move and new name (`chh02`, `noh03`, `nop14`): record, conference place, win %, offensive and defensive rating; the starting five; every player's stats, sorted by any column (per game or totals; regular season, playoffs or both); everyone's salary for six seasons, with a meter that's full at the salary cap and marked at the salary floor |
+| `#team/lal98` | One team in one season (`lal98` is the 1997-98 Lakers, `chi97` the 1996-97 Bulls; `#team/lal` is this season), with a list and arrows to go through its seasons back to 1996-97, through every move and new name (`chh02`, `noh03`, `nop14`): record, conference place, win %, offensive and defensive rating; the starting five; every player's overall, positions, age, starts and stats, sorted by any column (per game or totals; regular season, playoffs or both); everyone's salary for six seasons, with a meter that's full at the salary cap and marked at the salary floor |
 | `#stogsdill` | A player's card (any player's id): ratings, career (the road, recruiting and signing a college, declaring for the draft, draft stock), game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own, pros only), hot streaks (lighting them on your own), booster schedule on your own |
 | `#timeline` | Where the site is on the timeline and the preview switcher (`#timeline/preview`), the six's road season by season (`/road`), any season's calendar (`/calendar`), the drafts with the lottery (`/draft`), the NBA season by season (`/eras`) |
 | `#camps` | The five summer training camps after the junior year: what each pays in XP, Rep and hot streaks, signing up (your own), how your week went, and where the six went |
@@ -238,11 +238,18 @@ truth every season he plays. So the sim's drafts look like the real ones,
 with each front office still picking by its own mode and needs, and nobody
 drafts with hindsight. The draft page shows where each player really went.
 
+**Positions** are the ones he really played that season: his own, and a
+second one if he had one (the other position he played most, if it was a
+real share of his minutes, or NBA.com's listing). Shaq never had one, so
+he's always a center. A player starts at one of his positions unless his
+team has nobody else for the spot; a center with no second one only ever
+plays center.
+
 Rebuild the data with `node tools/build-real.js [data folder]` (`--report`
 prints the checks without writing). `node tools/real-check.js` checks the
 result: famous players, team strength against the real net ratings, the
-drafts, careers, retirements, and the league's shape every season to
-2018-19.
+drafts, careers, retirements, positions and lineups, and the league's shape
+every season to 2018-19.
 
 Data: [FiveThirtyEight NBA player advanced metrics](https://github.com/fivethirtyeight/nba-player-advanced-metrics)
 (CC BY 4.0, built from Basketball-Reference), and the NBA.com player index
@@ -254,7 +261,8 @@ fives and stats, regular season and playoffs. It has no salaries or front
 offices. Playoff totals and the top scorers' seasons are exact; the rest
 come from per-game figures, so a season total can be off by up to 3.
 Plus-minus is worked out from the on-court rating, and shows as a dash for
-the ones who played the least, where it isn't known. Rebuild it with
+the ones who played the least, where it isn't known. Games started are
+known for everyone. Rebuild it with
 `node tools/build-1996.js [data folder]`. Data:
 [Basketball-Reference](https://www.basketball-reference.com/leagues/NBA_1997_totals.html) and
 [Land of Basketball](https://www.landofbasketball.com/).
@@ -267,16 +275,16 @@ through him, where from (rim, paint, mid-range, three) from his shot mix
 and his team's identity, then the defense in front of him, fouls, blocks,
 steals, turnovers, assists, rebounds, putbacks, the shot clock and the end
 of quarters. Coaches play their best nine: the five who fit the positions
-best start, minutes follow rank, and tired or foul-troubled players sit.
+best start (each at one he really plays), minutes follow rank, and tired or foul-troubled players sit.
 
 How a rating turns into a rate is fitted on the real NBA, 1997-98 to
 2003-04 (`node tools/fit-sim.js` writes `js/sim-model.js`), against that
 season's league average, so the same shooter takes more threes in 2016 than
 in 1998. `node tools/sim-check.js` plays five whole 1997-98 seasons and
-holds them to the real one: points per 100 possessions 105.0 (real 105.0),
-2P% .472, 3P% .344, free throws, rebounds, assists, turnovers, steals and
+holds them to the real one: points per 100 possessions 105.3 (real 105.0),
+2P% .473, 3P% .350, free throws, rebounds, assists, turnovers, steals and
 blocks, every player against his own real numbers, team strength against
-the real net ratings (r 0.81), home teams winning about 58%, and about 3
+the real net ratings (r 0.82), home teams winning about 57%, and about 3
 overtimes in 100 games. A game takes about 3 ms.
 
 **A season** (`js/season.js`) runs on the real calendar of its era: 82 games
@@ -286,10 +294,11 @@ All-Star break. Then the playoffs: 16 teams, best-of-5 first rounds until
 2003, home court 2-2-1-1-1 (2-3-2 in the Finals through 2013).
 
 **The bracket** under the standings (`js/bracket.js`, from `data.bracket(year)`)
-shows every series with the games each team won. Until the playoffs start
+is little windows on the site's dark desk: every series with the games each
+team won, the champion's road in yellow. Until the playoffs start
 it's a preview of who would meet if the season ended today: a team is gray
 while it could still miss the playoffs, in color once it's in, and its seed
-lights up once it can't change (`picture()` in `js/season.js`; never too
+turns navy once it can't change (`picture()` in `js/season.js`; never too
 early, at most a game or two late). 1996-97 has the real 1997 playoffs
 (`js/past.js`).
 

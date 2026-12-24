@@ -259,7 +259,10 @@
      Starters: the five, and who plays where, that give the most overall at
      their spots, out of his nine best, a little against playing a man out
      of his own position (a shooting guard can run the point; a center
-     rarely plays the two). The bench follows by overall. */
+     rarely plays the two). A real player's positions are known (pos, and
+     pos2 or null, js/real.js): he starts at one of them unless his team
+     has nobody for the spot, and a center without a second one (Shaq) only
+     ever plays center. The bench follows by overall. */
   var SLOTS = ['PG', 'SG', 'SF', 'PF', 'C'];
   var PERMS = (function () {
     var out = [];
@@ -275,7 +278,14 @@
     if (top.length < 5) { return pool; }
     var at = top.map(function (p) {
       var own = SLOTS.indexOf(p.pos || A.bestPosition(p.ratings));
-      return SLOTS.map(function (slot, k) { return A.overall(p.ratings, slot) - 2.5 * Math.abs(own - k); });
+      var other = SLOTS.indexOf(p.pos2);
+      return SLOTS.map(function (slot, k) {
+        var off = Math.abs(own - k);
+        if (p.pos2 !== undefined && off) {
+          off = k === other ? 0.6 : (own === 4 && other < 0 ? 40 : 1.5 + (other < 0 ? off : Math.min(off, Math.abs(other - k))));
+        }
+        return A.overall(p.ratings, slot) - 2.5 * off;
+      });
     });
     var best = -Infinity;
     var pickSet = null;

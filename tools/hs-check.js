@@ -103,7 +103,11 @@ check('The same seed plays the same game', JSON.stringify(again) === JSON.string
 
 /* --- 2. the NBA didn't move --------------------------------------------------------- */
 console.log('\nTHE NBA');
-var NBA_PRINT = 'b82baad45c';   /* engine VERSION 2, the 1999-00 opening rosters, the first 60 games of the schedule */
+/* engine VERSION 2, the 1999-00 opening rosters, the first 60 games of the
+   schedule. New on 2026-12-24 without a new VERSION: real players got their
+   real positions, so other fives start. No NBA season was published yet, and
+   a new VERSION would have changed the high-school games that were. */
+var NBA_PRINT = 'e0f3897473';
 var S = EGE.season;
 var ctx = { year: 1999, teams: EGE.real.season(1999, 0) };
 var hash = crypto.createHash('sha1');
