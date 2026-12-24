@@ -72,16 +72,25 @@
     var b = D.players[id];
     return { primeStart: b[8], primeEnd: b[9], decline: b[10], lastAge: b[11] };
   }
+  /* where he really played that season: his own position and his second one
+     (null: none). "0:34 5:43": SF and PF from the first season on, PF and SF
+     from the sixth. Before or after his real years, the nearest season. */
+  function spotsOf(id, year) {
+    var runs = D.players[id][13].split(' ').map(function (s) { return s.split(':'); });
+    var now = runs.filter(function (r) { return Number(r[0]) <= year - START; }).pop() || runs[0];
+    return { pos: A.positions[now[1][0] - 1], pos2: now[1][1] ? A.positions[now[1][1] - 1] : null };
+  }
   function heightLabel(inches) { return inches ? Math.floor(inches / 12) + '-' + (inches % 12) : 'TBD'; }
 
   function make(row, team, year, rnd, draftRow) {
     var b = bio(row[0]);
     var r = unpack(row[6]);
     var p = {
-      id: row[0], name: b.name, age: row[1], ratings: r, ovr: A.overall(r), pos: A.bestPosition(r),
+      id: row[0], name: b.name, age: row[1], ratings: r, ovr: A.overall(r),
       ceiling: row[3], potential: row[4], career: careerOf(row[0]), real: true,
       nbaId: b.nbaId, height: heightLabel(b.height), weight: b.weight ? b.weight + ' lb' : 'TBD', college: b.college, country: b.country
     };
+    Object.assign(p, spotsOf(p.id, year));
     p.arch = A.archetype(r).key;
     if (draftRow) {
       p.yearsInLeague = 0;
@@ -172,13 +181,14 @@
     return best;
   }
 
-  /* a year older. His potential and his real career steer it: he grows
-     toward his potential until his real prime starts (reaching it then),
-     holds it through the prime, then loses what he really lost a year
-     after it (the usual aging curve if his real career gives no sign).
+  /* a year older, into the season `year`. His potential and his real career
+     steer it: he grows toward his potential until his real prime starts
+     (reaching it then), holds it through the prime, then loses what he
+     really lost a year after it (the usual aging curve if his real career
+     gives no sign).
      Luck moves each season a point or two, but never carries over far,
      since every season aims at the same path. */
-  function progress(p, rnd) {
+  function progress(p, year, rnd) {
     var c = p.career || {};
     var age = p.age;
     var next = age + 1;
@@ -199,8 +209,8 @@
     if (target !== p.ovr) {
       p.ratings = shiftTo(p.ratings, target);
       p.ovr = A.overall(p.ratings);
-      p.pos = A.bestPosition(p.ratings);
     }
+    if (p.real) { Object.assign(p, spotsOf(p.id, year)); } else if (p.pos2 === undefined) { p.pos = A.bestPosition(p.ratings); }
     /* front offices see a little more of the truth every season he plays */
     p.ceiling = p.age <= 27 ? Math.max(p.ovr, Math.round(p.ceiling + 0.35 * (pot - p.ceiling))) : p.ovr;
   }
@@ -239,7 +249,7 @@
       var still = [];
       (t.stash || []).forEach(function (p) {
         if (p.drafted.year === draft.year) { still.push(p); return; }
-        progress(p, rnd);
+        progress(p, next, rnd);
         if (retires(p)) { return; }
         if (p.arrives > next) { still.push(p); return; }
         signRookie(p, p.drafted, next);
@@ -254,7 +264,7 @@
       t.roster.forEach(function (p) {
         /* just signed (drafted this June, or come over from abroad): his whole deal ahead */
         if ((p.drafted && p.drafted.year === draft.year) || p.arrived === next) { kept.push(p); return; }
-        progress(p, rnd);
+        progress(p, next, rnd);
         if (retires(p)) { return; }
         p.contract.years -= 1;
         if (p.contract.years <= 0) {

@@ -16,10 +16,13 @@
      draft-and-stash picks stay abroad until they really came over;
    - the league keeps the real league's shape every season to 2018-19:
      full rosters, nobody on two teams, the same spread of overalls;
+   - positions are the ones they really played, and lineups keep to them:
+     Shaq is a center with no second position every season, and so is
+     every other center like him;
    - the salaries on the team pages (EGE.economy.capSheet): what a season
      says next year pays is what next year pays;
-   - the real 1996-97 season (js/season-1996.js): every team's points and
-     minutes add up, and the big names have their real numbers; the
+   - the real 1996-97 season (js/season-1996.js): every team's points,
+     starts and minutes add up, and the big names have their real numbers; the
      bracket's series are as long as its teams' playoffs were;
    - the team addresses (lal98, chh98 -> noh03 -> nop14): one for every team
      and season, and each leads back to its team;
@@ -194,6 +197,32 @@ check('Salary floor: 75% of the cap, 85% in 2011-12 and 2012-13, 90% since',
   [1997, 2009, 2011, 2013, 2018].map(function (y) { return y + ' ' + X.fmtMillions(X.salaryFloor(y)); }).join(', '));
 
 
+/* his second position in the real 1996-97 */
+function second96(id) {
+  return E.franchises.forSeason(1996).map(function (f) { return E.past.team(f.id).roster.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean)[0].pos2;
+}
+
+/* --- positions and lineups --------------------------------------------------------------- */
+var SPOT = E.attributes.positions;
+var spots = { all: 0, his: 0, shaq: [], odd: [] };
+for (var yp = 1997; yp <= 2018; yp += 1) {
+  R.season(yp, 0).forEach(function (t) {
+    t.roster.forEach(function (p) {
+      if (SPOT.indexOf(p.pos) === -1 || p.pos2 === p.pos || (p.pos2 !== null && SPOT.indexOf(p.pos2) === -1)) { spots.odd.push(p.name + ' ' + p.pos + '/' + p.pos2); }
+    });
+    E.game.rotation(t.roster).slice(0, 5).forEach(function (p, i) {
+      spots.all += 1;
+      if (p.pos === SPOT[i] || p.pos2 === SPOT[i]) { spots.his += 1; }
+      if (p.pos === 'C' && !p.pos2 && i !== 4) { spots.odd.push(p.name + ' starts at ' + SPOT[i] + ' in ' + yp); }
+      if (p.id === 'onealsh01') { spots.shaq.push(yp + ' ' + p.pos + (p.pos2 || '')); }
+    });
+  });
+}
+check('Everyone starts at a position he really played (at least 90% of starters), and a center with no second position only at center',
+  !spots.odd.length && spots.his / spots.all >= 0.9, Math.round(spots.his / spots.all * 1000) / 10 + '% of ' + spots.all + ' starters. ' + spots.odd.slice(0, 5).join(', '));
+check('Shaq is always a center, with no second position', spots.shaq.length >= 10 && spots.shaq.every(function (x) { return x.slice(5) === 'C'; }) && !second96('onealsh01'),
+  spots.shaq.length + ' seasons as a starter');
+
 /* --- 1996-97, and the addresses -------------------------------------------------------- */
 var F = E.franchises;
 var P = E.past;
@@ -204,14 +233,17 @@ st96.east.concat(st96.west).forEach(function (r) {
   var s = P.stats(r.id);
   if (r.w + r.l !== 82 || !t || t.roster.length < 12 || t.five.length !== 5 || t.five.some(function (p) { return !p; })) { offPast.push(r.id + ' roster'); return; }
   var pts = 0;
+  var starts = 0;
   t.roster.forEach(function (p) {
     ['rs', 'po'].forEach(function (k) {
       var x = s.players[p.id][k];
       if (x && (x.pts !== 2 * x.fgm + x.tpm + x.ftm || x.fgm > x.fga || x.tpm > x.tpa || x.ftm > x.fta || x.tpa > x.fga)) { offPast.push(p.name + ' ' + k); }
-      if (x && k === 'rs') { pts += x.pts; }
+      if (x && x.gs > x.g) { offPast.push(p.name + ' started ' + x.gs + ' of ' + x.g); }
+      if (x && k === 'rs') { pts += x.pts; starts += x.gs; }
     });
     if (!(p.ovr >= 50 && p.ovr <= 99) || !p.nbaId) { offPast.push(p.name); }
   });
+  if (starts !== 410) { offPast.push(r.id + ' ' + starts + ' starts'); }
   /* the possessions its rating implies: every team played at 83 to 96 a game */
   var pace = pts / s.rating.off * 100 / 82;
   if (pace < 82 || pace > 97) { offPast.push(r.id + ' pace ' + pace.toFixed(1)); }

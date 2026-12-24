@@ -30,6 +30,8 @@
    - potential: the best he really became (his top two seasons), and his
      career: his real prime, what he lost a year after it, his last real
      season. Hidden; together they drive his progression in the sim;
+   - the positions he really played, season by season: his own, and a
+     second one if he had one (Shaq never did: always a center);
    - what front offices see: for a prospect, a scouting report (an overall
      mostly from the average rookie at his real slot) and a ceiling from
      his real draft slot (scouts didn't know Dirk would be Dirk), so the
@@ -166,11 +168,63 @@ function bio(id) {
   return {
     ht: ht ? +ht[1] * 12 + +ht[2] : null, wt: num(r.WEIGHT), college: r.COLLEGE && r.COLLEGE !== 'None' ? r.COLLEGE : '',
     country: r.COUNTRY || '', draftYear: num(r.DRAFT_YEAR), round: num(r.DRAFT_ROUND), pick: num(r.DRAFT_NUMBER), from: num(r.FROM_YEAR),
-    nbaId: num(r.PERSON_ID)
+    nbaId: num(r.PERSON_ID), listed: r.POSITION || ''
   };
 }
 var BIO = {};
 Object.keys(byPlayer).forEach(function (id) { BIO[id] = bio(id); });
+
+/* the positions he really played: his own each season (the seasons either
+   side count too, so one odd listing doesn't move him), and the other
+   one he played most, seasons nearby first, if it was a real share of his
+   minutes. Without one, NBA.com's listing decides (a "G-F" shooting guard
+   is a small forward too). null: he only ever played his own. */
+var SPOTS = ['PG', 'SG', 'SF', 'PF', 'C'];
+var LISTED = { 'C-F': 'C', 'F-C': 'PF', F: 'SF', G: 'SG' };
+var playedAt = {};     /* id -> year -> position -> minutes */
+stats.forEach(function (r) {
+  var y = +r.year_id - 1;
+  var pos = LISTED[r.pos] || r.pos;
+  var a = playedAt[r.player_id] = playedAt[r.player_id] || {};
+  a[y] = a[y] || {};
+  a[y][pos] = (a[y][pos] || 0) + Math.max(num(r.Min) || 0, 1);
+});
+var ALSO = { 'G-F': { PG: 'SG', SG: 'SF', SF: 'SG', PF: 'SF' }, 'F-C': { SF: 'PF', PF: 'C', C: 'PF' } };
+ALSO['F-G'] = ALSO['G-F'];
+ALSO['C-F'] = ALSO['F-C'];
+function positionsOf(id) {
+  var years = playedAt[id];
+  function minutes(year, weight) {
+    var sum = { all: 0 };
+    Object.keys(years).forEach(function (y) {
+      var w = weight(Math.abs(y - year));
+      SPOTS.forEach(function (q) { var m = (years[y][q] || 0) * w; sum[q] = (sum[q] || 0) + m; sum.all += m; });
+    });
+    return sum;
+  }
+  function most(sum, not) { return SPOTS.filter(function (q) { return q !== not; }).sort(function (a, b) { return sum[b] - sum[a]; })[0]; }
+  return Object.keys(years).map(Number).sort(function (a, b) { return a - b; }).map(function (year) {
+    var own = most(minutes(year, function (d) { return d === 0 ? 1 : (d === 1 ? 0.6 : 0); }));
+    var career = minutes(year, function (d) { return Math.pow(0.85, d); });
+    var other = most(career, own);
+    if (career[other] < 0.08 * career.all) { other = (ALSO[(BIO[id] || {}).listed] || {})[own] || null; }
+    return { year: year, pos: own, pos2: other };
+  });
+}
+/* for js/real-data.js, from the sim's first season on: "0:34 5:43" is a
+   small forward and power forward from 1997-98, the other way around from
+   2002-03 (one digit: no second position) */
+function packPositions(id) {
+  var list = positionsOf(id);
+  var out = [];
+  list.forEach(function (s, i) {
+    var next = list[i + 1];
+    if (next && next.year <= START) { return; }
+    var spots = String(SPOTS.indexOf(s.pos) + 1) + (s.pos2 ? SPOTS.indexOf(s.pos2) + 1 : '');
+    if (!out.length || out[out.length - 1].spots !== spots) { out.push({ from: Math.max(0, s.year - START), spots: spots }); }
+  });
+  return out.map(function (s) { return s.from + ':' + s.spots; }).join(' ');
+}
 
 /* typical size by position, for the few without an index match */
 var SIZE = { PG: [74, 185], SG: [77, 200], SF: [79, 215], PF: [81, 235], C: [83, 250] };
@@ -554,7 +608,7 @@ Object.keys(DRAFTS).forEach(function (y) {
 /* required by another tool (tools/fit-sim.js): hand over the rated
    seasons and stop here */
 if (require.main !== module) {
-  module.exports = { seasons: seasons, byPlayer: byPlayer, rated: rated, BIO: BIO, A: A, M: M, EGE: EGE };
+  module.exports = { seasons: seasons, byPlayer: byPlayer, positionsOf: positionsOf, rated: rated, BIO: BIO, A: A, M: M, EGE: EGE };
   return;
 }
 
@@ -625,7 +679,7 @@ function person(id) {
   var first = byPlayer[id][0];
   var c = careerOf(id);
   players[id] = [NAME_THEN[id] || first.name, b.ht || null, b.wt || null, b.college || '', b.country || '', b.draftYear || 0, b.pick || 0, first.year,
-    c.primeStart, c.primeEnd, c.decline, c.lastAge, NBA_ID[id] || b.nbaId || 0];
+    c.primeStart, c.primeEnd, c.decline, c.lastAge, NBA_ID[id] || b.nbaId || 0, packPositions(id)];
 }
 var leagueOut = {};
 Object.keys(LEAGUE).sort().forEach(function (t) {
@@ -654,7 +708,7 @@ var js = '/* ===================================================================
   '                  first season if he stayed abroad first (0: came right away)]\n' +
   '   players[id]:  [name, height in, weight lb, college, country, draft year, pick, first season,\n' +
   '                  prime start age, prime end age, decline a year after it, last real age,\n' +
-  '                  nba.com id (0: not found)]\n' +
+  '                  nba.com id (0: not found), positions by season (packPositions there)]\n' +
   '   ratings: two digits per rating, in the order of keys\n' +
   '   ========================================================================== */\n' +
   '(function () {\n  \'use strict\';\n  var EGE = window.EGE = window.EGE || {};\n  EGE.realData = ' +

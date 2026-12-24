@@ -37,7 +37,7 @@
     var t = D.teams[id];
     if (!t) { return null; }
     var f = franchise(id);
-    var roster = t.players.map(function (p) { return { id: p[0], name: p[1], pos: p[2], age: p[3], ovr: p[4], nbaId: p[5], real: true }; });
+    var roster = t.players.map(function (p) { return { id: p[0], name: p[1], pos: p[2], age: p[3], ovr: p[4], nbaId: p[5], pos2: p[6], real: true }; });
     return { id: id, city: f.city, name: f.name, full: f.full, abbr: f.abbr, conf: f.conf, theme: f.theme, past: true, roster: roster,
       five: t.five.map(function (pid) { return roster.filter(function (p) { return p.id === pid; })[0]; }) };
   }
@@ -53,7 +53,7 @@
       D.keys.forEach(function (k, i) { o[k] = v[i]; });
       return o;
     }
-    t.players.forEach(function (p) { players[p[0]] = { rs: part(p[6]), po: part(p[7]) }; });
+    t.players.forEach(function (p) { players[p[0]] = { rs: part(p[7]), po: part(p[8]) }; });
     return { players: players, rating: { off: t.rating[0], def: t.rating[1] } };
   }
 
