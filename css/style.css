@@ -845,18 +845,7 @@ img.icon { image-rendering: pixelated; }
 .mode-chip--declining { background: #ffe0b0; }
 .mode-chip--rebuilding { background: #ffc4c4; }
 
-/* the count of teams in each mode, above the table: click one to filter */
-.mode-strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 8px 8px; }
-.mode-strip__item { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 10px; border: 0; background: var(--w95); color: #000000; box-shadow: var(--raised); font: inherit; font-size: 16px; cursor: pointer; }
-.mode-strip__item:active { box-shadow: var(--sunken); }
-
-/* roster needs: label | bar | number */
-.need-list { display: grid; grid-template-columns: minmax(0, max-content) minmax(96px, 1fr) 30px; align-items: center; gap: 4px 10px; }
-.need-row { display: contents; }
-.need-row .progress-95 { height: 18px; padding: 2px; }
-.need-row__num { text-align: right; }
-.need-row--top .need-row__label, .need-row--top .need-row__num { font-weight: bold; }
-.need-row--top .progress-95 > span { background: repeating-linear-gradient(90deg, #a03c00 0 12px, transparent 12px 15px); }
+/* roster needs on the ratings page: bar and number */
 .need-cell { display: flex; align-items: center; gap: 8px; min-width: 160px; }
 .need-cell .progress-95 { flex: 1; height: 16px; padding: 2px; }
 .table-95 tr.row-mark > * { background: #fff6c8; }
@@ -1349,7 +1338,6 @@ a.taskbar__tray:hover { text-decoration: underline; }
   .pbp { font-size: 13px; }
   .pbp__row { gap: 6px; padding: 4px 6px; }
   .preview-list__item { min-height: 52px; font-size: 14px; }
-  .mode-strip__item { padding: 0 8px; font-size: 14px; }
   .pick { font-size: 15px; }
   .post-95__text { font-size: 12px; }
   .adw__weeksel { min-width: 0; max-width: 100%; }

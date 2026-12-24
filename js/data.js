@@ -1504,16 +1504,6 @@
       return out;
     },
 
-    /* where each of the six plays in a season, from the choices made so far */
-    sixTeams: function (year) {
-      var cs = careers(load());
-      return ok(S.players.map(function (p) {
-        var t = teamOf(cs[p.id], year || CFG.year);
-        return { id: p.id, name: p.first + ' ' + p.last, team: t.name, conference: t.conf, teamId: t.kind === 'nba' ? t.id : '',
-          undecided: t.kind === 'college' && !t.id, stage: T.stage(cs[p.id], year || CFG.year).label };
-      }));
-    },
-
     /* how the season before this one ended, as { team id: sort key }, best
        first (a team that didn't play it isn't in there): the order of the
        standings until the first game */
@@ -1563,29 +1553,14 @@
         games: games, of: T.nba(year).games });
     },
 
-    /* Neon: GET /teams?season=eq.<season> (the sim saves every team's mode,
-       its reason and its top needs each offseason, so pages never run the
-       front-office AI themselves) */
-    listTeams: function (year) {
-      var M = EGE.management;
-      year = year || CFG.year;
-      if (year < T.nbaFirst) { return ok([]); }
-      var league = leagueAt(year, gamesPlayed(year));
-      return ok(league.map(function (t) {
-        return { id: t.id, full: t.full, city: t.city, abbr: t.abbr, conf: t.conf, w: t.w, l: t.l, mode: t.mode,
-          why: t.modeWhy.text, wins: Math.round(t.wins), coreAge: t.modeWhy.coreAge, needs: M.needs(t).slice(0, 3) };
-      }));
-    },
-
     /* Neon: GET /teams?id=eq.<id>&season=eq.<season>&select=*,players(*)
-       Resolves to { team, league }: league is every team, for trade targets */
+       Resolves to { team } */
     getTeam: function (id, year) {
       year = year || CFG.year;
-      if (EGE.past && year === EGE.past.year) { return EGE.past.team(id) ? ok({ team: EGE.past.team(id), league: [] }) : fail('No team ' + id); }
+      if (EGE.past && year === EGE.past.year) { return EGE.past.team(id) ? ok({ team: EGE.past.team(id) }) : fail('No team ' + id); }
       if (year < T.nbaFirst) { return fail('The NBA side of the sim starts in ' + T.seasonLabel(T.nbaFirst) + '.'); }
-      var league = leagueAt(year, gamesPlayed(year));
-      var team = league.filter(function (t) { return t.id === id; })[0];
-      return team ? ok({ team: team, league: league }) : fail('No team ' + id);
+      var team = leagueAt(year, gamesPlayed(year)).filter(function (t) { return t.id === id; })[0];
+      return team ? ok({ team: team }) : fail('No team ' + id);
     },
 
     /* Neon: GET /games?week=eq.<week>&player_id=not.is.null */
