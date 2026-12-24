@@ -7,11 +7,11 @@
    and every player's season (EGE.data.simTeam: regular season, playoffs
    or both, a game or in all, sorted by any column), and its salaries for
    six seasons against the cap and the floor (EGE.economy.capSheet). Then
-   the team through its front office's eyes: its mode and why, what its rotation is missing (roster needs by
-   archetype), the weights it uses in the draft, trades and free agency,
-   its identity, who it would trade for, and its roster as it values it.
-   Everything comes from js/management.js on the league that season (the
-   real one from 1997-98, js/real.js). 1996-97, the real season before the
+   its front office's mode and why, and its roster as it values it
+   (js/management.js). What else the front office goes by (needs, weights,
+   identity, trade targets) stays behind the scenes: Sam took it off this
+   page. The teams are the league's that season (the real one from
+   1997-98, js/real.js). 1996-97, the real season before the
    sim (js/past.js), has no salaries or front offices, so it stops there.
    ========================================================================== */
 
@@ -21,12 +21,10 @@
   var EGE = window.EGE;
   var ui = EGE.ui;
   var A = EGE.attributes;
-  var I = EGE.identities;
   var M = EGE.management;
   var X = EGE.economy;
   var $ = function (id) { return document.getElementById(id); };
 
-  function pct(n) { return Math.round(n * 100) + '%'; }
   function archOf(p) { return p.arch ? A.archetypeByKey[p.arch] : A.archetype(p.ratings); }
   function archLabel(p) { return archOf(p).label; }
   function contract(c) {
@@ -178,7 +176,7 @@
     if (years.indexOf(year) === -1) {
       $('team').innerHTML = '<section class="window"><div class="titlebar">ERROR.EXE</div><div class="dialog__body"><p style="margin:0">' +
         (years.length ? 'The ' + EGE.timeline.seasonLabel(year) + ' season isn\'t here. <a href="#team/' + F.code(id, years[years.length - 1]) + '">See ' + EGE.timeline.seasonLabel(years[years.length - 1]) + '</a>.'
-          : 'There is no team called "' + ui.esc(arg) + '" this season. <a href="#teams/modes">See every team</a>.') + '</p></div></section>';
+          : 'There is no team called "' + ui.esc(arg) + '" this season. <a href="#teams">See every team</a>.') + '</p></div></section>';
       return;
     }
     function href(y) { return '#team/' + F.code(id, y); }
@@ -222,53 +220,6 @@
       $('tm-facts').innerHTML = facts.map(function (f) {
         return '<div class="fact"><span class="fact__label">' + f[0] + '</span><span class="fact__value">' + ui.esc(f[1]) + '</span></div>';
       }).join('');
-
-      /* roster needs, all 18 archetypes */
-      var needs = M.needs(t);
-      var needOf = {};
-      needs.forEach(function (n) { needOf[n.key] = n.score; });
-      $('tm-needs').innerHTML = needs.map(function (n, i) {
-        return '<div class="need-row' + (i < 3 ? ' need-row--top' : '') + '"><span class="need-row__label">' + ui.esc(n.label) + '</span>' +
-          '<span class="progress-95" aria-hidden="true"><span style="width:' + n.score + '%"></span></span>' +
-          '<span class="need-row__num">' + n.score + '</span></div>';
-      }).join('');
-
-      /* the weights for this mode in each venue */
-      var m = M.mode[t.mode];
-      $('tm-weights-note').innerHTML = 'As a <b>' + ui.esc(m.label.toLowerCase()) + '</b> team (Sam\'s weights: current ability ' + pct(m.weights.ca) +
-        ', team fit ' + pct(m.weights.tf) + ', potential ' + pct(m.weights.p) + ', asset value ' + pct(m.weights.av) + '), times each venue\'s own weights:';
-      $('tm-weights').innerHTML = '<thead><tr><th scope="col">VENUE</th>' + M.factors.map(function (f) {
-        return '<th scope="col" class="num">' + ui.esc(f.label.toUpperCase()) + '</th>';
-      }).join('') + '</tr></thead><tbody>' + M.venues.map(function (v) {
-        var w = M.weights(t.mode, v.key);
-        var top = M.factors.reduce(function (a, f) { return w[f.key] > w[a.key] ? f : a; });
-        return '<tr><th scope="row">' + ui.esc(v.label) + '</th>' + M.factors.map(function (f) {
-          return '<td class="num">' + (f === top ? '<b>' + pct(w[f.key]) + '</b>' : pct(w[f.key])) + '</td>';
-        }).join('') + '</tr>';
-      }).join('') + '</tbody>';
-      $('tm-weights').insertAdjacentHTML('afterend', '<p class="soft-95" style="margin:6px 4px 0">Contracts it offers in free agency: ' +
-        m.years.young + ' years to a player 26 or younger, ' + m.years.prime + ' at 27-30, ' + m.years.old + ' at 31 and up.</p>');
-
-      /* identity and theme */
-      $('tm-identity').innerHTML = '<tbody>' + I.categories.map(function (c) {
-        var o = t.identity[c.key];
-        return '<tr><th scope="row">' + ui.esc(c.label) + '</th><td>' + ui.esc(o.label) + '</td></tr>';
-      }).join('') + '</tbody>';
-      $('tm-theme').innerHTML = '<b>Front-office theme: ' + ui.esc(t.theme.label) + '.</b> ' + ui.esc(t.theme.blurb);
-
-      /* trade targets around the league */
-      /* the five likeliest deals, shown by how much this team wants them */
-      var targets = M.tradeTargets(t, res.league, year, { count: 5 }).sort(function (a, b) { return b.eval.score - a.eval.score; });
-      $('tm-targets').innerHTML = '<thead><tr><th scope="col">PLAYER</th><th scope="col">TEAM</th><th scope="col">ARCHETYPE</th>' +
-        '<th scope="col" class="num">AGE</th><th scope="col" class="num">OVR</th><th scope="col" class="num">NEED</th>' +
-        '<th scope="col" class="num">VALUE HERE</th><th scope="col" class="num" title="What his own team thinks he\'s worth">THEIRS</th></tr></thead><tbody>' +
-        (targets.length ? targets.map(function (x) {
-          var p = x.player;
-          return '<tr><th scope="row">' + ui.esc(p.name) + '</th><td class="nowrap"><a href="#team/' + F.code(x.team.id, year) + '">' + x.team.abbr + '</a> ' +
-            ui.modeChip(x.team.mode) + '</td><td>' + ui.esc(archLabel(p)) + '</td><td class="num">' + p.age + '</td><td class="num">' + p.ovr +
-            '</td><td class="num">' + (needOf[archOf(p).key] != null ? needOf[archOf(p).key] : '—') + '</td><td class="num"><b>' + Math.round(x.eval.score) +
-            '</b></td><td class="num">' + Math.round(x.theirs) + '</td></tr>';
-        }).join('') : '<tr><td colspan="8">Nobody this front office values more than his own team does right now.</td></tr>') + '</tbody>';
 
       /* the roster, as this front office sees it */
       var roster = t.roster.slice().sort(function (a, b) { return b.ovr - a.ovr; });
