@@ -2,8 +2,9 @@
    EGE in the NBA: one team. #team/<id>
    Its record, place, winning percentage and ratings, its starting five,
    and every player's season (EGE.data.simTeam: regular season, playoffs
-   or both, a game or in all, sorted by any column). Then the team through
-   its front office's eyes: its mode and why, what its rotation is missing (roster needs by
+   or both, a game or in all, sorted by any column), and its salaries for
+   six seasons against the cap and the floor (EGE.economy.capSheet). Then
+   the team through its front office's eyes: its mode and why, what its rotation is missing (roster needs by
    archetype), the weights it uses in the draft, trades and free agency,
    its identity, who it would trade for, and its roster as it values it.
    Everything comes from js/management.js on the league that season (the
@@ -122,6 +123,40 @@
     }).join('');
   }
 
+  /* --- the salary cap ------------------------------------------------------------ */
+
+  /* one meter: full at the line. Over it, the whole bar is what the team
+     pays, with a mark at the line and the rest of it red (over: true) */
+  function meter(label, pays, line, over, note, tone) {
+    var share = pays / line;
+    var past = over && share > 1;
+    var full = Math.round(share * 100);
+    return '<div class="cap-meter"><div class="cap-meter__head"><b>' + label + '</b><span>' + X.fmtMillions(pays) + ' of ' + X.fmtMillions(line) + '</span>' +
+      '<span class="cap-meter__note cap-meter__note--' + tone + '">' + note + '</span></div>' +
+      '<div class="progress-95 cap-meter__bar cap-meter__bar--' + (over ? 'cap' : tone) + '" role="meter" aria-label="' + label + '" aria-valuemin="0" aria-valuemax="' + Math.max(100, full) +
+      '" aria-valuenow="' + full + '" aria-valuetext="' + full + '%, ' + note + '"><span style="width:' + (past ? 100 / share : Math.min(100, share * 100)).toFixed(1) + '%"></span>' +
+      (past ? '<span class="cap-meter__over"></span>' : '') + '</div><span class="cap-meter__pct" aria-hidden="true">' + full + '%</span></div>';
+  }
+  function salaries(roster, year) {
+    var s = X.capSheet(roster, year);
+    /* from the numbers as shown, so they add up on the page */
+    var r1 = function (n) { return Math.round(n * 10) / 10; };
+    var room = r1(s.cap) - r1(s.payroll);
+    var short = r1(s.floor) - r1(s.payroll);
+    $('tm-cap').innerHTML = meter('SALARY CAP', s.payroll, s.cap, true, (room < 0 ? 'Over by ' : 'Room: ') + X.fmtMillions(Math.abs(room)), room < 0 ? 'bad' : 'good') +
+      meter('SALARY FLOOR', s.payroll, s.floor, false, short > 0 ? 'Short by ' + X.fmtMillions(short) : 'Met', short > 0 ? 'bad' : 'good');
+    function sums(label, list) {
+      return '<tr><th scope="row">' + label + '</th><td></td><td></td>' + list.map(function (n) { return '<td class="num">' + (n ? X.fmtMillions(n) : '—') + '</td>'; }).join('') + '</tr>';
+    }
+    $('tm-salaries').innerHTML = '<thead><tr><th scope="col">NAME</th><th scope="col">POSITION</th><th scope="col" class="num">OVERALL</th>' +
+      s.years.map(function (y) { return '<th scope="col" class="num">' + EGE.timeline.seasonLabel(y) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      s.rows.map(function (r) {
+        return '<tr><th scope="row">' + ui.esc(r.p.name) + '</th><td>' + r.p.pos + '</td><td class="num">' + r.p.ovr + '</td>' + r.pay.map(function (n, i) {
+          return n ? '<td class="num">' + X.fmtMillions(n) + '</td>' : '<td class="num muted">' + (i && r.pay[i - 1] ? '<abbr title="Free agent">FA</abbr>' : '—') + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody><tfoot>' + sums('Total', s.total) + sums('Salary cap', s.caps) + '</tfoot>';
+  }
+
   EGE.view('team', { title: 'Team', tab: 'teams', mount: function (ctx, arg, signal) {
     if (EGE.shell.teamsLocked()) { ui.teamsWall($('team')); return; }
     /* in high school the admin sees 1997-98, the league's first season */
@@ -151,13 +186,13 @@
       }).join('');
       $('tm-lineup').innerHTML = lineup(t.roster, sim.players);
       stats(t.roster.slice().sort(function (a, b) { return b.ovr - a.ovr; }), sim.players, signal);
+      salaries(t.roster, year);
 
       $('tm-mode').innerHTML = ui.modeChip(t.mode);
       $('tm-why').innerHTML = '<b>' + ui.esc(M.mode[t.mode].label) + ':</b> ' + ui.esc(M.mode[t.mode].blurb) + ' ' + ui.esc(t.modeWhy.text);
       var facts = [
         ['ON PAPER', Math.round(t.wins) + ' wins'], ['TOP-3 AGE', t.modeWhy.coreAge],
-        ['ROTATION AGE', t.modeWhy.rotationAge], ['PAYROLL', X.fmtMillions(t.roster.reduce(function (s, p) { return s + p.contract.aav; }, 0))],
-        ['CAP', X.fmtMillions(X.salaryCap(year))]
+        ['ROTATION AGE', t.modeWhy.rotationAge]
       ];
       $('tm-facts').innerHTML = facts.map(function (f) {
         return '<div class="fact"><span class="fact__label">' + f[0] + '</span><span class="fact__value">' + ui.esc(f[1]) + '</span></div>';

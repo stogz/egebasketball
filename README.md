@@ -23,7 +23,7 @@ reloading the site, and back/forward work.
 | `#home` (or nothing) | Home dashboard: this week's results, the main menu, the six, standings, leaders, news |
 | `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
 | `#teams` | Where the six play, full East/West standings, every front office's mode (`#teams/modes`) and identity. While the six are in high school it's greyed out for everyone but the admin, who sees 1997-98 before opening night; it opens by itself when the league's date gets there (`#team/...` too) |
-| `#team/lal` | One team: record, conference place, win %, offensive and defensive rating; the starting five; every player's stats, sorted by any column (per game or totals; regular season, playoffs or both); then its front office: mode and why, roster needs by archetype, its draft/trade/FA weights, identity, trade targets, roster |
+| `#team/lal` | One team: record, conference place, win %, offensive and defensive rating; the starting five; every player's stats, sorted by any column (per game or totals; regular season, playoffs or both); everyone's salary for six seasons, with meters for the salary cap and the salary floor; then its front office: mode and why, roster needs by archetype, its draft/trade/FA weights, identity, trade targets, roster |
 | `#stogsdill` | A player's card (any player's id): ratings, career (the road, recruiting and signing a college, declaring for the draft, draft stock), game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own, pros only), hot streaks (lighting them on your own), booster schedule on your own |
 | `#timeline` | Where the site is on the timeline and the preview switcher (`#timeline/preview`), the six's road season by season (`/road`), any season's calendar (`/calendar`), the drafts with the lottery (`/draft`), the NBA season by season (`/eras`) |
 | `#camps` | The five summer training camps after the junior year: what each pays in XP, Rep and hot streaks, signing up (your own), how your week went, and where the six went |
@@ -132,6 +132,11 @@ boosters. **Cash** buys card packs and nothing else.
 - **XP salary**: every NBA offseason a contract pays XP, fixed when it's
   signed: full at market worth, much less at a discount (worth $30.0M,
   signed for $23.0M: about 45%), +20% for a max deal, −30% for a veteran minimum.
+- **The salary cap** is the real one every season, and the salary floor the
+  real share of it: 75%, 85% in 2011-12 and 2012-13, 90% since
+  (`salaryFloor`). A team's page lists its salaries for six seasons
+  (`capSheet`); the seasons move up with the league's year. A deal pays the
+  same every year. Nothing enforces the cap or the floor yet.
 - **Prices** climb steeply near 99. **Aging** starts at 28: Athletics first,
   then the skills built on them, then everything else.
 

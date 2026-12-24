@@ -910,6 +910,26 @@ img.icon { image-rendering: pixelated; }
 .stat-table__who { display: flex; align-items: center; gap: 8px; }
 .table-95--hover.stat-table tbody tr:hover > .muted, .table-95--hover.stat-table tbody tr:hover .muted { color: #ffffff; }
 
+/* the salary cap: two meters over the salaries. Over the cap the bar is what
+   the team pays, black mark at the cap, the rest red */
+.cap-meters { display: grid; gap: 12px; padding: 12px 10px; }
+.cap-meter { display: grid; grid-template-columns: minmax(0, 1fr) 52px; align-items: center; gap: 4px 8px; }
+.cap-meter__head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.cap-meter__note { margin-left: auto; font-weight: 700; }
+.cap-meter__note--bad { color: #9c0000; }
+.cap-meter__note--good { color: #005a16; }
+.cap-meter__bar { display: flex; }
+.cap-meter__bar > span { flex: none; }
+.cap-meter__bar--good > span { background: repeating-linear-gradient(90deg, #1f7a33 0 12px, transparent 12px 15px); }
+.cap-meter__bar--bad > span { background: repeating-linear-gradient(90deg, #b45a00 0 12px, transparent 12px 15px); }
+.cap-meter__bar > .cap-meter__over { flex: 1; border-left: 4px solid #000000; background: repeating-linear-gradient(90deg, #c00000 0 12px, transparent 12px 15px); }
+.cap-meter__pct { text-align: right; font-family: var(--font-pixel); font-size: 14px; }
+.cap-table thead th { padding: 6px 10px; white-space: nowrap; }
+.cap-table abbr { text-decoration: none; }
+.cap-table tfoot > tr > * { background: #efefef; font-weight: 700; white-space: nowrap; }
+.cap-table tfoot > tr:first-child > * { border-top: 2px solid var(--w95-dark); }
+.cap-table tfoot > tr:last-child > * { border-bottom: 0; }
+
 /* 29 Timeline: the road, the calendar, the preview switcher, recruiting -------- */
 
 .table-95 tr.is-past > * { color: #6b6b6b; }
@@ -1309,6 +1329,11 @@ a.taskbar__tray:hover { text-decoration: underline; }
   .stat-table__who { gap: 6px; }
   .stat-table tbody th { max-width: 150px; white-space: normal; }
   .sort-95 { min-height: 32px; padding: 0 6px; }
+  .cap-meters { padding: 8px; }
+  .cap-table th, .cap-table td { padding-left: 6px; padding-right: 6px; }
+  .cap-table thead th { padding: 6px; font-size: 12px; }
+  .cap-meter { grid-template-columns: minmax(0, 1fr) 42px; }
+  .cap-meter__pct { font-size: 12px; }
   .team-logo { width: 32px; height: 24px; margin-right: 6px; }
   .team-logo--md { width: 48px; height: 40px; margin: 0; }
   .team-logo--lg { width: 84px; height: 64px; margin: 0; }

@@ -16,6 +16,8 @@
      draft-and-stash picks stay abroad until they really came over;
    - the league keeps the real league's shape every season to 2018-19:
      full rosters, nobody on two teams, the same spread of overalls;
+   - the salaries on the team pages (EGE.economy.capSheet): what a season
+     says next year pays is what next year pays;
    - the same league every time (seeded).
    ========================================================================== */
 
@@ -163,6 +165,28 @@ for (var y = 1997; y <= 2018; y += 1) {
 }
 check('Every season to 2018-19 keeps the real league\'s shape: 29/30 teams of 13-15, nobody on two teams, 30th best 86-91, 300th 67-75',
   !bad.length, bad.length ? bad.join('; ') : shape.join('; '));
+
+var X = E.economy;
+var kept = 0;
+var offPay = [];
+for (var cy = 1997; cy < 2018; cy += 1) {
+  var after = {};
+  R.season(cy + 1, 0).forEach(function (t) { t.roster.forEach(function (p) { after[p.id + t.id] = p; }); });
+  R.season(cy, 0).forEach(function (t) {
+    var sheet = X.capSheet(t.roster, cy);
+    if (Math.abs(sheet.payroll - t.roster.reduce(function (s, p) { return s + p.contract.aav; }, 0)) > 0.001) { offPay.push(cy + ' ' + t.id + ' payroll'); }
+    sheet.rows.forEach(function (r) {
+      var q = after[r.p.id + t.id];
+      if (!q || !r.pay[1]) { return; }
+      kept += 1;
+      if (q.contract.aav !== r.pay[1] || q.contract.years !== r.p.contract.years - 1) { offPay.push(cy + ' ' + r.p.name); }
+    });
+  });
+}
+check('Salaries roll forward: next season pays what the team page said it would', !offPay.length && kept > 3000, offPay.length ? offPay.slice(0, 5).join('; ') : kept + ' contracts, 1997-98 to 2018-19');
+check('Salary floor: 75% of the cap, 85% in 2011-12 and 2012-13, 90% since',
+  [[1997, 20.2], [2009, 43.3], [2011, 49.3], [2012, 49.3], [2013, 52.8], [2018, 91.7]].every(function (f) { return Math.abs(X.salaryFloor(f[0]) - f[1]) < 0.06; }),
+  [1997, 2009, 2011, 2013, 2018].map(function (y) { return y + ' ' + X.fmtMillions(X.salaryFloor(y)); }).join(', '));
 
 var again = boot().real;
 var a = R.season(2005, 0).map(function (t) { return t.id + t.roster.map(function (p) { return p.id + p.ovr; }).join(''); }).join('|');
