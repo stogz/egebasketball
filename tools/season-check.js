@@ -12,6 +12,9 @@
    - a whole season through the Finals: standings and team totals add up,
      eight seeds a conference, every series ends at the right number of wins, one
      champion, home teams win about 60%;
+   - the bracket on Teams (season.js tree, picture): all season long, under
+     every era's seeding rules, nobody shown as in the playoffs or with his
+     seed set turns out otherwise; on the last day it's the real bracket;
    - boosters land the boosted player's night in the band far more often
      than chance (tested on stand-ins: the six aren't on NBA rosters yet);
    - LIVES: five for each of the six, spread through the season.
@@ -163,6 +166,71 @@ check('Playoffs: 8 seeds a conference (division winners on top for the era), 15 
 var finals = po.series.filter(function (s) { return s.round === 4; })[0];
 var pat = finals.games.map(function (g) { return g.home === finals.hi ? 'H' : 'A'; }).join('');
 check('Finals home court: 2-3-2 until 2013, 2-2-1-1-1 after', YEAR <= 2013 ? 'HHAAAHH'.indexOf(pat) === 0 : 'HHAAHAH'.indexOf(pat) === 0, pat);
+
+/* --- the bracket's preview: never sure too early ---------------------------------------
+   the season above, and coin-flip seasons under each era's seeding rules */
+function preview(st0, ctx0, step) {
+  var y = st0.year;
+  var of = T.nba(y).games;
+  var games = S.regular(st0).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  var at = function (n) {
+    var part = { year: y, teams: st0.teams, results: {} };
+    for (var k in st0) { if (part[k] === undefined && k !== 'playoffs') { part[k] = st0[k]; } }
+    part.results = {};
+    games.slice(0, n).forEach(function (g) { part.results[g.id] = st0.results[g.id]; });
+    return S.picture(y, S.standings(part, ctx0), of);
+  };
+  var seedsOf = function (b) {
+    var out = {};
+    b.series.forEach(function (se) { if (se.round === 1) { se.teams.forEach(function (t) { out[t.id] = t; }); } });
+    return out;
+  };
+  var last = seedsOf(at(games.length));
+  var out = { wrong: 0, looks: 0, sureAt: null, last: last };
+  for (var n = 0; n < games.length; n += step) {
+    var b = at(n);
+    var now = seedsOf(b);
+    out.looks += 1;
+    Object.keys(now).forEach(function (id) {
+      if (now[id].sure !== 'open' && (!last[id] || (now[id].sure === 'set' && now[id].seed !== last[id].seed))) { out.wrong += 1; }
+      if (now[id].sure !== 'open' && out.sureAt === null) { out.sureAt = b.done; }
+    });
+  }
+  return out;
+}
+var seen = preview(full, ctx, 25);
+var realSeeds = ['East', 'West'].every(function (c) { return po.seeds[c].every(function (id, i) { return seen.last[id] && seen.last[id].seed === i + 1 && seen.last[id].sure === 'set'; }); });
+check('The bracket\'s preview ends as the real bracket, every seed set', realSeeds, 'the first team was sure of a spot ' + Math.round(seen.sureAt * 100) + '% into the season');
+var early = seen.wrong;
+var looks = seen.looks;
+[1997, 1998, 2004, 2006, 2015].forEach(function (y) {
+  for (var k = 0; k < 4; k += 1) {
+    var ids = E.franchises.forSeason(y).map(function (f) { return f.id; }).sort();
+    var rnd = E.rng('preview:' + y + ':' + k);
+    var might = {};
+    ids.forEach(function (id) { might[id] = rnd() * (k + 1) / 2; });
+    var made = { year: y, teams: ids, results: {} };
+    S.regular(made).forEach(function (g) {
+      var home = rnd() < 0.5 + (might[g.home] - might[g.away]) / 4;
+      made.results[g.id] = { s: home ? [101, 95] : [95, 101], ot: 0, t: 0 };
+    });
+    var r = preview(made, { year: y, teams: [] }, 60);
+    early += r.wrong;
+    looks += r.looks;
+  }
+});
+check('Nobody is shown in the playoffs, or with a seed set, too early (seeding rules of 1997, 2004, 2006 and 2015)', early === 0, early + ' wrong in ' + looks + ' looks');
+var whole = S.tree(YEAR, po.seeds, function (id) {
+  var se = po.series.filter(function (x) { return x.id === id; })[0];
+  var w = {};
+  w[se.hi] = se.wins[0];
+  w[se.lo] = se.wins[1];
+  return { wins: w, winner: se.winner };
+});
+check('The bracket on Teams has the same 15 series, wins and champion', whole.champion === full.champion && whole.series.every(function (x) {
+  var se = po.series.filter(function (z) { return z.id === x.id; })[0];
+  return x.teams.every(function (t) { return t.wins === se.wins[t.id === se.hi ? 0 : 1] && t.seed === (t.id === se.hi ? se.hiSeed : se.loSeed); });
+}));
 
 /* --- batches: two weeks at a time is the same as all at once -------------------------- */
 var stepped = S.create(YEAR, ctx);

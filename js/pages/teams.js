@@ -1,6 +1,7 @@
 /* ==========================================================================
    EGE in the NBA: Teams. The standings of any season (#teams/98 is
-   1997-98), each team a link to its page.
+   1997-98), each team a link to its page, and that season's playoffs under
+   them (js/bracket.js): how they went, or who would meet if it ended today.
    While the six are in high school it's locked (js/shell.js), and the
    admin sees the league's first season, 1997-98, before opening night.
    ========================================================================== */
@@ -13,12 +14,13 @@
 
   function link(id, year) { return '#team/' + EGE.franchises.code(id, year); }
 
-  /* a line under the last playoff spot (8th until 2020, then 6th) and the play-in (10th) */
+  /* a line under the last playoff spot (8th until 2020, then 6th) and the
+     play-in (10th), all season long */
   function table(rows, st, year) {
     return '<table class="table-95 table-95--hover"><thead><tr><th scope="col">#</th><th scope="col">TEAM</th>' +
       '<th scope="col" class="num">W</th><th scope="col" class="num">L</th><th scope="col" class="num">PCT</th><th scope="col" class="num">GB</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        var cut = st.games && (r.rank === st.playoffLine || r.rank === st.playInLine) ? ' style="box-shadow: inset 0 -2px var(--w95-navy)"' : '';
+        var cut = r.rank === st.playoffLine || r.rank === st.playInLine ? ' class="playoff-line"' : '';
         return '<tr' + cut + '><td>' + r.rank + '</td><th scope="row"><a class="team-cell" href="' + link(r.id, year) + '" title="' + ui.esc(r.full) + '">' + ui.teamLogo(r.id, year) + ui.esc(r.team) + '</a></th><td class="num">' + r.w +
           '</td><td class="num">' + r.l + '</td><td class="num">' + r.pct + '</td><td class="num">' + r.gb + '</td></tr>';
       }).join('') + '</tbody></table>';
@@ -39,6 +41,9 @@
         (st.sim || st.real || !st.games ? '' : ' · ESTIMATED');
       document.getElementById('east').innerHTML = table(st.east, st, year);
       document.getElementById('west').innerHTML = table(st.west, st, year);
+    });
+    EGE.data.bracket(year).then(function (b) {
+      if (!signal.aborted) { document.getElementById('bracket').innerHTML = EGE.bracket.draw(b); }
     });
   } });
 }());

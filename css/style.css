@@ -858,7 +858,6 @@ img.icon { image-rendering: pixelated; }
 .season-nav__arrow.is-off { color: #808080; text-shadow: 1px 1px #ffffff; cursor: default; }
 #as-of { margin-right: auto; }
 .section-head .season-nav__arrow { font-family: var(--font-body); font-size: 16px; }
-.team-head .mode-chip { font-size: 13px; padding: 4px 10px; }
 
 /* a team's logo that season (ui.teamLogo): 40x28 in tables, --md on cards,
    --lg on the team's page. The files have no background; on dark ones (the
@@ -869,6 +868,48 @@ img.icon { image-rendering: pixelated; }
 .team-logo--md { width: 60px; height: 48px; margin: 0; }
 .team-logo--lg { width: 132px; height: 96px; margin: 0; }
 .pcard .team-logo, .table-95--hover tbody tr:hover .team-logo { filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff); }
+
+/* the standings: the line between making the playoffs and missing them */
+.table-95 tr.playoff-line > * { border-bottom: 3px solid var(--w95-navy); }
+
+/* the playoff bracket (js/bracket.js): one drawing for wide screens, a tall
+   one for narrow ones */
+.bracket { margin-top: 3px; background: #000000; box-shadow: var(--sunken); padding: 2px; }
+.bracket svg { width: 100%; height: auto; }
+.bracket__tall { display: none; max-width: 480px; margin: 0 auto; }
+.bracket text { font-family: var(--font-pixel); font-weight: 700; }
+.bracket text.is-thin { font-weight: 400; }
+.bracket__ring { fill: none; stroke: none; stroke-width: 3; }
+.bracket__team:hover .bracket__ring { stroke: var(--w95-blue); }
+.bracket__team:focus-visible { outline: none; }
+.bracket__team:focus-visible .bracket__ring { stroke: #00a030; }
+.bracket__champ:hover, .bracket__champ:focus-visible { filter: drop-shadow(0 0 3px #ffffff); }
+.bracket__logo.is-out { opacity: .55; filter: grayscale(.5); }
+.bracket__logo.is-ghost { opacity: .5; filter: grayscale(1); }
+.bracket__beams { fill: #fff3b0; opacity: .28; }
+.bracket__bulb { fill: var(--amber); animation: bracket-blink 1.2s steps(1) infinite; }
+.bracket__bulb.is-odd { animation-delay: -.6s; }
+.bracket__live { animation: bracket-live 1.6s steps(1) infinite; }
+.bracket__glint { animation: bracket-glint 3s steps(1) infinite; }
+.bracket__bit { animation: bracket-fall 6s steps(24) infinite; }
+.bracket__static { animation: bracket-static .5s steps(1) infinite; }
+@keyframes bracket-blink { 50% { opacity: .35; } }
+@keyframes bracket-live { 50% { opacity: .65; } }
+@keyframes bracket-glint { 0%, 12% { opacity: 1; } 13%, 100% { opacity: 0; } }
+@keyframes bracket-fall { 0% { transform: translateY(-60px); opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(60px); opacity: 0; } }
+@keyframes bracket-static { 50% { opacity: .55; } }
+.bracket__key { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 8px 10px; background: var(--w95); font-size: 14px; }
+.bracket__key > span { display: inline-flex; align-items: center; gap: 8px; }
+.bracket__chip { width: 26px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #000000; background: #e0234a; color: var(--green); font-family: var(--font-pixel); font-style: normal; font-size: 11px; }
+.bracket__chip--open { background: #b4b4b4; }
+.bracket__chip--set { background: #0b3d18; }
+@media (max-width: 900px) {
+  .bracket__wide { display: none; }
+  .bracket__tall { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bracket * { animation: none !important; }
+}
 
 /* a team's page: its place, the starting five, everyone's season */
 .facts--big .fact__value { font-family: var(--font-pixel); font-size: 20px; }

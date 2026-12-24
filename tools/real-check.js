@@ -19,7 +19,8 @@
    - the salaries on the team pages (EGE.economy.capSheet): what a season
      says next year pays is what next year pays;
    - the real 1996-97 season (js/season-1996.js): every team's points and
-     minutes add up, and the big names have their real numbers;
+     minutes add up, and the big names have their real numbers; the
+     bracket's series are as long as its teams' playoffs were;
    - the team addresses (lal98, chh98 -> noh03 -> nop14): one for every team
      and season, and each leads back to its team;
    - the same league every time (seeded).
@@ -33,7 +34,7 @@ var vm = require('vm');
 
 var FILES = ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js',
   'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js',
-  'js/real-data.js', 'js/real.js', 'js/season-1996.js', 'js/past.js'];
+  'js/real-data.js', 'js/real.js', 'js/season-1996.js', 'js/past.js', 'js/sim-model.js', 'js/game.js', 'js/season.js'];
 
 function boot() {
   var sandbox = { window: {}, Math: Math, Date: Date, JSON: JSON, Promise: Promise, console: console };
@@ -218,6 +219,22 @@ st96.east.concat(st96.west).forEach(function (r) {
 var mj = P.stats('chi').players.jordami01;
 check('1996-97: 29 teams, everyone\'s points add up, Jordan scored 2,431 and 590', !offPast.length && st96.east.length === 15 && st96.west.length === 14 && mj.rs.pts === 2431 && mj.po.pts === 590,
   offPast.slice(0, 5).join(', '));
+/* every series in the bracket against the games its teams' players played */
+var br96 = P.bracket();
+var offBracket = [];
+var length = {};
+br96.series.forEach(function (se) {
+  if (!se.teams[0] || !se.teams[1] || !se.winner) { offBracket.push(se.id); return; }
+  se.teams.forEach(function (t) { length[t.id] = (length[t.id] || 0) + se.teams[0].wins + se.teams[1].wins; });
+});
+E.franchises.forSeason(1996).forEach(function (f) {
+  var list = P.stats(f.id).players;
+  var most = Object.keys(list).reduce(function (n, id) { return Math.max(n, list[id].po ? list[id].po.g : 0); }, 0);
+  if (most !== (length[f.id] || 0)) { offBracket.push(f.id + ' ' + most + ' games, ' + (length[f.id] || 0) + ' in the bracket'); }
+});
+var fin96 = br96.series[br96.series.length - 1];
+check('1997 playoffs: 15 series as long as their teams\' playoffs, Bulls 4, Jazz 2', !offBracket.length && br96.champion === 'chi' && fin96.teams.map(function (t) { return t.id + t.wins; }).join() === 'chi4,uta2',
+  offBracket.join(', '));
 var offCode = [];
 var seen = {};
 for (var fy = 1996; fy <= 2019; fy += 1) {

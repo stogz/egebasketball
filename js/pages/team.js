@@ -6,13 +6,12 @@
    Its record, place, winning percentage and ratings, its starting five,
    and every player's season (EGE.data.simTeam: regular season, playoffs
    or both, a game or in all, sorted by any column), and its salaries for
-   six seasons against the cap and the floor (EGE.economy.capSheet). Then
-   its front office's mode and why, and its roster as it values it
-   (js/management.js). What else the front office goes by (needs, weights,
+   six seasons against the cap and the floor (EGE.economy.capSheet). What
+   its front office goes by (js/management.js: status, needs, weights,
    identity, trade targets) stays behind the scenes: Sam took it off this
    page. The teams are the league's that season (the real one from
-   1997-98, js/real.js). 1996-97, the real season before the
-   sim (js/past.js), has no salaries or front offices, so it stops there.
+   1997-98, js/real.js). 1996-97, the real season before the sim
+   (js/past.js), has no salaries.
    ========================================================================== */
 
 (function () {
@@ -20,17 +19,8 @@
 
   var EGE = window.EGE;
   var ui = EGE.ui;
-  var A = EGE.attributes;
-  var M = EGE.management;
   var X = EGE.economy;
   var $ = function (id) { return document.getElementById(id); };
-
-  function archOf(p) { return p.arch ? A.archetypeByKey[p.arch] : A.archetype(p.ratings); }
-  function archLabel(p) { return archOf(p).label; }
-  function contract(c) {
-    if (!c) { return '—'; }
-    return X.fmtMillions(c.aav) + ' × ' + c.years + (c.rookie ? ' <span class="muted">ROOKIE</span>' : '');
-  }
 
   function nth(n) {
     var t = n % 100;
@@ -208,47 +198,7 @@
       }).join('');
       $('tm-lineup').innerHTML = lineup(t, sim.players);
       stats(t.roster.slice().sort(function (a, b) { return b.ovr - a.ovr; }), sim.players, signal);
-      if (t.past) { document.querySelectorAll('#team [data-office]').forEach(function (el) { el.hidden = true; }); return; }
-      salaries(t.roster, year);
-
-      $('tm-mode').innerHTML = ui.modeChip(t.mode);
-      $('tm-why').innerHTML = '<b>' + ui.esc(M.mode[t.mode].label) + ':</b> ' + ui.esc(M.mode[t.mode].blurb) + ' ' + ui.esc(t.modeWhy.text);
-      var facts = [
-        ['ON PAPER', Math.round(t.wins) + ' wins'], ['TOP-3 AGE', t.modeWhy.coreAge],
-        ['ROTATION AGE', t.modeWhy.rotationAge]
-      ];
-      $('tm-facts').innerHTML = facts.map(function (f) {
-        return '<div class="fact"><span class="fact__label">' + f[0] + '</span><span class="fact__value">' + ui.esc(f[1]) + '</span></div>';
-      }).join('');
-
-      /* the roster, as this front office sees it */
-      var roster = t.roster.slice().sort(function (a, b) { return b.ovr - a.ovr; });
-      /* real players: height and where he came from (college, or country) */
-      function from(p) {
-        if (p.college) { return ui.esc(p.college); }
-        return p.country && p.country !== 'USA' ? ui.esc(p.country) : '<span class="muted">—</span>';
-      }
-      $('tm-roster').innerHTML = '<thead><tr><th scope="col">PLAYER</th><th scope="col">POS</th>' +
-        (real ? '<th scope="col" class="num">HT</th><th scope="col">FROM</th>' : '') + '<th scope="col">ARCHETYPE</th>' +
-        '<th scope="col" class="num">AGE</th><th scope="col" class="num">OVR</th><th scope="col" class="num">IN 3 YRS</th>' +
-        '<th scope="col">CONTRACT</th><th scope="col" class="num">VALUE</th></tr></thead><tbody>' + roster.map(function (p) {
-          var later = Math.round(M.project(p, 3));
-          var trend = later > p.ovr ? ' ▲' : (later < p.ovr ? ' ▼' : '');
-          var e = M.evaluate(p, t, 'trade', { year: year });
-          return '<tr><th scope="row" class="nowrap">' + ui.esc(p.name) + '</th><td>' + p.pos + '</td>' +
-            (real ? '<td class="num nowrap">' + ui.esc(p.height || '') + '</td><td class="nowrap">' + from(p) + '</td>' : '') +
-            '<td>' + ui.esc(archLabel(p)) + '</td>' +
-            '<td class="num">' + p.age + '</td><td class="num">' + p.ovr + '</td><td class="num nowrap">' + later + trend + '</td>' +
-            '<td class="nowrap">' + contract(p.contract) + '</td><td class="num">' + Math.round(e.score) + '</td></tr>';
-        }).join('') + '</tbody>';
-      /* draft rights held while a pick plays abroad */
-      var stash = t.stash || [];
-      if (stash.length) {
-        $('tm-roster').insertAdjacentHTML('afterend', '<p class="soft-95" style="margin:6px 4px 0">Draft rights held, still playing abroad: ' + stash.map(function (p) {
-          return '<b>' + ui.esc(p.name) + '</b> (' + ui.esc(p.country || 'overseas') + ', No. ' + p.drafted.pick + ' in ' + p.drafted.year +
-            ', comes over for ' + EGE.timeline.seasonLabel(p.arrives) + ')';
-        }).join(', ') + '.</p>');
-      }
+      if (t.past) { $('tm-money').hidden = true; } else { salaries(t.roster, year); }
     });
   } });
 }());
