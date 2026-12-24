@@ -82,6 +82,10 @@ js/season.js         a season: schedule, two-week batches, standings, playoffs,
                      boosters, LIVES
 js/sim-data.js       the season's data (EGE.data.sim*): preview, publish, games, LIVES,
                      signing free agents, what's on a player's card
+js/office.js         the league office: the draft, trades, re-signings, free agency,
+                     cuts and the next season, on a league that's plain data
+js/test-league.js    the admin's private test league: saved in his browser only,
+                     played on js/season.js, shown instead of the real one while it's on
 js/highschool.js     high school: program levels, made-up teams, generic seasons, Rep
 js/streaks.js        hot streaks: tiers, skills, what a camp hands out
 js/camps.js          the five summer training camps: dates, camp games, grading a week, XP, Rep, streaks, offers
@@ -106,6 +110,7 @@ tools/fit-sim.js     fits the game engine to the real players and writes js/sim-
 tools/sim-check.js   plays whole 1997-98 seasons and checks them against the real ones (node tools/sim-check.js)
 tools/season-check.js checks schedules, batches, playoffs, boosters and LIVES (node tools/season-check.js)
 tools/signing-check.js checks free agents, signings and depth charts (node tools/signing-check.js)
+tools/office-check.js checks the league office and that a test league never touches the real one (node tools/office-check.js)
 tools/hs-check.js    checks high-school games, Rep, offers and game grades (node tools/hs-check.js)
 tools/streak-check.js checks hot streaks in the rules, the game and the data (node tools/streak-check.js)
 tools/camp-check.js  checks the camps against the spec, the grading on the engine, the payouts and the data (node tools/camp-check.js)
@@ -260,6 +265,30 @@ the next two weeks on, so games already played stay as they were, and until
 those two weeks are published the signing can be taken back on his card.
 Rosters are set once the playoffs start. `node tools/signing-check.js`
 checks all that.
+
+**The league office** (`#office`, admins only) is where the offseason
+happens. For now it runs a test league: a private copy of the NBA from
+1997-98 on that lives in the admin's own browser (IndexedDB), is never
+sent to Neon, and can be redone from opening night, from the end of the
+last season, or from scratch. While it's on, a yellow bar says so and the
+Teams, Scores and player pages show it instead of the real league.
+
+- The season is played two weeks at a time on the real engine, to the
+  deadline, to the playoffs or to the end.
+- Trades: the front offices look for them during the season, at the draft
+  and in the summer. They only ever propose. Nothing happens until the
+  admin approves it. The trade machine takes any trade, shows what both
+  teams make of it and which rules it breaks. Stars are off limits (91 and
+  up, the best man of a team that's trying to win, a kid the scouts see
+  becoming a star); the admin can force it anyway.
+- The draft: the lottery, then the admin makes the picks with the four
+  players that front office would take next to each one, or lets it pick,
+  skips ahead to a team, or has them finish it.
+- July 1: everyone gets a year older, some retire, deals run out. Every
+  team says who it wants back, and the admin can change it. Then ten days
+  of free agency, camp cuts to 15, and opening night.
+
+`node tools/office-check.js` takes a league through all of it.
 
 Rebuild the data with `node tools/build-real.js [data folder]` (`--report`
 prints the checks without writing). `node tools/real-check.js` checks the

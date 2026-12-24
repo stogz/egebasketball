@@ -1227,6 +1227,93 @@ a.taskbar__tray:hover { text-decoration: underline; }
 /* no headshots yet: the player's initials, like the login tiles */
 .pcard__headshot--initials { display: flex; align-items: center; justify-content: center; font-family: var(--font-pixel); font-size: 18px; letter-spacing: 1px; color: var(--orange, #ff8a1f); }
 
+/* --- the league office (#office, js/pages/office.js): the admin's test league --- */
+/* the bar across every page while he's in it */
+.test-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 0; padding: 5px 8px; background: repeating-linear-gradient(135deg, #ffd23a 0 14px, #ffc400 14px 28px); border: 2px solid #000000; color: #000000; font-size: 15px; }
+.test-bar[hidden] { display: none; }
+.test-bar__name { font-family: var(--font-pixel); font-size: 13px; letter-spacing: 1px; }
+.test-bar__go { display: flex; gap: 8px; margin-left: auto; }
+/* where the year is */
+.office-steps { display: flex; margin: 3px 0 0; }
+.office-steps li { position: relative; flex: 1 1 0; padding: 9px 8px 9px 22px; background: #e4e4e4; color: #555555; font-size: 14px; white-space: nowrap; }
+.office-steps li::after { content: ""; position: absolute; z-index: 1; top: 0; right: -14px; border: solid transparent; border-width: 19px 0 19px 14px; border-left-color: #e4e4e4; filter: drop-shadow(1px 0 #808080); }
+.office-steps li:last-child::after { display: none; }
+.office-steps .is-done { background: #b8f0c4; color: #003d0f; }
+.office-steps .is-done::after { border-left-color: #b8f0c4; }
+.office-steps .is-now { background: var(--w95-navy); color: #ffffff; font-weight: 700; }
+.office-steps .is-now::after { border-left-color: var(--w95-navy); }
+.office-go { gap: 8px; }
+#of-top .fact a { color: var(--w95-navy); font-weight: 700; }
+.office-again { display: flex; flex-wrap: wrap; gap: 8px; }
+.office-msg { margin: 0; min-height: 1.3em; }
+.office-tabs { padding: 0 8px; margin-bottom: -10px; }
+.office-tabs .tab-95 { gap: 8px; text-decoration: none; }
+.office-tabs .tab-95:hover { color: #000000; }
+.office-tabs [aria-current] { background: #ffffff; font-weight: 700; transform: translateY(-2px); }
+.office-aside { font-size: 14px; font-weight: 400; }
+.office-aside a { margin-left: 12px; color: #ffffff; }
+.office-pad { padding: 10px 12px; }
+.office-list { max-height: 560px; overflow: auto; }
+.office-list--short { max-height: 260px; }
+.office-list thead th { position: sticky; top: 0; z-index: 2; }
+.office-list thead th:first-child { z-index: 3; }
+.office-via { margin-left: 8px; color: #555555; font-size: 14px; }
+.office-sub { margin: 0; padding: 0 12px 6px; font-family: var(--font-pixel); font-size: 12px; letter-spacing: 1px; color: var(--w95-navy); }
+.office-champ { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: #fff6c8; }
+.office-champ b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 40px; line-height: 1; text-transform: uppercase; }
+.office-champ__label { font-family: var(--font-pixel); font-size: 12px; letter-spacing: 1px; color: #8a5d00; }
+.office-plain thead th { padding: 6px 10px; }
+.office-summer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--gap); align-items: start; }
+.office-cuts { display: flex; flex-wrap: wrap; gap: 6px; }
+.office-log td { vertical-align: top; }
+/* on the clock */
+.office-clock { display: flex; align-items: center; gap: 16px; margin: 3px 0 12px; padding: 12px 16px; background: linear-gradient(#10183a, #2a3f8f); color: #ffffff; }
+.office-clock .team-logo { filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff); }
+.office-clock__who { display: flex; flex-direction: column; gap: 4px; }
+.office-clock__who b { font-family: var(--font-display); font-weight: 400; font-size: 36px; line-height: 1; text-transform: uppercase; }
+.office-clock__pick { font-family: var(--font-pixel); font-size: 18px; color: var(--amber); }
+.office-tips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 8px; }
+.office-tip { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 8px; background: #ffffff; box-shadow: var(--sunken); }
+.office-tip:first-child { background: #fff6c8; }
+.office-tip__n { flex: none; width: 16px; font-family: var(--font-pixel); font-size: 14px; color: var(--w95-navy); }
+.office-tip__who { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 16px; line-height: 1.25; }
+.office-tip__who > span { font-size: 14px; color: #444444; }
+.office-tip .tier, .trade .tier, .trade__sides .tier, .machine .tier, .office-who .tier { flex: none; width: 36px; height: 30px; border-width: 2px; box-shadow: none; }
+.office-tip .tier__value, .trade__sides .tier__value, .machine .tier__value, .office-who .tier__value { font-size: 18px; }
+.office-tip .tier__label, .trade__sides .tier__label, .machine .tier__label, .office-who .tier__label { display: none; }
+.office-who { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.office-pop { --popup: 640px; }
+/* trades */
+.trade-list { display: grid; gap: 8px; padding: 8px; }
+.trade { background: #ececec; box-shadow: var(--raised); }
+.trade__sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; }
+.trade__side { display: flex; flex-direction: column; background: #ffffff; box-shadow: var(--sunken); }
+.trade__team { display: flex; align-items: center; margin: 0; padding: 8px 10px; border-bottom: 1px solid #d4d4d4; font-size: 16px; font-weight: 700; }
+.trade__list { flex: 1; display: flex; flex-direction: column; }
+.trade__list li { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 5px 10px; }
+.trade__pick { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 30px; background: var(--w95-navy); color: #ffffff; font-family: var(--font-pixel); font-size: 11px; }
+.trade__say { margin: 0; padding: 7px 10px; font-size: 15px; background: #ececec; }
+.trade__say b { font-family: var(--font-pixel); font-size: 12px; font-weight: 700; margin-right: 4px; }
+.trade__say--yes { background: #b8f0c4; color: #003d0f; }
+.trade__say--close { background: #fff6c8; color: #5a3d00; }
+.trade__say--no { background: #ffd9d4; color: #7a0000; }
+.machine { gap: 0 8px; padding: 0 8px 8px; }
+.machine .toolbar-95 { padding: 8px 0; }
+.machine .toolbar-95 .field-95 { width: 100%; }
+.machine__list { max-height: 420px; overflow: auto; background: #ffffff; }
+.machine__list li + li { border-top: 1px solid #e2e2e2; }
+.machine__list label { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 4px 10px; cursor: pointer; }
+.machine__list label:hover { background: #fff6c8; }
+.machine__list label.is-off { opacity: .55; cursor: default; }
+.machine__list input { flex: none; width: 18px; height: 18px; accent-color: var(--w95-navy); }
+.machine__lock { flex: none; padding: 2px 6px; background: #000000; color: var(--amber); font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; }
+.machine__broken { margin: 0 12px 6px; padding: 0 0 0 18px; color: #9c0000; font-size: 15px; }
+.log-chip { display: inline-block; min-width: 62px; padding: 2px 6px; background: var(--w95-navy); color: #ffffff; font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; text-align: center; }
+.log-chip--trade { background: #8a2a00; }
+.log-chip--sign { background: #005a16; }
+.log-chip--cut { background: #555555; }
+.log-chip--draft { background: #8a5d00; }
+
 /* 22 Small screens (phones) ------------------------------------------------
    Up to 700 px wide the whole site steps down a size: 14 px text, 36 px
    buttons, 8 px gaps, a two-row header (logo with the wallet, log out and
@@ -1459,6 +1546,51 @@ a.taskbar__tray:hover { text-decoration: underline; }
   .post-95__text { font-size: 12px; }
   .adw__weeksel { min-width: 0; max-width: 100%; }
   .admin-ratings__item .field-95 { min-height: 30px; }
+  /* the league office */
+  .test-bar { gap: 4px 10px; margin: 6px 0; padding: 4px 6px; font-size: 13px; }
+  .test-bar__name { font-size: 11px; }
+  .office-steps li { padding: 7px 4px 7px 14px; font-size: 11px; letter-spacing: -.3px; }
+  .office-steps li::after { right: -10px; border-width: 15px 0 15px 10px; }
+  .office-steps li:first-child { padding-left: 6px; }
+  .office-go > .btn-95 { flex: 1 1 auto; }
+  .office-again { flex: 1 1 100%; margin-left: 0; }
+  .office-again .btn-95 { flex: 1 1 auto; min-height: 30px; font-size: 13px; }
+  .office-tabs { padding: 0 4px; }
+  .office-tabs .tab-95 { flex: 1 1 auto; justify-content: center; padding: 0 8px; }
+  .office-aside { font-size: 11px; }
+  .office-aside a { margin-left: 8px; }
+  .office-list { max-height: 460px; }
+  .office-list .shot { display: none; }
+  .office-list tbody th { max-width: 116px; white-space: normal; }
+  .office-expiring tr > :nth-child(4), .office-expiring tr > :nth-child(5), .office-board tr > :nth-child(6) { display: none; }   /* on his card */
+  .office-expiring td:nth-child(7) { white-space: normal; min-width: 66px; font-size: 12px; line-height: 1.25; }
+  .office-expiring .seg-95 { flex-direction: column; }
+  .office-champ { gap: 10px; padding: 10px; }
+  .office-champ b { font-size: 26px; }
+  .office-champ .team-logo { width: 84px; height: 62px; }
+  .office-clock { gap: 10px; margin-bottom: 8px; padding: 8px 10px; }
+  .office-clock .team-logo { width: 84px; height: 62px; }
+  .office-clock__who { gap: 2px; }
+  .office-clock__who b { font-size: 26px; }
+  .office-clock__pick { font-size: 14px; }
+  .office-tips { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 0 6px; }
+  .office-tip { gap: 8px; min-height: 50px; padding: 4px 6px; }
+  .office-tip .shot { width: 38px; height: 28px; }
+  .office-tip__who { font-size: 14px; }
+  .office-tip__who > span { font-size: 12px; }
+  .trade__sides { gap: 6px; padding: 6px; }
+  .trade__team { padding: 6px; font-size: 13px; }
+  .trade__team .team-logo { width: 30px; height: 22px; margin-right: 5px; }
+  .trade__list li { gap: 6px; min-height: 40px; padding: 4px 6px; }
+  .trade__sides .tier, .trade__pick, .machine .tier { width: 30px; height: 26px; font-size: 10px; }
+  .trade__sides .tier__value, .machine .tier__value { font-size: 15px; }
+  .trade__say { padding: 5px 6px; font-size: 13px; }
+  .machine.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6px; padding: 0 6px 6px; }
+  .machine__list { max-height: 380px; }
+  .machine__list label { flex-wrap: wrap; gap: 4px 6px; padding: 5px 6px; }
+  .machine__list input { width: 16px; height: 16px; }
+  .machine__list .office-tip__who { flex: 1 1 100%; font-size: 13px; }
+  .machine__lock { padding: 1px 4px; letter-spacing: 0; }
 }
 
 /* the smallest phones (iPhone SE, 320 px): the five tabs still fit one row */
@@ -1467,6 +1599,7 @@ a.taskbar__tray:hover { text-decoration: underline; }
   .site-nav > [data-tab] { padding: 0 3px; font-size: 10px; letter-spacing: 0; }
   .fa-list tr > :nth-child(4) { display: none; }   /* no room for his age: it's on his card */
   .fa-list tbody th { max-width: 100px; }
+  .office-expiring tr > :nth-child(7), .office-board tr > :nth-child(2), .office-day tr > :nth-child(2) { display: none; }
   .team-logo:not(.team-logo--md):not(.team-logo--lg) { width: 26px; height: 22px; margin-right: 4px; }
   #standings-grid .table-95 th, #standings-grid .table-95 td { padding-left: 5px; padding-right: 5px; }
 }

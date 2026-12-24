@@ -476,6 +476,11 @@
     season: season,
     draft: draftFor,
     draftClass: draftClass,
+    /* for a league of its own that starts from this one (js/office.js) */
+    copy: copyTeams,
+    finish: finish,
+    retires: retires,
+    shiftTo: shiftTo,
     player: bio,
     net: D.net,
     progress: progress,

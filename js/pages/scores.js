@@ -85,7 +85,7 @@
 
   EGE.view('scores', { title: 'Scores', tab: 'teams', mount: function (ctx, arg, signal) {
     var hsWant = /^hs-(\d+)$/.exec(arg || '');
-    if (ctx.season.level === 'hs' || hsWant) {
+    if ((ctx.season.level === 'hs' && !data.testing()) || hsWant) {
       data.highSchool().then(function (h) {
         if (signal.aborted) { return; }
         if (h) { highSchool(h, hsWant ? Number(hsWant[1]) : null, signal); } else { draw(null); }
@@ -94,14 +94,15 @@
       return;
     }
     var want = Number(arg) || null;
+    var year = data.testing() ? data.teamsYear() : EGE.config.year;
     function draw(n) {
-      data.listGames(EGE.config.year, n).then(function (res) {
+      data.listGames(year, n).then(function (res) {
         var sel = $('sc-batch');
         if (!res.published) {
           sel.innerHTML = '<option>None yet</option>';
           sel.disabled = true;
           $('sc-count').textContent = res.label;
-          $('sc-days').innerHTML = '<p class="note-95" style="margin:8px">Nothing published for ' + ui.esc(res.label) + ' yet. The admin plays the season two weeks at a time from <a href="#sim">the sim page</a>.</p>';
+          $('sc-days').innerHTML = '<p class="note-95" style="margin:8px">Nothing published for ' + ui.esc(res.label) + ' yet. The admin plays the season two weeks at a time from <a href="' + (data.testing() ? '#office">the league office' : '#sim">the sim page') + '</a>.</p>';
           return;
         }
         sel.innerHTML = res.batches.map(function (b) { return '<option value="' + b.n + '">' + ui.esc(b.label) + '</option>'; }).join('');
@@ -117,7 +118,7 @@
             '<div class="score-grid">' + list.map(scoreBox).join('') + '</div></div>';
         }).join('');
       });
-      data.simStandings(EGE.config.year).then(function (st) { if (st) { bracket(st); } });
+      data.simStandings(year).then(function (st) { if (st) { bracket(st); } });
     }
     $('sc-batch').addEventListener('change', function () { location.hash = '#scores/' + $('sc-batch').value; }, { signal: signal });
     draw(want);

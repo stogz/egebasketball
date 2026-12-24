@@ -16,6 +16,7 @@
                                 (#team/lal: this season)
      #ratings/ai                how the front-office AI works
      #camps                     the summer camps after the junior year
+     #office  #office/trades    the league office: the admin's test league
      #stogsdill                 a player's card (any player's id)
 
    Each view is a <template id="view-NAME"> in index.html plus a script in
@@ -88,5 +89,5 @@
 
   window.addEventListener('hashchange', onHash);
   var boot = EGE.neon ? EGE.neon.boot() : Promise.resolve(false);
-  boot.then(function () { return EGE.shell.refresh(); }).then(draw);
+  boot.then(function () { return EGE.testLeague.boot(); }).then(function () { return EGE.shell.refresh(); }).then(draw);
 }());

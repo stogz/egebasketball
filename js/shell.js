@@ -389,11 +389,26 @@
   function footerHtml(season) {
     return '<a class="btn-95 taskbar__start" href="#home">Start</a>' +
       '<span class="taskbar__task">EGE_NBA.EXE</span>' +
-      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a ' + teamsAttrs('#teams/standings') + '>League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#admin" title="XP, cash, Rep, ratings, the date (admins)">Admin</a>' : '') +
+      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a ' + teamsAttrs('#teams/standings') + '>League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#admin" title="XP, cash, Rep, ratings, the date (admins)">Admin</a><a href="#office" title="Drafts, trades and free agency in a test league (admins)">Office</a>' : '') +
       (EGE.config.demo ? '<a href="#" data-reset title="Clears purchases, boosters and cards saved in this browser">Reset sample data</a>' : '') +
       '</span>' + (EGE.neon && EGE.neon.live ? '<span class="taskbar__save" data-save role="status" aria-live="polite"></span>' : '') +
       '<a class="taskbar__tray" href="#timeline" title="' + ui.esc((EGE.config.demo ? 'Preview: ' + season.preview + '. ' : '') + 'See the timeline') + '">' +
         ui.esc(season.dateLabel.toUpperCase() + ' · ' + (season.inSeason ? 'WK ' + season.week : season.phase)) + '</a>';
+  }
+
+  /* the bar across the top while the admin is in his test league: which one
+     he's looking at, and the way out */
+  function testBar() {
+    var el = document.querySelector('.test-bar');
+    if (!el) { return; }
+    el.hidden = !data.testing();
+    if (el.hidden) { el.innerHTML = ''; return; }
+    var lg = EGE.testLeague.league();
+    el.innerHTML = '<b class="test-bar__name">TEST LEAGUE</b><span>' + EGE.timeline.seasonLabel(lg.year) + ' · ' + ui.esc(EGE.timeline.fmt(EGE.timeline.parse(EGE.office.when(lg)))) + '</span>' +
+      '<span class="test-bar__go"><a class="btn-95 btn-95--sm" href="#office">Office</a><button class="btn-95 btn-95--sm" type="button" data-leave>Leave</button></span>';
+    el.querySelector('[data-leave]').addEventListener('click', function () {
+      EGE.testLeague.stop().then(refresh).then(function () { EGE.router.go(); });
+    });
   }
 
   /* --- start ------------------------------------------------------------ */
@@ -482,6 +497,7 @@
         }
         showSave();
       }
+      testBar();
       if (typeof drawnOn !== 'undefined') { drawnOn = String(EGE.config.date && EGE.config.date.getTime()); }
       return ctx;
     }, function (err) {
@@ -495,6 +511,7 @@
     ctx: ctx,
     refresh: refresh,
     refreshWallet: refreshWallet,
+    testBar: testBar,
     markTab: markTab,
     teamsLocked: teamsLocked
   };

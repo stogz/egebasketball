@@ -67,6 +67,20 @@
     return out;
   }
 
+  /* who a front office would take at `pick` from what's left of the
+     consensus board ([{ player, rank }]): its best eight, best first,
+     [{ row, s: its score, eval: M.evaluate }]. A quick look at everyone,
+     the full look (roster needs) at the best eight */
+  function board(team, left, pick, year) {
+    return left.map(function (r) {
+      return { row: r, s: M.evaluate(r.player, team, 'draft', { year: year, quick: true, draftValue: M.draftValue(pick, r.rank) }).score };
+    }).sort(function (a, b) { return b.s - a.s; }).slice(0, 8).map(function (x) {
+      x.eval = M.evaluate(x.row.player, team, 'draft', { year: year, draftValue: M.draftValue(pick, x.row.rank) });
+      x.s = x.eval.score;
+      return x;
+    }).sort(function (a, b) { return b.s - a.s; });
+  }
+
   /* run a whole draft. teams: that season's league ([{ id, w, conf, roster,
      identity, mode }]); klass: prospects; extra: the six who are in it.
      Returns [{ pick, round, team, player, six }] */
@@ -82,13 +96,7 @@
       var pick = i + 1;
       var left = consensus.filter(function (r) { return !taken[r.player.id]; });
       if (!left.length) { return; }
-      /* a quick look at everyone, the full look (roster needs) at the best eight */
-      var shortlist = left.map(function (r) {
-        return { row: r, s: M.evaluate(r.player, slot.team, 'draft', { year: draftYear, quick: true, draftValue: M.draftValue(pick, r.rank) }).score };
-      }).sort(function (a, b) { return b.s - a.s; }).slice(0, 8).map(function (x) {
-        x.s = M.evaluate(x.row.player, slot.team, 'draft', { year: draftYear, draftValue: M.draftValue(pick, x.row.rank) }).score;
-        return x;
-      }).sort(function (a, b) { return b.s - a.s; });
+      var shortlist = board(slot.team, left, pick, draftYear);
       var p = shortlist[0].row.player;
       taken[p.id] = true;
       out.push({ pick: pick, round: slot.round, team: slot.team, player: p, rank: shortlist[0].row.rank, six: (extra || []).indexOf(p) !== -1 });
@@ -97,5 +105,5 @@
     return out;
   }
 
-  EGE.draft = { order: order, stock: stock, run: run };
+  EGE.draft = { order: order, stock: stock, board: board, run: run };
 }());

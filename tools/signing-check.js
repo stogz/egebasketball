@@ -134,7 +134,7 @@ async function main() {
   check('games before him still the same', await boxes(EGE) === before);
   check('too late to take it back', card.undo === false && /Too late/.test(await refused(data.undoSigning(star.p.id))));
   var sim = await data.simTeam(t, YEAR);
-  check('whoever was released keeps his row', ids(sim.gone).indexOf(out.id) !== -1 || !sim.players[out.id]);
+  check('whoever was released keeps his row', sim.gone.some(function (g) { return g.p.id === out.id && !g.traded; }) || !sim.players[out.id]);
   await data.simUnpublish(YEAR);
   await data.undoSigning(star.p.id);
   check('two weeks taken back: the signing can be too', JSON.stringify(team(EGE, t, YEAR).roster) === was);
