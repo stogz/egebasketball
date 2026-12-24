@@ -28,10 +28,12 @@
     var b = c.bio || {};
     var pos2 = p.pos2 === undefined ? A.secondPosition(p.ratings, p.pos) : p.pos2;
     var draft = p.drafted ? p.drafted.year + ' · Rd ' + p.drafted.round + ', No. ' + p.drafted.pick
-      : (b.pick ? b.draftYear + ' · No. ' + b.pick : (c.bio ? 'Undrafted' : ''));
+      /* from 1998 on the drafts are ours: his real one doesn't count */
+      : (b.pick && b.draftYear <= T.nbaFirst ? b.draftYear + ' · No. ' + b.pick : (c.bio ? 'Undrafted' : ''));
+    if (c.prospect) { draft = String(c.prospect); }
     var team = c.team
       ? '<a class="pfile__team" href="#team/' + EGE.franchises.code(c.team.id, c.year) + '">' + ui.teamLogo(c.team.id, c.year) + ui.esc(c.team.full) + '</a>'
-      : '<span class="pfile__team">Free agent</span>';
+      : '<span class="pfile__team">' + (c.prospect ? 'Draft prospect' : 'Free agent') + '</span>';
     return '<div class="pfile__top"><div class="pfile__shot">' + ui.headshot(p, 'lg') + '</div>' +
       '<div class="pfile__who"><div class="pfile__head"><div class="pfile__names"><h2 class="pfile__name" id="pfile-name">' + ui.esc(p.name) + '</h2>' + team + '</div>' + ui.tier(p.ovr, 'lg') + '</div>' +
       '<div class="facts">' + fact('POSITION', p.pos + (pos2 ? ' / ' + pos2 : '')) + fact('AGE', p.age) + fact('HEIGHT', inches(b.height)) + fact('WEIGHT', b.weight ? b.weight + ' lb' : '') +
@@ -102,11 +104,25 @@
   function open(id, year, team) {
     if (EGE.sample.players.some(function (x) { return x.id === id; })) { location.hash = '#' + id; return; }
     EGE.data.playerCard(id, year, team).then(function (c) {
-      var box = ui.popup('PLAYER.EXE', top(c) + section('STATS', stats(c)) +
+      var box = ui.popup('PLAYER.EXE', top(c) + (c.prospect ? '' : section('STATS', stats(c))) +
         /* nobody wrote down 1996-97's contracts and box scores */
-        (c.past ? '' : section('CONTRACT', contract(c) + (c.undo ? '<button class="btn-95 btn-95--sm" type="button" data-undo>Take back the signing</button>' : '')) + section('LAST 5 GAMES', recent(c))) +
+        (c.past || c.prospect ? '' : section('CONTRACT', contract(c) + (c.undo ? '<button class="btn-95 btn-95--sm" type="button" data-undo>Take back the signing</button>' : '') +
+          /* the league office (js/pages/office.js), in the admin's test league */
+          (c.office ? '<div class="row" style="gap:8px"><a class="btn-95 btn-95--sm" href="#office/trades/' + c.team.id + '/' + ui.esc(id) + '">Trade</a><button class="btn-95 btn-95--sm" type="button" data-release>Release</button></div>' : '')) + section('LAST 5 GAMES', recent(c))) +
         section('ATTRIBUTES', attributes(c.p)), 'pfile');
       box.setAttribute('aria-labelledby', 'pfile-name');
+      var release = box.querySelector('[data-release]');
+      if (release) {
+        release.addEventListener('click', function () {
+          if (!release.hasAttribute('data-sure')) { release.setAttribute('data-sure', ''); release.textContent = 'Click again to release him'; return; }
+          release.disabled = true;
+          EGE.testLeague.act('release', id).then(function () {
+            box.close();
+            EGE.router.go();
+            ui.toast('LEAGUE_OFFICE.EXE', 'The ' + ui.esc(c.team.name) + ' released ' + ui.esc(c.p.name) + '.', 'teams');
+          }).catch(function (err) { release.disabled = false; ui.toast('ERROR.EXE', ui.esc(err.message)); });
+        });
+      }
       var undo = box.querySelector('[data-undo]');
       if (undo) {
         undo.addEventListener('click', function () {

@@ -29,6 +29,8 @@
         ' Published games are on <a href="#scores">Scores ▸</a></p></div></section>';
       return;
     }
+    /* the test league has controls of its own */
+    if (data.testing()) { location.replace('#office'); return; }
     var year = EGE.config.year;
     var status = null;
     var resetArmed = false;

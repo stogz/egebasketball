@@ -12,6 +12,7 @@
 
 <header class="site-header"></header>
 <div class="ticker" aria-label="League news"></div>
+<div class="test-bar" role="status" hidden></div>
 
 <!-- The page you are on. js/router.js swaps one of the templates below into
      here when the address changes (#players, #shop, #stogsdill ...), so a tab
@@ -293,6 +294,7 @@
       <div class="titlebar" id="ad-title">ADMIN.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="dialog__body">
         <div class="facts" id="ad-facts"></div>
+        <div class="row"><a class="btn-95" href="#office">League office</a></div>
         <p class="soft-95" style="margin:0" id="ad-msg" aria-live="polite"></p>
       </div>
     </section>
@@ -427,6 +429,18 @@
         <ul class="plain" style="margin:0 8px 8px" id="lt-list"></ul>
       </section>
     </div>
+  </div>
+</template>
+
+<template id="view-office">
+  <div class="stack" id="office">
+    <section class="window" aria-labelledby="of-title">
+      <div class="titlebar" id="of-title">LEAGUE_OFFICE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <ol class="plain office-steps" id="of-steps" aria-label="The year"></ol>
+      <div class="dialog__body" id="of-top"></div>
+    </section>
+    <nav class="tabs-95 office-tabs" id="of-tabs" aria-label="League office"></nav>
+    <div class="stack" id="of-view"></div>
   </div>
 </template>
 
@@ -946,6 +960,8 @@
 <script src="js/sim-model.js?v=dev"></script>
 <script src="js/game.js?v=dev"></script>
 <script src="js/season.js?v=dev"></script>
+<script src="js/office.js?v=dev"></script>
+<script src="js/test-league.js?v=dev"></script>
 <script src="js/highschool.js?v=dev"></script>
 <script src="js/streaks.js?v=dev"></script>
 <script src="js/camps.js?v=dev"></script>
@@ -972,6 +988,7 @@
 <script src="js/pages/game.js?v=dev"></script>
 <script src="js/pages/live.js?v=dev"></script>
 <script src="js/pages/sim.js?v=dev"></script>
+<script src="js/pages/office.js?v=dev"></script>
 <script src="js/pages/admin.js?v=dev"></script>
 <script src="js/router.js?v=dev"></script>
 </body>

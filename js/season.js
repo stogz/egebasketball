@@ -460,13 +460,15 @@
   }
 
   /* play every game up to `until` (an ISO date), the playoffs as they come.
-     opts: { takes: { gameId: take } (re-rolls), onGame(meta, result) } */
+     opts: { takes: { gameId: take } (re-rolls), take (the one every other
+     game starts from: 0; the test league's runs each have their own),
+     onGame(meta, result) } */
   function advance(state, ctx, until, opts) {
     opts = opts || {};
     var takes = opts.takes || {};
     var played = [];
     function playOne(meta) {
-      var baseTake = takes[meta.id] || 0;
+      var baseTake = takes[meta.id] || opts.take || 0;
       var b = boost(meta, ctx, state.boosts[meta.id], baseTake);
       var extra = {};
       if (state.boosts[meta.id]) { extra.boost = { rolled: b.rolled, hit: !!b.hit }; }

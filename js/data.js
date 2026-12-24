@@ -625,9 +625,14 @@
     };
   }
 
+  /* the admin is in his test league (js/test-league.js): the team pages,
+     standings and scores are that league's, for him only */
+  function testing() { return !!(EGE.testLeague && EGE.testLeague.on()); }
+
   /* the league in a season: the real one from 1997-98 on (js/real.js), the
      made-up sample before it or if the real data isn't loaded */
   function leagueAt(year, games) {
+    if (testing()) { return EGE.testLeague.season(year, games); }
     if (EGE.real && EGE.real.available && year >= EGE.real.start) { return EGE.real.season(year, games); }
     return EGE.league.sample(year, games);
   }
@@ -1327,6 +1332,8 @@
   /* NBA games every team has played by the site's date */
   function gamesPlayed(year) {
     var n = T.nba(year);
+    /* the test league goes by its own games (js/sim-data.js), never the date */
+    if (testing()) { return year < EGE.testLeague.from() ? n.games : 0; }
     if (CFG.date <= n.opening) { return 0; }
     if (CFG.date >= n.end) { return n.games; }
     return Math.round(n.games * T.daysBetween(n.opening, CFG.date) / T.daysBetween(n.opening, n.end));
@@ -1492,7 +1499,8 @@
 
     /* the season the team pages show: the league's own, or its first one
        (1997-98, before opening night) while the six are in high school */
-    teamsYear: function () { return Math.max(CFG.year, T.nbaFirst); },
+    teamsYear: function () { return testing() ? EGE.testLeague.year() : Math.max(CFG.year, T.nbaFirst); },
+    testing: testing,
 
     /* the seasons the team pages can show, first to last: from 1996-97, the
        real one before the sim (js/season-1996.js); id: only this team's */

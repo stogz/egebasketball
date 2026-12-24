@@ -94,7 +94,7 @@
     var cols = ABOUT.concat(GAMES, COLS);
     return '<thead><tr>' + head('name', 'PLAYER') + cols.map(function (c) { return head(c[0], c[!per && c[2] ? 2 : 1]); }).join('') +
       '</tr></thead><tbody>' + rows.map(function (r) {
-        return '<tr><th scope="row">' + ui.playerLink(r.p, ui.headshot(r.p) + '<span>' + ui.esc(r.p.name) + (r.p.gone ? ' <span class="muted">(released)</span>' : '') + '</span>', 'stat-table__who') + '</th>' +
+        return '<tr><th scope="row">' + ui.playerLink(r.p, ui.headshot(r.p) + '<span>' + ui.esc(r.p.name) + (r.p.gone ? ' <span class="muted">(' + r.p.gone + ')</span>' : '') + '</span>', 'stat-table__who') + '</th>' +
           cols.map(function (c) { return cell(c[0], r); }).join('') + '</tr>';
       }).join('') + '</tbody>';
   }
@@ -298,7 +298,7 @@
       $('team').setAttribute('data-team', id);
       $('tm-lineup').innerHTML = lineup(t, sim.players);
       $('tm-depth').innerHTML = depth(t);
-      var gone = (sim.gone || []).map(function (p) { return Object.assign({}, p, { gone: true }); });
+      var gone = (sim.gone || []).map(function (g) { return Object.assign({}, g.p, { gone: g.traded ? 'traded' : 'released' }); });
       var open = !EGE.data.signingClosed(year);
       stats(t.roster.concat(gone).sort(function (a, b) { return b.ovr - a.ovr; }), sim.players, open, signal);
       if (open) { $('tm-stats').addEventListener('click', function (e) { if (e.target.closest('#tm-sign')) { freeAgents(t, year); } }, { signal: signal }); }

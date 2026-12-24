@@ -74,7 +74,18 @@
     store.undo = (pv && pv.undo) || {};
     return store;
   }
+  /* the admin's test league has a store of its own (js/test-league.js), with
+     the real seasons before it */
   function load() {
+    if (!data.testing()) { return loadReal(); }
+    var store = EGE.testLeague.sim();
+    if (EGE.testLeague.from() > T.nbaFirst) {
+      var real = loadReal().seasons;
+      Object.keys(real).forEach(function (y) { if (Number(y) < EGE.testLeague.from()) { store.seasons[y] = real[y]; } });
+    }
+    return store;
+  }
+  function loadReal() {
     if (live()) {
       var v = versions();
       if (!mem || memKey !== v) { mem = fromNeon(); memKey = v; }
@@ -83,6 +94,8 @@
     try { return JSON.parse(window.localStorage.getItem(KEY)) || { seasons: {}, preview: null }; } catch (e) { return { seasons: {}, preview: null }; }
   }
   function save(store) {
+    /* the test league saves itself, and never to the database */
+    if (data.testing()) { return; }
     if (live()) {
       mem = clone(store);
       if (N.admin) {
@@ -111,7 +124,7 @@
 
   /* the season's rosters (js/real.js): now, or as they were for two weeks n
      (a game is always played again by the rosters it was first played with) */
-  function ctxFor(year, n) { return { year: year, teams: EGE.real.season(year, 0, n) }; }
+  function ctxFor(year, n) { return { year: year, teams: (data.testing() ? EGE.testLeague : EGE.real).season(year, 0, n) }; }
   function teamOf(year, id, n) { return ctxFor(year, n).teams.filter(function (t) { return t.id === id; })[0] || null; }
   function nameOf(year, pid) {
     var p = findPlayer(year, pid);
@@ -240,8 +253,9 @@
     return lines.sort(function (x, y) { return y.gs - x.gs; }).slice(0, n || 10);
   }
 
-  /* play the next two weeks onto a copy of the published season */
-  function simulate(store, year, takes) {
+  /* play the next two weeks onto a copy of the published season. take: which
+     take of every game counts (js/season.js) */
+  function simulate(store, year, takes, take) {
     var pub = seasonFor(store, year);
     var batch = nextBatch(pub);
     if (!batch) { return null; }
@@ -250,7 +264,7 @@
     var results = {};
     var metas = [];
     var t0 = Date.now();
-    S.advance(st, ctx, batch.end, { takes: takes || {}, onGame: function (meta, res) { results[meta.id] = res; metas.push(meta); } });
+    S.advance(st, ctx, batch.end, { takes: takes || {}, take: take, onGame: function (meta, res) { results[meta.id] = res; metas.push(meta); } });
     var six = [];
     metas.forEach(function (g) {
       var res = results[g.id];
@@ -296,7 +310,7 @@
     EGE.real.setRecords(st.year, rec);
   }
   function shareAll() {
-    var store = load();
+    var store = loadReal();
     if (EGE.real && EGE.real.setMoves) {
       for (var y = T.nbaFirst; y < T.nbaFirst + 40; y += 1) { EGE.real.setMoves(y, (store.moves || {})[y]); }
     }
@@ -415,6 +429,7 @@
   function nextFor(store, year) { return (store.seasons[year] ? store.seasons[year].published : 0) + 1; }
   /* what a free agent wants: what he's worth, for two seasons (one from 33 on) */
   function asks(p, year) {
+    if (data.testing()) { return EGE.office.askOf(EGE.testLeague.league(), p); }
     var worth = X.marketValue({ ovr: p.ovr, age: p.age, year: year, yearsInLeague: p.yearsInLeague });
     var aav = Math.max(X.vetMinimum(year), Math.min(worth, X.maxContract(year, p.yearsInLeague)));
     return { aav: Math.round(aav * 100) / 100, years: p.age >= 33 ? 1 : 2 };
@@ -601,6 +616,17 @@
       return api.simStatus(year).then(function (st) { st.undone = last.batch; return st; });
     },
 
+    /* the test league: two more weeks, out at once. Gives the season's state */
+    _playStretch: function (year, take) {
+      if (!data.testing()) { throw new Error('Only in the test league.'); }
+      var store = load();
+      var pv = simulate(store, year, {}, take);
+      if (!pv) { throw new Error('Nothing left to play.'); }
+      pv.state.published = pv.batch;
+      store.seasons[year] = pv.state;
+      return pv.state;
+    },
+
     /* start the season over (everything published is dropped) */
     simReset: function (year) {
       year = year || CFG.year;
@@ -782,7 +808,7 @@
     },
 
     /* a team's season in the sim: { players: { id: { rs, po } } totals,
-       gone: [players released since they last played for it],
+       gone: [{ p, traded }: players who left since they last played for it],
        rating: { off, def } points scored and allowed per 100 possessions in
        the regular season }; null before its first published game */
     simTeam: function (id, year) {
@@ -800,7 +826,7 @@
       /* played for them this season, isn't on the roster now: the admin released him */
       var here = teamOf(year, id);
       var gone = Object.keys(players).filter(function (pid) { return here && !here.roster.some(function (p) { return p.id === pid; }); })
-        .map(function (pid) { return findPlayer(year, pid); }).filter(Boolean).map(function (h) { return h.p; });
+        .map(function (pid) { return findPlayer(year, pid); }).filter(Boolean).map(function (h) { return { p: h.p, traded: !!h.team }; });
       return ok({ players: players, gone: gone, rating: t && t.poss > 0 ? { off: 100 * t.pts / t.poss, def: 100 * t.opp / t.oppPoss } : null });
     },
 
@@ -810,6 +836,11 @@
        Only the season the team pages are on, until its playoffs start */
     signingClosed: function (year) {
       if (!admin()) { return 'Admins only.'; }
+      if (data.testing()) {
+        var lg = EGE.testLeague.league();
+        if (year !== lg.year) { return 'Only this season\'s rosters can change.'; }
+        if (lg.phase === 'draft' || lg.phase === 'resign') { return 'Free agency hasn\'t started.'; }
+      }
       if (!EGE.real || !EGE.real.available || year !== data.teamsYear() || year < T.nbaFirst) { return 'Only this season\'s rosters can change.'; }
       var st = load().seasons[year];
       return st && (st.playoffs || st.champion) ? 'Rosters are set for the playoffs.' : null;
@@ -817,13 +848,14 @@
 
     /* everyone without a team, best first: [{ p, aav, years }] with what he asks for */
     freeAgents: function (year) {
-      return ok(EGE.real.free(year).map(function (p) { return Object.assign({ p: p }, asks(p, year)); }));
+      return ok((data.testing() ? EGE.testLeague : EGE.real).free(year).map(function (p) { return Object.assign({ p: p }, asks(p, year)); }));
     },
 
     /* sign one. releaseId: who goes, if the roster is full. He plays from
        the next two weeks on. Gives { dropped }: two weeks were waiting on
        the admin and have to be simulated again. Neon: POST /rpc/sign_free_agent */
     signPlayer: function (teamId, playerId, releaseId) {
+      if (data.testing()) { return EGE.testLeague.act('sign', { team: teamId, id: playerId, out: releaseId }).then(function () { return { dropped: false }; }); }
       return moving(function (store, moves, next, year) {
         var hit = findPlayer(year, playerId);
         var t = teamOf(year, teamId);
@@ -850,7 +882,9 @@
     /* everything on his card (js/player-card.js): { p, team (null: a free
        agent), bio, seasons: [{ year, team, rs, po }] up to that one, recent:
        his team's last five games [{ id, date, home, opp, won, score, round,
-       box }], asks (a free agent), undo (the admin can take his signing back) }.
+       box }], asks (a free agent), undo (the admin can take his signing back),
+       office (he's on a roster in the admin's test league now), prospect (the
+       draft he's in, there) }.
        teamId: which of his teams, if he had more than one in 1996-97 */
     playerCard: function (playerId, year, teamId) {
       var past = EGE.past && year === EGE.past.year;
@@ -865,6 +899,11 @@
       } else if (EGE.real && EGE.real.available && year >= T.nbaFirst) {
         hit = findPlayer(year, playerId);
       }
+      var lg = data.testing() ? EGE.testLeague.league() : null;
+      if (!hit && lg && lg.draft) {
+        var kid = EGE.office.prospects(lg.draft.year).seen.filter(function (p) { return p.id === playerId; })[0];
+        if (kid) { return ok({ p: kid, team: null, year: year, prospect: lg.draft.year, bio: EGE.real.player(playerId), seasons: [], recent: null, asks: null }); }
+      }
       if (!hit) { return fail('No player ' + playerId + ' in ' + T.seasonLabel(year) + '.'); }
       var store = load();
       var seasons = [];
@@ -878,7 +917,7 @@
       var move = past ? null : ((store.moves || {})[year] || []).filter(function (m) { return m.id === playerId; }).pop();
       return ok({ p: hit.p, team: hit.team, year: year, past: !!past, bio: hit.p.bio || (EGE.real && EGE.real.player(playerId)) || null, seasons: seasons,
         recent: past ? null : recentGames(store.seasons[year], playerId, 5), asks: hit.team ? null : asks(hit.p, year),
-        undo: !!(hit.team && move && move.from >= next && !api.signingClosed(year)) });
+        office: !!(lg && hit.team && year === lg.year), undo: !!(hit.team && move && move.from >= next && !api.signingClosed(year)) });
     },
 
     /* a player's season in the sim: totals (regular season, playoffs) */
@@ -889,6 +928,12 @@
       return ok(st && st.stats[playerId] ? st.stats[playerId] : null);
     }
   };
+
+  /* the real season stays as it is while the admin is in his test league */
+  ['simNext', 'simReroll', 'simDiscard', 'simPublish', 'simUnpublish', 'simReset', 'simBoost', 'simMakeLive', 'liveStart'].forEach(function (k) {
+    var real = api[k];
+    api[k] = function () { return data.testing() ? fail('You\'re in the test league. Leave it first.') : real.apply(null, arguments); };
+  });
 
   Object.keys(api).forEach(function (k) { data[k] = api[k]; });
 
