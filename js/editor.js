@@ -9,6 +9,8 @@
                                overall at all five positions. A click puts
                                him there; whoever he pushes out takes his old
                                spot, or sits down
+     EGE.editor.sign(t, year)  FREE_AGENTS.EXE: who has no team this season,
+                               what he asks for, and a button to sign him
    Admins only, this season only (EGE.data.changesClosed), in the test league
    or the real one. A change counts from the next two weeks on.
    ========================================================================== */
@@ -28,7 +30,7 @@
     off.forEach(function (b) { b.disabled = true; });
     return fn().then(function (res) {
       box.close();
-      EGE.router.go();
+      EGE.router.redraw();
       ui.toast('SAVED.EXE', said + (res && res.dropped ? ' Simulate the next two weeks again: they were played without this.' : ''), 'teams');
     }).catch(function (err) {
       off.forEach(function (b) { b.disabled = false; });
@@ -189,5 +191,75 @@
     draw();
   }
 
-  EGE.editor = { player: player, lineup: lineup };
+  /* --- free agents (the admin's) --------------------------------------------------------
+     who has no team this season, what he asks for, and a button to sign
+     him. A full roster has to release someone for him */
+  var faSort = { key: 'ovr', down: true };
+  var UP = { name: 1, pos: 1 };     /* these start with A, or the point guards */
+  function sign(t, year) {
+    EGE.data.freeAgents(year).then(function (list) {
+      var s = EGE.economy.capSheet(t.roster, year);
+      var room = Math.round((s.cap - s.payroll) * 10) / 10;
+      var full = t.roster.length >= EGE.real.maxRoster;
+      var box = ui.popup('FREE_AGENTS.EXE', '<div class="toolbar-95">' +
+        '<label>Find <input class="field-95" type="search" data-fa-find autocomplete="off"></label>' +
+        '<label>Position <select class="field-95" data-fa-pos><option value="">All</option>' + SPOTS.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select></label>' +
+        (full ? '<label>Release <select class="field-95" data-fa-out>' + t.roster.slice().sort(function (a, b) { return a.ovr - b.ovr; }).map(function (p) {
+          return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' (' + p.pos + ', ' + p.ovr + ')</option>';
+        }).join('') + '</select></label>' : '') + '</div>' +
+        '<p class="fa-note"><span>Roster: <b>' + t.roster.length + ' of ' + EGE.real.maxRoster + '</b></span><span>' + (room < 0 ? 'Over the cap by' : 'Cap room:') + ' <b' + (room < 0 ? ' class="cap-meter__note--bad"' : '') + '>' + EGE.economy.fmtMillions(Math.abs(room)) + '</b></span></p>' +
+        '<div class="well table-wrap fa-list"><table class="table-95 table-95--hover table-95--compact stat-table" data-year="' + year + '"></table></div>', 'fa');
+      var $q = function (sel) { return box.querySelector(sel); };
+      var COLS = [['ovr', 'OVR'], ['pos', 'POS'], ['age', 'AGE'], ['aav', 'ASKS']];
+      function value(a, key) { return key === 'aav' ? a.aav : (key === 'pos' ? SPOTS.indexOf(a.p.pos) : a.p[key]); }
+      function draw() {
+        var find = $q('[data-fa-find]').value.trim().toLowerCase();
+        var pos = $q('[data-fa-pos]').value;
+        var rows = list.filter(function (a) { return a.p.name.toLowerCase().indexOf(find) !== -1 && (!pos || a.p.pos === pos || a.p.pos2 === pos); }).sort(function (a, b) {
+          var d = faSort.key === 'name' ? a.p.name.localeCompare(b.p.name) : value(a, faSort.key) - value(b, faSort.key);
+          return (faSort.down ? -d : d) || b.p.ovr - a.p.ovr;
+        });
+        var head = function (key, label, cls) {
+          var on = faSort.key === key;
+          return '<th scope="col"' + (cls ? ' class="' + cls + '"' : '') + (on ? ' aria-sort="' + (faSort.down ? 'descending' : 'ascending') + '"' : '') + '><button type="button" class="sort-95" data-sort="' + key + '">' + label +
+            '<span class="sort-95__dir" aria-hidden="true">' + (on ? (faSort.down ? '▼' : '▲') : '') + '</span></button></th>';
+        };
+        $q('table').innerHTML = '<thead><tr>' + head('name', 'PLAYER') + COLS.map(function (c) { return head(c[0], c[1], c[0] === 'age' || c[0] === 'aav' ? 'num' : 'is-mid'); }).join('') + '<th scope="col"></th></tr></thead><tbody>' +
+          (rows.map(function (a) {
+            return '<tr><th scope="row">' + ui.playerLink(a.p, ui.headshot(a.p) + '<span>' + esc(a.p.name) + '</span>', 'stat-table__who') + '</th><td class="is-mid">' + ui.tier(a.p.ovr, 'sm', false) + '</td>' +
+              '<td class="is-mid nowrap">' + a.p.pos + (a.p.pos2 ? '/' + a.p.pos2 : '') + '</td><td class="num">' + a.p.age + '</td>' +
+              '<td class="num nowrap">' + EGE.economy.fmtMillions(a.aav) + ' <span class="fa-yrs">' + a.years + (a.years === 1 ? ' yr' : ' yrs') + '</span></td><td><button type="button" class="btn-95 btn-95--sm" data-sign="' + esc(a.p.id) + '" aria-label="Sign ' + esc(a.p.name) + '">Sign</button></td></tr>';
+          }).join('') || '<tr><td colspan="6" class="muted">Nobody.</td></tr>') + '</tbody>';
+      }
+      $q('.toolbar-95').addEventListener('input', draw);
+      $q('table').addEventListener('click', function (e) {
+        var by = e.target.closest('[data-sort]');
+        var pick = e.target.closest('[data-sign]');
+        if (by) {
+          var key = by.getAttribute('data-sort');
+          faSort = { key: key, down: faSort.key === key ? !faSort.down : !UP[key] };
+          draw();
+          $q('[data-sort="' + key + '"]').focus({ preventScroll: true });
+        }
+        if (pick) {
+          var a = list.filter(function (x) { return x.p.id === pick.getAttribute('data-sign'); })[0];
+          var out = full ? $q('[data-fa-out]') : null;
+          var gone = out ? t.roster.filter(function (p) { return p.id === out.value; })[0] : null;
+          box.querySelectorAll('[data-sign]').forEach(function (b) { b.disabled = true; });
+          EGE.data.signPlayer(t.id, a.p.id, gone ? gone.id : null).then(function (res) {
+            box.close();
+            EGE.router.redraw();
+            ui.toast('FREE_AGENTS.EXE', 'The ' + esc(t.name) + ' signed ' + esc(a.p.name) + (gone ? ' and released ' + esc(gone.name) : '') + '.' +
+              (res.dropped ? ' Simulate the next two weeks again: they were played without him.' : ''), 'teams');
+          }).catch(function (err) {
+            box.querySelectorAll('[data-sign]').forEach(function (b) { b.disabled = false; });
+            ui.toast('ERROR.EXE', esc(err.message));
+          });
+        }
+      });
+      draw();
+    });
+  }
+
+  EGE.editor = { player: player, lineup: lineup, sign: sign };
 }());

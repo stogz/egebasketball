@@ -109,8 +109,8 @@
       var box = ui.popup('PLAYER.EXE', top(c) + (c.prospect ? '' : section('STATS', stats(c))) +
         /* nobody wrote down 1996-97's contracts and box scores */
         (c.past || c.prospect ? '' : section('CONTRACT', contract(c) + (c.undo ? '<button class="btn-95 btn-95--sm" type="button" data-undo>Take back the signing</button>' : '') +
-          /* the league office (js/pages/office.js), in the admin's test league */
-          (c.office ? '<div class="row" style="gap:8px"><a class="btn-95 btn-95--sm" href="#office/trades/' + c.team.id + '/' + ui.esc(id) + '">Trade</a><button class="btn-95 btn-95--sm" type="button" data-release>Release</button></div>' : '')) + section('LAST 5 GAMES', recent(c))) +
+          /* the admin's test league (js/pages/sim-test.js) */
+          (c.office ? '<div class="row" style="gap:8px"><a class="btn-95 btn-95--sm" href="#sim/trades/' + c.team.id + '/' + ui.esc(id) + '">Trade</a><button class="btn-95 btn-95--sm" type="button" data-release>Release</button></div>' : '')) + section('LAST 5 GAMES', recent(c))) +
         section('ATTRIBUTES', attributes(c.p)), 'pfile');
       box.setAttribute('aria-labelledby', 'pfile-name');
       var edit = box.querySelector('[data-edit]');
@@ -122,8 +122,8 @@
           release.disabled = true;
           EGE.testLeague.act('release', id).then(function () {
             box.close();
-            EGE.router.go();
-            ui.toast('LEAGUE_OFFICE.EXE', 'The ' + ui.esc(c.team.name) + ' released ' + ui.esc(c.p.name) + '.', 'teams');
+            EGE.router.redraw();
+            ui.toast('RELEASED.EXE', 'The ' + ui.esc(c.team.name) + ' released ' + ui.esc(c.p.name) + '.', 'teams');
           }).catch(function (err) { release.disabled = false; ui.toast('ERROR.EXE', ui.esc(err.message)); });
         });
       }
@@ -133,7 +133,7 @@
           undo.disabled = true;
           EGE.data.undoSigning(id).then(function () {
             box.close();
-            EGE.router.go();
+            EGE.router.redraw();
             ui.toast('FREE_AGENTS.EXE', ui.esc(c.p.name) + ' is a free agent again.', 'teams');
           }).catch(function (err) { undo.disabled = false; ui.toast('ERROR.EXE', ui.esc(err.message)); });
         });

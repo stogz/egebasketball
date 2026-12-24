@@ -34,10 +34,19 @@ reloading the site, and back/forward work.
 | `#scores`, `#scores/3` | The season's published scores, two weeks at a time, and the playoff bracket |
 | `#game/1999-0004` | One game: the score by quarter, both box scores and the play-by-play |
 | `#live/1999-0098` | A LIVE: the game played out in real time, for everyone at once (`/test` lets the admin watch any game at up to 60x) |
-| `#sim` | The admin's sim: play the next two weeks, look them over, play a game again, publish, copy the Discord post, test boosters and LIVES |
+| `#sim` | The simulation, all of it in one place, admins only, with a switch between the real league and the admin's test league. Real league: the week (or the NBA's two weeks) played, looked over, published or taken back, the calendar (`/calendar`), rosters, lineups and changes to players (`/rosters`), boosters and LIVES (`/tests`), Discord. Test league: the season, the draft and the summer, trades (`/trades`), rosters (`/rosters`), what happened (`/log`). `#office`, where the test league was, still goes there |
+| `#admin` | The admin's list of the six: XP, cash, Rep, boosters, ratings, logins |
 
 Each view is a `<template id="view-NAME">` in `index.html` and a script in
-`js/pages/` that registers it with `EGE.view()`. `js/router.js` draws it.
+`js/pages/` that registers it with `EGE.view()`. `js/router.js` draws it. The
+simulation is three scripts: `sim.js` (the page, the switch, rosters), `sim-real.js`
+(the real league) and `sim-test.js` (the test league).
+
+**The look**: like the home page, a page opens with one Windows 95 window at the top
+and the rest is the site's own dark panels and party boxes, with a second window at
+most for a page's big table. The Windows 95 pieces (`.btn-95`, `.field-95`,
+`.table-95`) turn dark by themselves inside a `.panel` or `.dark-95`. Pop-ups are
+still Windows 95 dialogs.
 
 ## Files
 
@@ -84,7 +93,7 @@ js/season.js         a season: schedule, two-week batches, standings, playoffs,
                      boosters, LIVES
 js/sim-data.js       the season's data (EGE.data.sim*): preview, publish, games, LIVES,
                      signing free agents, changing players, lineups, what's on a player's card
-js/office.js         the league office: the draft, trades, re-signings, free agency,
+js/office.js         the offseason's rules: the draft, trades, re-signings, free agency,
                      cuts and the next season, the trade builder, on a league that's plain data
 js/test-league.js    the admin's private test league: saved in his browser only,
                      played on js/season.js, shown instead of the real one while it's on
@@ -99,7 +108,7 @@ js/auth.js           who is logged in
 js/shell.js          header, bell, ticker and footer shared by every view
 js/bracket.js        the playoff bracket, drawn (the Teams page)
 js/player-card.js    a player's card in a pop-up (anything with data-player opens it)
-js/editor.js         the admin's pop-ups: change a player, set a starting lineup
+js/editor.js         the admin's pop-ups: change a player, set a starting lineup, sign a free agent
 js/router.js         reads the # address and draws that view
 js/pages/*.js        one script per view
 tools/calibrate.js   checks the overall against the ladder (node tools/calibrate.js)
@@ -115,7 +124,7 @@ tools/sim-check.js   plays whole 1997-98 seasons and checks them against the rea
 tools/stats-check.js holds the leaders of six simulated seasons to the real ones (node tools/stats-check.js)
 tools/season-check.js checks schedules, batches, playoffs, boosters and LIVES (node tools/season-check.js)
 tools/signing-check.js checks free agents, signings, changed players, lineups and depth charts (node tools/signing-check.js)
-tools/office-check.js checks the league office and that a test league never touches the real one (node tools/office-check.js)
+tools/office-check.js checks the draft, trades and free agency and that a test league never touches the real one (node tools/office-check.js)
 tools/hs-check.js    checks high-school games, Rep, offers and game grades (node tools/hs-check.js)
 tools/streak-check.js checks hot streaks in the rules, the game and the data (node tools/streak-check.js)
 tools/camp-check.js  checks the camps against the spec, the grading on the engine, the payouts and the data (node tools/camp-check.js)
@@ -283,7 +292,7 @@ real league they're saved next to the signings (`moves` in `sim:<year>`).
 players who were in the league around then and not on one of the 15-man
 rosters (hurt, overseas, between teams); after that it's whoever the front
 offices didn't sign, until he retires or three seasons go by. The admin can
-sign one from a team's page (`#team/lal`, the plus under the last player)
+sign one from a team's page (`#team/lal`, the plus under the last player) or `#sim/rosters`
 for what he asks: his market value, for two seasons, or one from 33 on. A
 team with 15 has to release someone, who becomes a free agent. He plays from
 the next two weeks on, so games already played stay as they were, and until
@@ -291,8 +300,8 @@ those two weeks are published the signing can be taken back on his card.
 Rosters are set once the playoffs start. `node tools/signing-check.js`
 checks all that.
 
-**The league office** (`#office`, admins only) is where the offseason
-happens. For now it runs a test league: a private copy of the NBA from
+**The test league** (`#sim`, the switch at the top, admins only) is where the
+offseason happens for now: a private copy of the NBA from
 1997-98 on that lives in the admin's own browser (IndexedDB), is never
 sent to Neon, and can be redone from opening night, from the end of the
 last season, or from scratch. While it's on, a yellow bar says so and the
@@ -596,34 +605,32 @@ of high school.
 **The admin portal** (`#admin`, footer link, admins only): edit any player's XP,
 cash, Rep (an adjustment added on top of what the games earn), boosters and all 45
 ratings; give everyone XP or cash; reset a player or everyone to the blank slate;
-free a forgotten login (his Neon Auth user is deleted, his save stays); set the
-site's date for everyone (`league_state` 'settings'; the timeline switcher is
-locked for everyone else); and open the sim (`#sim`). Saves for other players go
-through `admin_save_player`, which checks `players.is_admin`.
+free a forgotten login (his Neon Auth user is deleted, his save stays). Saves for
+other players go through `admin_save_player`, which checks `players.is_admin`.
+Playing games and moving the league's date is on `#sim`.
 
-**Publishing weeks** (`#admin`, THIS_WEEK): the league's date sits on a Monday
+**Publishing weeks** (`#sim`, the real league): the league's date sits on a Monday
 (`league_state` 'settings' `{ date }`; it started at Nov 20, 1995, the week the
 junior season opens). In high school each of the six plays one game a week. "Play
 the week" plays the six's games with the ratings they have right then (and any hot
 streak they've lit). Nobody else sees them while you look them over and re-roll any
 game (↻) or all of them. "Publish the week" keeps the results for good
 (`league_state` 'hs:<year>'), pays each player his game's XP and cash (noted in his
-history), posts the week to Discord and moves the date to the next Monday. "Jump to"
-moves the date anywhere, and weeks of games on the way are played and published
-without a post. **Take back the last week** reverses a publish: the games come off the site, the pay
+history), posts the week to Discord and moves the date to the next Monday. The arrows
+and the lists go to any other week, "Go to this week" moves the date there, and weeks of games on the way are played and published
+without a post. **Take back** the last week reverses a publish: the games come off the site, the pay
 comes back off each player, the date goes back to that week's Monday, and the games
 wait on the admin again (re-roll any, publish again for a new Discord post). It can
-be done again and again, a week at a time. On `#sim`, **Take back the last two
-weeks** does the same for the NBA (the last 4 publishes a season; the season's state
-before each is kept in the admin-only 'sim-preview' row). Any post on `#admin` can
-be posted to Discord again. College and NBA weeks for the six aren't built yet. The NBA league
-itself still plays two weeks at a time on `#sim`.
+be done again and again, a week at a time. Once the NBA has begun `#sim` plays two
+weeks at a time instead, and **Take back the last two weeks** does the same there (the
+last 4 publishes a season; the season's state before each is kept in the admin-only
+'sim-preview' row). A week at a time is on `#sim/calendar` then. College and NBA weeks
+for the six aren't built yet.
 
-**Discord** (`#admin`, DISCORD): paste a channel webhook (channel settings ›
+**Discord** (`#sim`, DISCORD): paste a channel webhook (channel settings ›
 Integrations › Webhooks). It's kept in `league_state` 'discord', which only admins
-can read. Publishing a week on `#admin` or `#sim` sends the post straight from your
-browser, and the last 40 posts are kept with whether they went out, so one that
-didn't can be sent again.
+can read. Publishing sends the post straight from your browser, and the last 40 posts
+are kept with whether they went out.
 
 **Setting it up** (once): run `neon/schema.sql` in the Neon SQL editor on the
 `production` branch, and add the site's address (`https://stogz.github.io`) under

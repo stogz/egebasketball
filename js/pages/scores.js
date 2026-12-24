@@ -16,18 +16,18 @@
   /* one score: the winner in bold, a LIVE that hasn't aired shows no score */
   function scoreBox(g) {
     var live = g.live ? '<span class="live-chip' + (g.live.hidden ? '' : ' live-chip--done') + '">LIVE</span>' : '';
-    var round = g.round ? '<span class="score-box__round">G' + g.game + '</span>' : '';
+    var round = g.round ? 'GAME ' + g.game + ' · ' : '';
     if (!g.score) {
-      return '<a class="score-box score-box--live" href="#live/' + g.id + '">' + live + round +
+      return '<a class="score-box score-box--live" href="#live/' + g.id + '">' + live +
         '<span class="score-box__row"><span>' + ui.esc(g.away.abbr) + '</span><b>–</b></span>' +
         '<span class="score-box__row"><span>@ ' + ui.esc(g.home.abbr) + '</span><b>–</b></span>' +
-        '<span class="score-box__foot">' + (g.live.startAt ? 'ON NOW' : 'PREMIERES SOON') + '</span></a>';
+        '<span class="score-box__foot">' + round + (g.live.startAt ? 'ON NOW' : 'PREMIERES SOON') + '</span></a>';
     }
     var awayWon = g.score[1] > g.score[0];
-    return '<a class="score-box" href="#game/' + g.id + '" title="' + ui.esc(g.away.full + ' at ' + g.home.full) + '">' + live + round +
+    return '<a class="score-box" href="#game/' + g.id + '" title="' + ui.esc(g.away.full + ' at ' + g.home.full) + '">' + live +
       '<span class="score-box__row' + (awayWon ? ' is-win' : '') + '"><span>' + ui.esc(g.away.abbr) + '</span><b>' + g.score[1] + '</b></span>' +
       '<span class="score-box__row' + (awayWon ? '' : ' is-win') + '"><span>@ ' + ui.esc(g.home.abbr) + '</span><b>' + g.score[0] + '</b></span>' +
-      '<span class="score-box__foot">FINAL' + (g.ot ? '/' + (g.ot > 1 ? g.ot : '') + 'OT' : '') + '</span></a>';
+      '<span class="score-box__foot">' + round + 'FINAL' + (g.ot ? '/' + (g.ot > 1 ? g.ot : '') + 'OT' : '') + '</span></a>';
   }
 
   function bracket(st) {
@@ -57,7 +57,6 @@
     $('hs-records-win').hidden = false;
     $('sc-other').textContent = 'TEAMS ▸';
     if (!EGE.shell.teamsLocked()) { $('sc-other').href = '#teams'; }
-    $('hsr-title').textContent = 'RECORDS.TXT · ' + h.season;
     $('hsr-table').innerHTML = ui.hsRecordTable(h.records);
     var sel = $('hsc-week');
     $('hsc-count').textContent = h.season + ' · ' + h.played + ' OF ' + h.of + ' WEEKS';
@@ -102,19 +101,19 @@
           sel.innerHTML = '<option>None yet</option>';
           sel.disabled = true;
           $('sc-count').textContent = res.label;
-          $('sc-days').innerHTML = '<p class="note-95" style="margin:8px">Nothing published for ' + ui.esc(res.label) + ' yet. The admin plays the season two weeks at a time from <a href="' + (data.testing() ? '#office">the league office' : '#sim">the sim page') + '</a>.</p>';
+          $('sc-days').innerHTML = '<p class="note-95">Nothing published for ' + ui.esc(res.label) + ' yet. The admin plays the season two weeks at a time from <a href="#sim">the simulation page</a>.</p>';
           return;
         }
         sel.innerHTML = res.batches.map(function (b) { return '<option value="' + b.n + '">' + ui.esc(b.label) + '</option>'; }).join('');
         sel.value = String(res.batch);
-        $('sc-count').textContent = res.label + ' · ' + res.games.length + ' GAMES';
-        $('sc-champ').innerHTML = res.champion ? '<p class="note-95" style="margin:8px"><b>Champions: ' + ui.esc(res.championName || '') + '</b></p>' : '';
+        $('sc-count').textContent = res.label + ' · ' + res.games.length + (res.games.length === 1 ? ' GAME' : ' GAMES');
+        $('sc-champ').innerHTML = res.champion && res.games.some(function (g) { return g.round === 4; }) ? '<p class="score-champ">' + ui.teamLogo(res.champion, year) + '<span>' + ui.esc(res.championName || '') + ' · NBA champions</span></p>' : '';
         var byDay = {};
         res.games.forEach(function (g) { (byDay[g.date] = byDay[g.date] || []).push(g); });
         $('sc-days').innerHTML = Object.keys(byDay).sort().map(function (d) {
           var list = byDay[d];
-          return '<div class="score-day"><h3 class="score-day__head">' + ui.esc(T.fmt(T.parse(d)).toUpperCase()) +
-            (list[0].round ? ' · ' + ui.esc(EGE.season.ROUND_NAMES[list[0].round].toUpperCase()) : '') + '</h3>' +
+          return '<div class="score-day' + (list.length === 1 ? ' score-day--one' : '') + '"><h3 class="score-day__head">' + ui.esc(T.fmt(T.parse(d)).toUpperCase()) +
+            (list[0].round ? (list.length === 1 ? '<br>' : ' · ') + ui.esc(EGE.season.ROUND_NAMES[list[0].round].toUpperCase()) : '') + '</h3>' +
             '<div class="score-grid">' + list.map(scoreBox).join('') + '</div></div>';
         }).join('');
       });

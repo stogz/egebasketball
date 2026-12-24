@@ -1561,6 +1561,9 @@
         games: games, of: T.nba(year).games });
     },
 
+    /* all of them at once, with their rosters (#sim/rosters) */
+    leagueTeams: function (year) { return ok(leagueAt(year, gamesPlayed(year))); },
+
     /* Neon: GET /teams?id=eq.<id>&season=eq.<season>&select=*,players(*)
        Resolves to { team } */
     getTeam: function (id, year) {

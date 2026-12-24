@@ -1,6 +1,6 @@
 /* ==========================================================================
    EGE in the NBA: Discord posts (EGE.discord)
-   Publishing a week (#admin) or two NBA weeks (#sim) builds a post; this
+   Publishing a week, or two NBA weeks, on #sim builds a post; this
    sends it to the league's Discord channel through a webhook, straight
    from the admin's browser, and keeps the last 40 posts with whether they
    went out, so one that didn't can be sent again from #admin.

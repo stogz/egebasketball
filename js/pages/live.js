@@ -55,7 +55,6 @@
     var parts = String(arg || '').split('/');
     var id = parts[0];
     var test = parts[1] === 'test';
-    $('lv-path').textContent = 'C:\\EGE\\LIVE\\' + id + (test ? '.TEST' : '.LIVE');
     var timer = null;
     signal.addEventListener('abort', function () { if (timer) { clearInterval(timer); } });
 
@@ -70,7 +69,7 @@
           $('lv-board').innerHTML = board(g, null, false);
           $('lv-note').textContent = 'Waiting for the admin to start it. Everyone watching sees it from tip-off at the same moment.';
           if (EGE.auth.isAdmin()) {
-            $('lv-tools').innerHTML = '<button class="btn-95 btn-95--default" type="button" id="lv-start">Start the LIVE (admin)</button>';
+            $('lv-tools').innerHTML = '<button class="btn btn--orange" type="button" id="lv-start">▶ START THE LIVE</button>';
             $('lv-start').addEventListener('click', function () {
               data.liveStart(id).then(function () { load(); }).catch(function (e) { ui.toast('LIVE', ui.esc(e.message), 'warning'); });
             }, { signal: signal });
@@ -87,7 +86,7 @@
         }
         run(g);
       }).catch(function (e) {
-        $('lv-board').innerHTML = '<p class="note-95" style="margin:0">' + ui.esc(e.message) + ' <a href="#scores">Back to scores ▸</a></p>';
+        $('lv-board').innerHTML = '<p class="scoreboard__none">' + ui.esc(e.message) + '</p>';
       });
     }
 
@@ -98,7 +97,7 @@
       var offset = 0;
       var since = startAt;
       $('lv-tools').innerHTML = (test ? '<label>Speed <select class="field-95" id="lv-speed"><option value="1">Real time</option><option value="4">4x</option><option value="16">16x</option><option value="60">60x</option></select></label>' : '') +
-        '<a class="btn-95 ml-auto" href="#game/' + g.id + '">Box score</a>';
+        '<a class="btn-95" href="#game/' + g.id + '">Box score</a>';
       if (test) {
         $('lv-speed').addEventListener('change', function () {
           var now = Date.now();

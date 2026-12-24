@@ -140,10 +140,10 @@
     seasonNav: function (el, years, year, href) {
       var label = EGE.timeline.seasonLabel;
       function arrow(y, sign, text) {
-        return years.indexOf(y) !== -1 ? '<a class="btn-95 season-nav__arrow" href="' + href(y) + '" aria-label="' + text + ', ' + label(y) + '">' + sign + '</a>'
-          : '<span class="btn-95 season-nav__arrow is-off" aria-hidden="true">' + sign + '</span>';
+        return years.indexOf(y) !== -1 ? '<a class="btn season-nav__arrow" href="' + href(y) + '" aria-label="' + text + ', ' + label(y) + '">' + sign + '</a>'
+          : '<span class="btn season-nav__arrow is-off" aria-hidden="true">' + sign + '</span>';
       }
-      el.className = 'season-nav';
+      el.className = 'season-nav dark-95';
       el.innerHTML = arrow(year - 1, '◀', 'Previous season') + '<select class="field-95" aria-label="Season">' + years.slice().reverse().map(function (y) {
         return '<option value="' + y + '"' + (y === year ? ' selected' : '') + '>' + label(y) + '</option>';
       }).join('') + '</select>' + arrow(year + 1, '▶', 'Next season');
@@ -389,7 +389,7 @@
   function footerHtml(season) {
     return '<a class="btn-95 taskbar__start" href="#home">Start</a>' +
       '<span class="taskbar__task">EGE_NBA.EXE</span>' +
-      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a ' + teamsAttrs('#teams/standings') + '>League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#admin" title="XP, cash, Rep, ratings, the date (admins)">Admin</a><a href="#office" title="Drafts, trades and free agency in a test league (admins)">Office</a>' : '') +
+      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a ' + teamsAttrs('#teams/standings') + '>League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#sim" title="Play and publish games, rosters, the test league (admins)">Simulation</a><a href="#admin" title="XP, cash, Rep, ratings (admins)">Admin</a>' : '') +
       (EGE.config.demo ? '<a href="#" data-reset title="Clears purchases, boosters and cards saved in this browser">Reset sample data</a>' : '') +
       '</span>' + (EGE.neon && EGE.neon.live ? '<span class="taskbar__save" data-save role="status" aria-live="polite"></span>' : '') +
       '<a class="taskbar__tray" href="#timeline" title="' + ui.esc((EGE.config.demo ? 'Preview: ' + season.preview + '. ' : '') + 'See the timeline') + '">' +
@@ -401,11 +401,12 @@
   function testBar() {
     var el = document.querySelector('.test-bar');
     if (!el) { return; }
-    el.hidden = !data.testing();
+    /* the simulation page says it itself */
+    el.hidden = !data.testing() || (EGE.router && EGE.router.current().name === 'sim');
     if (el.hidden) { el.innerHTML = ''; return; }
     var lg = EGE.testLeague.league();
     el.innerHTML = '<b class="test-bar__name">TEST LEAGUE</b><span>' + EGE.timeline.seasonLabel(lg.year) + ' · ' + ui.esc(EGE.timeline.fmt(EGE.timeline.parse(EGE.office.when(lg)))) + '</span>' +
-      '<span class="test-bar__go"><a class="btn-95 btn-95--sm" href="#office">Office</a><button class="btn-95 btn-95--sm" type="button" data-leave>Leave</button></span>';
+      '<span class="test-bar__go"><a class="btn-95 btn-95--sm" href="#sim">Simulation</a><button class="btn-95 btn-95--sm" type="button" data-leave>Leave</button></span>';
     el.querySelector('[data-leave]').addEventListener('click', function () {
       EGE.testLeague.stop().then(refresh).then(function () { EGE.router.go(); });
     });
