@@ -3,7 +3,9 @@
    Years are the season's first year: 1997 means 1997-98, the six's senior
    year of high school is 1996-97 and their first college season is 1997-98.
 
-   Moves and renames from 1997 on:
+   Moves and renames from 1996 on (1996-97, the season before the sim, can be
+   looked back at: js/season-1996.js):
+     Washington Bullets -> Wizards (1997)
      Vancouver Grizzlies -> Memphis (2001)    Charlotte Hornets -> New Orleans (2002)
      Charlotte Bobcats join (2004)            New Orleans moves to the West (2004)
      Seattle SuperSonics -> Oklahoma City Thunder (2008)
@@ -81,7 +83,7 @@
       ['System basketball', 'Pick-and-roll, set plays and screens that hurt.', ['pnr', 'set_play', 'physical']]],
     ['mem', [[1997, 'Vancouver', 'Grizzlies', 'VAN'], [2001, 'Memphis', 'Grizzlies', 'MEM']], [[1997, 'West']], 1997,
       ['Grit and grind', 'Slow, physical and built through the post.', ['physical', 'interior', 'slow']]],
-    ['was', [[1997, 'Washington', 'Wizards', 'WAS']], [[1997, 'East']], 1997,
+    ['was', [[1996, 'Washington', 'Bullets', 'WSB'], [1997, 'Washington', 'Wizards', 'WAS']], [[1997, 'East']], 1997,
       ['Big-guard creators', 'Builds around guards who create their own shot.', ['pnr', 'isolation', 'balanced']]],
     ['cha', [[2004, 'Charlotte', 'Bobcats', 'CHA'], [2014, 'Charlotte', 'Hornets', 'CHA']], [[2004, 'East']], 2004,
       ['Expansion builders', 'Starts from scratch and stays flexible.', ['adaptive', 'balanced', 'read_react']]]
@@ -110,12 +112,39 @@
   ALL.forEach(function (f) { BY_ID[f.id] = f; });
 
   /* the franchises that play in a season, with that season's name */
+  function plays(f, year) { return year >= f.since || (year === 1996 && f.since === 1997); }
   function forSeason(year) {
-    return ALL.filter(function (f) { return year >= f.since; }).map(function (f) {
+    return ALL.filter(function (f) { return plays(f, year); }).map(function (f) {
       var n = at(f.names, year);
       return { id: f.id, city: n[1], name: n[2], abbr: n[3], full: n[1] + ' ' + n[2], conf: at(f.confs, year)[1], theme: f.theme };
     });
   }
 
-  EGE.franchises = { all: ALL, byId: BY_ID, forSeason: forSeason, firstSeason: 1997, finish1996: FINISH_1996 };
+  /* a team in a season, for its address: 'lal98' is the 1997-98 Lakers, by
+     the letters it went by then, so one franchise goes sea08, okc09 */
+  function code(id, year) {
+    return at(BY_ID[id].names, year)[3].toLowerCase() + ('0' + (year + 1) % 100).slice(-2);
+  }
+  /* 'lal98' -> { id: 'lal', year: 1997 }; 'lal' -> { id: 'lal', year: null };
+     null if there's no such team. Another era's letters work too (sea10 is
+     the 2009-10 Thunder), and so do a city's (cha98: the Charlotte Hornets) */
+  function parse(text) {
+    var m = /^([a-z]{3})(\d\d)?$/.exec(String(text).toLowerCase());
+    if (!m) { return null; }
+    var year = m[2] ? (Number(m[2]) >= 90 ? 1900 : 2000) + Number(m[2]) - 1 : null;
+    var there = ALL.filter(function (f) { return year === null || plays(f, year); });
+    var tests = [
+      function (f) { return year !== null && at(f.names, year)[3].toLowerCase() === m[1]; },
+      function (f) { return f.id === m[1]; },
+      function (f) { return f.names.some(function (n) { return n[3].toLowerCase() === m[1]; }); },
+      function (f) { return year !== null && at(f.names, year)[1].slice(0, 3).toLowerCase() === m[1]; }
+    ];
+    for (var i = 0; i < tests.length; i += 1) {
+      var hit = there.filter(tests[i])[0];
+      if (hit) { return { id: hit.id, year: year }; }
+    }
+    return null;
+  }
+
+  EGE.franchises = { all: ALL, byId: BY_ID, forSeason: forSeason, plays: plays, code: code, parse: parse, firstSeason: 1997, finish1996: FINISH_1996 };
 }());

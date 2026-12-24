@@ -18,6 +18,10 @@
      full rosters, nobody on two teams, the same spread of overalls;
    - the salaries on the team pages (EGE.economy.capSheet): what a season
      says next year pays is what next year pays;
+   - the real 1996-97 season (js/season-1996.js): every team's points and
+     minutes add up, and the big names have their real numbers;
+   - the team addresses (lal98, chh98 -> noh03 -> nop14): one for every team
+     and season, and each leads back to its team;
    - the same league every time (seeded).
    ========================================================================== */
 
@@ -29,7 +33,7 @@ var vm = require('vm');
 
 var FILES = ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js',
   'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js',
-  'js/real-data.js', 'js/real.js'];
+  'js/real-data.js', 'js/real.js', 'js/season-1996.js', 'js/past.js'];
 
 function boot() {
   var sandbox = { window: {}, Math: Math, Date: Date, JSON: JSON, Promise: Promise, console: console };
@@ -187,6 +191,48 @@ check('Salaries roll forward: next season pays what the team page said it would'
 check('Salary floor: 75% of the cap, 85% in 2011-12 and 2012-13, 90% since',
   [[1997, 20.2], [2009, 43.3], [2011, 49.3], [2012, 49.3], [2013, 52.8], [2018, 91.7]].every(function (f) { return Math.abs(X.salaryFloor(f[0]) - f[1]) < 0.06; }),
   [1997, 2009, 2011, 2013, 2018].map(function (y) { return y + ' ' + X.fmtMillions(X.salaryFloor(y)); }).join(', '));
+
+
+/* --- 1996-97, and the addresses -------------------------------------------------------- */
+var F = E.franchises;
+var P = E.past;
+var offPast = [];
+var st96 = P.standings();
+st96.east.concat(st96.west).forEach(function (r) {
+  var t = P.team(r.id);
+  var s = P.stats(r.id);
+  if (r.w + r.l !== 82 || !t || t.roster.length < 12 || t.five.length !== 5 || t.five.some(function (p) { return !p; })) { offPast.push(r.id + ' roster'); return; }
+  var pts = 0;
+  t.roster.forEach(function (p) {
+    ['rs', 'po'].forEach(function (k) {
+      var x = s.players[p.id][k];
+      if (x && (x.pts !== 2 * x.fgm + x.tpm + x.ftm || x.fgm > x.fga || x.tpm > x.tpa || x.ftm > x.fta || x.tpa > x.fga)) { offPast.push(p.name + ' ' + k); }
+      if (x && k === 'rs') { pts += x.pts; }
+    });
+    if (!(p.ovr >= 50 && p.ovr <= 99) || !p.nbaId) { offPast.push(p.name); }
+  });
+  /* the possessions its rating implies: every team played at 83 to 96 a game */
+  var pace = pts / s.rating.off * 100 / 82;
+  if (pace < 82 || pace > 97) { offPast.push(r.id + ' pace ' + pace.toFixed(1)); }
+});
+var mj = P.stats('chi').players.jordami01;
+check('1996-97: 29 teams, everyone\'s points add up, Jordan scored 2,431 and 590', !offPast.length && st96.east.length === 15 && st96.west.length === 14 && mj.rs.pts === 2431 && mj.po.pts === 590,
+  offPast.slice(0, 5).join(', '));
+var offCode = [];
+var seen = {};
+for (var fy = 1996; fy <= 2019; fy += 1) {
+  F.forSeason(fy).forEach(function (f) {
+    var c = F.code(f.id, fy);
+    var back = F.parse(c);
+    if (seen[c] || !back || back.id !== f.id || back.year !== fy) { offCode.push(c); }
+    seen[c] = 1;
+  });
+}
+var SAME = [['lal98', 'lal', 1997], ['chi97', 'chi', 1996], ['chh98', 'nop', 1997], ['noh03', 'nop', 2002], ['nop14', 'nop', 2013], ['sea08', 'okc', 2007],
+  ['okc09', 'okc', 2008], ['van98', 'mem', 1997], ['njn12', 'bkn', 2011], ['wsb97', 'was', 1996], ['cha98', 'nop', 1997], ['cha15', 'cha', 2014], ['lal', 'lal', null]];
+SAME.forEach(function (x) { var q = F.parse(x[0]); if (!q || q.id !== x[1] || q.year !== x[2]) { offCode.push(x[0]); } });
+check('Team addresses: one for each of ' + Object.keys(seen).length + ' team seasons, and they follow a franchise when it moves', !offCode.length && !F.parse('xyz98') && !F.parse('lakers'),
+  offCode.join(', ') || 'chh98, noh03 and nop14 are one team; so are sea08 and okc09');
 
 var again = boot().real;
 var a = R.season(2005, 0).map(function (t) { return t.id + t.roster.map(function (p) { return p.id + p.ovr; }).join(''); }).join('|');

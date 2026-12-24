@@ -157,14 +157,14 @@
       </div>
     </section>
 
-    <div class="section-head" id="standings"><h1 class="section-title"><span class="br">[</span> STANDINGS <span class="br">]</span></h1><span class="muted" id="as-of"></span></div>
+    <div class="section-head" id="standings"><h1 class="section-title"><span class="br">[</span> STANDINGS <span class="br">]</span></h1><span class="muted" id="as-of"></span><div id="ts-season"></div></div>
     <div class="grid-2" id="standings-grid">
       <section class="window" aria-label="Eastern Conference"><div class="titlebar">EAST.TXT</div><div class="well table-wrap" style="margin-top:3px" id="east"></div></section>
       <section class="window" aria-label="Western Conference"><div class="titlebar">WEST.TXT</div><div class="well table-wrap" style="margin-top:3px" id="west"></div></section>
     </div>
 
-    <div class="section-head" id="modes"><h2 class="section-title"><span class="br">[</span> FRONT-OFFICE MODES <span class="br">]</span></h2><a href="#ratings/ai">HOW THE FRONT-OFFICE AI WORKS ▸</a></div>
-    <section class="window" id="fm-win" aria-labelledby="fm-title">
+    <div class="section-head" id="modes" data-office><h2 class="section-title"><span class="br">[</span> FRONT-OFFICE MODES <span class="br">]</span></h2><a href="#ratings/ai">HOW THE FRONT-OFFICE AI WORKS ▸</a></div>
+    <section class="window" id="fm-win" aria-labelledby="fm-title" data-office>
       <div class="titlebar" id="fm-title">FRONT_OFFICE_AI.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="toolbar-95">
         <label>Show <select class="field-95" id="fm-filter"><option value="">All modes</option></select></label>
@@ -174,8 +174,8 @@
       <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact" id="fm-table"></table></div>
     </section>
 
-    <div class="section-head" id="offices"><h2 class="section-title"><span class="br">[</span> FRONT OFFICES <span class="br">]</span></h2><a href="#ratings/identities">HOW IDENTITIES WORK ▸</a></div>
-    <section class="window" aria-labelledby="fo-title">
+    <div class="section-head" id="offices" data-office><h2 class="section-title"><span class="br">[</span> FRONT OFFICES <span class="br">]</span></h2><a href="#ratings/identities">HOW IDENTITIES WORK ▸</a></div>
+    <section class="window" aria-labelledby="fo-title" data-office>
       <div class="titlebar" id="fo-title">FRONT_OFFICES.DAT <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="toolbar-95">
         <label>Season <select class="field-95" id="fo-season"></select></label>
@@ -191,7 +191,7 @@
   <div class="stack" id="team">
     <section class="window" aria-labelledby="tm-title">
       <div class="titlebar" id="tm-title">TEAM.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="addressbar"><a href="#teams/modes">◀ Teams</a><span class="addressbar__path" id="tm-path">C:\EGE\TEAMS\</span></div>
+      <div class="addressbar"><a href="#teams/modes" id="tm-back">◀ Teams</a><span class="addressbar__path" id="tm-path">C:\EGE\TEAMS\</span></div>
       <div class="dialog__body">
         <div class="team-head">
           <span id="tm-logo"></span>
@@ -199,6 +199,7 @@
             <h1 class="team-head__name" id="tm-name"></h1>
             <span class="soft-95" id="tm-sub"></span>
           </div>
+          <div id="tm-season"></div>
         </div>
         <div class="facts facts--big" id="tm-record"></div>
       </div>
@@ -222,14 +223,14 @@
       <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact stat-table" id="tm-stats"></table></div>
     </section>
 
-    <section class="window" aria-labelledby="tc-title">
+    <section class="window" aria-labelledby="tc-title" data-office>
       <div class="titlebar" id="tc-title">SALARY_CAP.XLS</div>
-      <div class="cap-meters" id="tm-cap"></div>
+      <div class="cap-meter" id="tm-cap"></div>
       <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact stat-table cap-table" id="tm-salaries"></table></div>
     </section>
 
-    <div class="section-head"><h2 class="section-title"><span class="br">[</span> FRONT OFFICE <span class="br">]</span></h2><span id="tm-mode"></span></div>
-    <section class="window" aria-label="Front office">
+    <div class="section-head" data-office><h2 class="section-title"><span class="br">[</span> FRONT OFFICE <span class="br">]</span></h2><span id="tm-mode"></span></div>
+    <section class="window" aria-label="Front office" data-office>
       <div class="titlebar">FRONT_OFFICE.EXE</div>
       <div class="dialog__body">
         <p style="margin:0" id="tm-why"></p>
@@ -237,7 +238,7 @@
       </div>
     </section>
 
-    <div class="grid-2">
+    <div class="grid-2" data-office>
       <section class="window" aria-labelledby="tn-title">
         <div class="titlebar" id="tn-title">NEEDS.DAT</div>
         <div class="window__body" style="gap:10px">
@@ -263,13 +264,13 @@
       </div>
     </div>
 
-    <section class="window" aria-labelledby="tt-title">
+    <section class="window" aria-labelledby="tt-title" data-office>
       <div class="titlebar" id="tt-title">TRADE_TARGETS.TXT</div>
       <p class="note-95" style="margin:8px">Players who'd make this rotation and whom this front office values more than their own team does. That gap, from different modes or a hole they'd fill, is what makes a trade work for both sides.</p>
       <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact" id="tm-targets"></table></div>
     </section>
 
-    <section class="window" aria-labelledby="tr-title">
+    <section class="window" aria-labelledby="tr-title" data-office>
       <div class="titlebar" id="tr-title">ROSTER.DAT</div>
       <div class="well table-wrap"><table class="table-95 table-95--hover table-95--compact" id="tm-roster"></table></div>
       <p class="soft-95" style="margin:8px">IN 3 YRS is where the front office expects him to be. VALUE is what he's worth to this front office in a trade, 0 to 100, by its own weights.</p>
@@ -1007,6 +1008,8 @@
 <script src="js/draft.js?v=dev"></script>
 <script src="js/real-data.js?v=dev"></script>
 <script src="js/real.js?v=dev"></script>
+<script src="js/season-1996.js?v=dev"></script>
+<script src="js/past.js?v=dev"></script>
 <script src="js/sim-model.js?v=dev"></script>
 <script src="js/game.js?v=dev"></script>
 <script src="js/season.js?v=dev"></script>

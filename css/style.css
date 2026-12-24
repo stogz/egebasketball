@@ -863,6 +863,12 @@ img.icon { image-rendering: pixelated; }
 
 .team-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .team-head__name { margin: 0; font-family: var(--font-display); font-size: 34px; line-height: 1; letter-spacing: 1px; color: #000000; }
+.season-nav { display: flex; gap: 2px; }
+.season-nav .field-95 { min-width: 7em; }
+.season-nav__arrow { min-width: 40px; padding: 0 10px; }
+.season-nav__arrow.is-off { color: #808080; text-shadow: 1px 1px #ffffff; cursor: default; }
+#as-of { margin-right: auto; }
+.section-head .season-nav__arrow { font-family: var(--font-body); font-size: 16px; }
 .team-head .mode-chip { font-size: 13px; padding: 4px 10px; }
 
 /* a team's logo that season (ui.teamLogo): 40x28 in tables, --md on cards,
@@ -910,19 +916,18 @@ img.icon { image-rendering: pixelated; }
 .stat-table__who { display: flex; align-items: center; gap: 8px; }
 .table-95--hover.stat-table tbody tr:hover > .muted, .table-95--hover.stat-table tbody tr:hover .muted { color: #ffffff; }
 
-/* the salary cap: two meters over the salaries. Over the cap the bar is what
-   the team pays, black mark at the cap, the rest red */
-.cap-meters { display: grid; gap: 12px; padding: 12px 10px; }
-.cap-meter { display: grid; grid-template-columns: minmax(0, 1fr) 52px; align-items: center; gap: 4px 8px; }
+/* the salary cap: a meter over the salaries, full at the cap, with a black
+   mark at the floor. Over the cap it's all red */
+.cap-meter { display: grid; grid-template-columns: minmax(0, 1fr) 52px; align-items: center; gap: 4px 8px; padding: 12px 10px; }
 .cap-meter__head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .cap-meter__note { margin-left: auto; font-weight: 700; }
 .cap-meter__note--bad { color: #9c0000; }
-.cap-meter__note--good { color: #005a16; }
-.cap-meter__bar { display: flex; }
-.cap-meter__bar > span { flex: none; }
-.cap-meter__bar--good > span { background: repeating-linear-gradient(90deg, #1f7a33 0 12px, transparent 12px 15px); }
-.cap-meter__bar--bad > span { background: repeating-linear-gradient(90deg, #b45a00 0 12px, transparent 12px 15px); }
-.cap-meter__bar > .cap-meter__over { flex: 1; border-left: 4px solid #000000; background: repeating-linear-gradient(90deg, #c00000 0 12px, transparent 12px 15px); }
+.cap-meter__track, .cap-meter__scale { position: relative; }
+.cap-meter__bar--over > span { background: repeating-linear-gradient(90deg, #c00000 0 12px, transparent 12px 15px); }
+/* the floor's mark, inside the bar's 3px frame, and its label under it */
+.cap-meter__floor { position: absolute; top: 0; bottom: -7px; left: calc(3px + (100% - 6px) * var(--at)); width: 3px; margin-left: -1px; background: #000000; box-shadow: 0 0 0 1px #ffffff; }
+.cap-meter__scale { display: flex; font-size: 14px; }
+.cap-meter__label { width: calc(3px + (100% - 6px) * var(--at) + 2px); padding-top: 4px; text-align: right; }
 .cap-meter__pct { text-align: right; font-family: var(--font-pixel); font-size: 14px; }
 .cap-table thead th { padding: 6px 10px; white-space: nowrap; }
 .cap-table abbr { text-decoration: none; }
@@ -1329,10 +1334,9 @@ a.taskbar__tray:hover { text-decoration: underline; }
   .stat-table__who { gap: 6px; }
   .stat-table tbody th { max-width: 150px; white-space: normal; }
   .sort-95 { min-height: 32px; padding: 0 6px; }
-  .cap-meters { padding: 8px; }
   .cap-table th, .cap-table td { padding-left: 6px; padding-right: 6px; }
   .cap-table thead th { padding: 6px; font-size: 12px; }
-  .cap-meter { grid-template-columns: minmax(0, 1fr) 42px; }
+  .cap-meter { grid-template-columns: minmax(0, 1fr) 42px; padding: 8px; }
   .cap-meter__pct { font-size: 12px; }
   .team-logo { width: 32px; height: 24px; margin-right: 6px; }
   .team-logo--md { width: 48px; height: 40px; margin: 0; }

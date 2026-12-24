@@ -13,7 +13,7 @@
     return '<table class="table-95 table-95--hover table-95--compact"><thead><tr>' +
       '<th scope="col">#</th><th scope="col">TEAM</th><th scope="col" class="num">W</th><th scope="col" class="num">L</th><th scope="col" class="num">GB</th>' +
       '</tr></thead><tbody>' + rows.slice(0, 8).map(function (r) {
-        return '<tr><td>' + r.rank + '</td><th scope="row"><a href="#team/' + r.id + '" title="' + ui.esc(r.full) + '">' + ui.esc(r.team) + '</a></th><td class="num">' + r.w + '</td><td class="num">' + r.l + '</td><td class="num">' + r.gb + '</td></tr>';
+        return '<tr><td>' + r.rank + '</td><th scope="row"><a href="#team/' + EGE.franchises.code(r.id, EGE.config.year) + '" title="' + ui.esc(r.full) + '">' + ui.esc(r.team) + '</a></th><td class="num">' + r.w + '</td><td class="num">' + r.l + '</td><td class="num">' + r.gb + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
 
