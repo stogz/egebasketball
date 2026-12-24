@@ -57,5 +57,26 @@
     return { players: players, rating: { off: t.rating[0], def: t.rating[1] } };
   }
 
-  EGE.past = { year: D.year, standings: standings, team: team, stats: stats };
+  /* the real 1997 playoffs, a round at a time: each series' winner and the
+     games it lost on the way */
+  var PLAYOFFS = [
+    { chi: 0, atl: 2, nyk: 0, mia: 2, uta: 0, lal: 1, hou: 0, okc: 2 },
+    { chi: 1, mia: 3, uta: 1, hou: 3 },
+    { chi: 1, uta: 2 },
+    { chi: 2 }
+  ];
+  /* as data.bracket gives them */
+  function bracket() {
+    var S = EGE.season;
+    var seeds = {};
+    ['East', 'West'].forEach(function (c) { seeds[c] = F.finish1996[c].slice(0, 8).map(function (r) { return r[0]; }); });
+    return S.tree(D.year, seeds, function (id, round, ids) {
+      var winner = ids.filter(function (t) { return PLAYOFFS[round - 1][t] !== undefined; })[0];
+      var wins = {};
+      ids.forEach(function (t) { wins[t] = t === winner ? Math.ceil(S.bestOf(D.year, round) / 2) : PLAYOFFS[round - 1][winner]; });
+      return { wins: wins, winner: winner };
+    });
+  }
+
+  EGE.past = { year: D.year, standings: standings, team: team, stats: stats, bracket: bracket };
 }());

@@ -700,6 +700,94 @@
     });
   }
 
+  /* --- the bracket, to draw (js/bracket.js) ----------------------------------------------
+     All 15 series, whoever is in them so far:
+       { id, round, conf, slot, best, teams: [top, bottom], winner, started }
+       a team: { id, seed, wins } (wins: null before the series starts), or
+       null while nobody has won that spot yet. In the first round the better
+       seed is on top; after that, whoever came from the series above.
+     seeds: { East: [ids, 1 to 8], West }; found(id, round, team ids): that
+     series as played, { wins: { team id: games won }, winner }, or null. */
+  function tree(year, seeds, found) {
+    var out = [];
+    var byKey = {};
+    function add(id, round, conf, slot, teams) {
+      var f = found(id, round, teams.map(function (t) { return t && t.id; }));
+      var se = { id: id, round: round, conf: conf, slot: slot, best: bestOf(year, round), started: !!f, winner: f && f.winner || null,
+        teams: teams.map(function (t) { return t && { id: t.id, seed: t.seed, wins: f ? f.wins[t.id] || 0 : null }; }) };
+      byKey[id] = se;
+      out.push(se);
+    }
+    function through(id) {
+      var se = byKey[id];
+      return se.winner ? se.teams.filter(function (t) { return t.id === se.winner; })[0] : null;
+    }
+    ['East', 'West'].forEach(function (conf) {
+      var k = conf.charAt(0);
+      PAIRS.forEach(function (p, i) {
+        add('R1' + k + (i + 1), 1, conf, i + 1, p.map(function (seed) { return { id: seeds[conf][seed - 1], seed: seed }; }));
+      });
+      add('R2' + k + '1', 2, conf, 1, [through('R1' + k + '1'), through('R1' + k + '2')]);
+      add('R2' + k + '2', 2, conf, 2, [through('R1' + k + '3'), through('R1' + k + '4')]);
+      add('R3' + k + '1', 3, conf, 1, [through('R2' + k + '1'), through('R2' + k + '2')]);
+    });
+    add('R4F1', 4, null, 1, [through('R3E1'), through('R3W1')]);
+    return { year: year, series: out, champion: byKey.R4F1.winner };
+  }
+
+  /* before the playoffs: who would meet if the season ended today, and how
+     sure that is. rows: a conference's standings, best first, { id, w, l };
+     of: games in the season. Each team in the first round also gets
+       sure: 'open'  it could still miss the playoffs
+             'in'    it's in, its seed can still change
+             'set'   that's its seed
+     Worked out from wins alone (no tiebreakers or who still plays whom), so
+     it can be a game or two late, never early. */
+  function picture(year, rows, of) {
+    var seeds = {};
+    var sure = {};
+    var all = rows.East.concat(rows.West);
+    var over = all.length > 0 && all.every(function (r) { return r.w + r.l >= of; });
+    ['East', 'West'].forEach(function (conf) {
+      var seen = {};
+      var list = rows[conf].map(function (r) {
+        var d = divisionOf(year, r.id);
+        var t = { id: r.id, div: d, divLeader: !seen[d], w: r.w, max: r.w + Math.max(0, of - r.w - r.l) };
+        seen[d] = true;
+        return t;
+      });
+      var divs = Object.keys(seen);
+      seeds[conf] = seedsFor(year, list);
+      seeds[conf].forEach(function (id, i) {
+        var t = list.filter(function (x) { return x.id === id; })[0];
+        var range = over ? [i + 1, i + 1] : reach(year, t, list, divs);
+        sure[id] = range[0] === range[1] ? 'set' : (range[1] <= 8 ? 'in' : 'open');
+      });
+    });
+    var out = tree(year, seeds, function () { return null; });
+    out.series.forEach(function (se) { se.teams.forEach(function (t) { if (t) { t.sure = sure[t.id]; } }); });
+    out.preview = true;
+    out.done = all.length ? Math.min(1, all.reduce(function (n, r) { return n + r.w + r.l; }, 0) / (of * all.length)) : 0;
+    return out;
+  }
+  /* the best and the worst seed a team can still end up with */
+  function reach(year, t, list, divs) {
+    var others = list.filter(function (x) { return x !== t; });
+    var above = others.filter(function (x) { return x.max >= t.w; });     /* could pass it */
+    var gone = others.filter(function (x) { return x.w > t.max; });       /* out of its reach */
+    function inDiv(set, d) { return set.some(function (x) { return x.div === d; }); }
+    function count(set) { return divs.filter(function (d) { return d !== t.div && inDiv(set, d); }).length; }
+    if (year >= 2015) { return [1 + gone.length, 1 + above.length]; }
+    var top4 = year >= 2006;
+    var best;
+    if (!inDiv(gone, t.div)) { best = top4 ? Math.min(4, 1 + gone.length) : 1 + count(gone); }
+    else { best = top4 ? 1 + gone.length : 1 + divs.length + gone.length - count(gone) - 1; }
+    var worst;
+    if (!inDiv(above, t.div)) { worst = top4 ? Math.min(4, 1 + above.length) : 1 + count(above); }
+    else { worst = 1 + above.length + divs.length - 1 - count(above); }
+    return [best, worst];
+  }
+
   /* --- LIVES ---------------------------------------------------------------------------
      As soon as the schedule is out, each of the six gets five games a season
      to premiere LIVE: one in each fifth of his team's schedule, the biggest
@@ -765,6 +853,9 @@
     standings: standings,
     gameMeta: gameMeta,
     regular: regular,
+    bestOf: bestOf,
+    tree: tree,
+    picture: picture,
     assignLives: assignLives
   };
 }());

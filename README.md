@@ -22,8 +22,8 @@ reloading the site, and back/forward work.
 | --- | --- |
 | `#home` (or nothing) | Home dashboard: this week's results, the main menu, the six, standings, leaders, news |
 | `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
-| `#teams` | East and West standings, with a list and arrows for other seasons (`#teams/97` is 1996-97). While the six are in high school it's greyed out for everyone but the admin, who sees 1997-98 before opening night; it opens by itself when the league's date gets there (`#team/...` too) |
-| `#team/lal98` | One team in one season (`lal98` is the 1997-98 Lakers, `chi97` the 1996-97 Bulls; `#team/lal` is this season), with a list and arrows to go through its seasons back to 1996-97, through every move and new name (`chh02`, `noh03`, `nop14`): record, conference place, win %, offensive and defensive rating; the starting five; every player's stats, sorted by any column (per game or totals; regular season, playoffs or both); everyone's salary for six seasons, with a meter that's full at the salary cap and marked at the salary floor; then its front office's mode and why, and the roster |
+| `#teams` | East and West standings, with a list and arrows for other seasons (`#teams/97` is 1996-97), a line under the last playoff spot, and that season's playoff bracket. While the six are in high school it's greyed out for everyone but the admin, who sees 1997-98 before opening night; it opens by itself when the league's date gets there (`#team/...` too) |
+| `#team/lal98` | One team in one season (`lal98` is the 1997-98 Lakers, `chi97` the 1996-97 Bulls; `#team/lal` is this season), with a list and arrows to go through its seasons back to 1996-97, through every move and new name (`chh02`, `noh03`, `nop14`): record, conference place, win %, offensive and defensive rating; the starting five; every player's stats, sorted by any column (per game or totals; regular season, playoffs or both); everyone's salary for six seasons, with a meter that's full at the salary cap and marked at the salary floor |
 | `#stogsdill` | A player's card (any player's id): ratings, career (the road, recruiting and signing a college, declaring for the draft, draft stock), game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own, pros only), hot streaks (lighting them on your own), booster schedule on your own |
 | `#timeline` | Where the site is on the timeline and the preview switcher (`#timeline/preview`), the six's road season by season (`/road`), any season's calendar (`/calendar`), the drafts with the lottery (`/draft`), the NBA season by season (`/eras`) |
 | `#camps` | The five summer training camps after the junior year: what each pays in XP, Rep and hot streaks, signing up (your own), how your week went, and where the six went |
@@ -89,6 +89,7 @@ js/sample-data.js    SAMPLE players, scores and schedule (made-up numbers)
 js/data.js           the data layer every page goes through
 js/auth.js           who is logged in
 js/shell.js          header, bell, ticker and footer shared by every view
+js/bracket.js        the playoff bracket, drawn (the Teams page)
 js/router.js         reads the # address and draws that view
 js/pages/*.js        one script per view
 tools/calibrate.js   checks the overall against the ladder (node tools/calibrate.js)
@@ -283,6 +284,14 @@ overtimes in 100 games. A game takes about 3 ms.
 the NBA set them, no three nights running, off on Christmas Eve and the
 All-Star break. Then the playoffs: 16 teams, best-of-5 first rounds until
 2003, home court 2-2-1-1-1 (2-3-2 in the Finals through 2013).
+
+**The bracket** under the standings (`js/bracket.js`, from `data.bracket(year)`)
+shows every series with the games each team won. Until the playoffs start
+it's a preview of who would meet if the season ended today: a team is gray
+while it could still miss the playoffs, in color once it's in, and its seed
+lights up once it can't change (`picture()` in `js/season.js`; never too
+early, at most a game or two late). 1996-97 has the real 1997 playoffs
+(`js/past.js`).
 
 **The admin plays it two weeks at a time** (`#sim`). Play the next two
 weeks, look over every score, box score and play-by-play, play any game

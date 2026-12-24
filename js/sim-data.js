@@ -161,6 +161,31 @@
     return Date.now() < lv.startAt + (lv.duration || 0);
   }
 
+  /* the playoffs without the LIVES nobody has watched yet: a series stops
+     before one, and whatever came of it isn't known */
+  function shownPlayoffs(st) {
+    if (!st.playoffs) { return null; }
+    var po = clone(st.playoffs);
+    var known = {};
+    po.series = po.series.filter(function (se) {
+      var k = se.id.charAt(2);
+      var from = { 2: ['R1' + k + (se.slot * 2 - 1), 'R1' + k + se.slot * 2], 3: ['R2' + k + '1', 'R2' + k + '2'], 4: ['R3E1', 'R3W1'] }[se.round] || [];
+      if (!from.every(function (id) { return known[id]; })) { return false; }
+      for (var i = 0; i < se.games.length; i += 1) {
+        if (hidden(st, se.games[i].id)) {
+          se.games = se.games.slice(0, i);
+          se.wins = [0, 0];
+          se.games.forEach(function (g) { var s = st.results[g.id].s; se.wins[(s[0] > s[1]) === (g.home === se.hi) ? 0 : 1] += 1; });
+          se.winner = null;
+          se.end = null;
+        }
+      }
+      known[se.id] = !!se.winner;
+      return true;
+    });
+    return po;
+  }
+
   /* the season's totals without the LIVES nobody has watched yet */
   function shownTotals(st) {
     var ids = Object.keys(st.lives).filter(function (id) { return st.results[id] && hidden(st, id); });
@@ -648,7 +673,30 @@
       Object.keys(shown.results).forEach(function (id) { if (hidden(st, id)) { delete shown.results[id]; } });
       var table = S.standings(shown, ctxFor(year));
       var played = S.regular(shown).filter(function (g) { return shown.results[g.id]; }).length;
-      return ok({ table: table, games: played, of: S.regular(shown).length, playoffs: st.playoffs, champion: st.champion });
+      var po = shownPlayoffs(st);
+      return ok({ table: table, games: played, of: S.regular(shown).length, playoffs: po,
+        champion: po && po.series.some(function (se) { return se.round === 4 && se.winner; }) ? st.champion : null });
+    },
+
+    /* the playoff bracket of a season (S.tree): as it was played, or, until
+       the playoffs start, a preview off the standings (S.picture) with
+       preview: true and done: how much of the season is played, 0 to 1 */
+    bracket: function (year) {
+      year = year || data.teamsYear();
+      if (EGE.past && year === EGE.past.year) { return ok(EGE.past.bracket()); }
+      var st = load().seasons[year];
+      var po = st && st.published ? shownPlayoffs(st) : null;
+      if (po) {
+        return ok(S.tree(year, po.seeds, function (id) {
+          var se = po.series.filter(function (x) { return x.id === id; })[0];
+          if (!se) { return null; }
+          var wins = {};
+          wins[se.hi] = se.wins[0];
+          wins[se.lo] = se.wins[1];
+          return { wins: wins, winner: se.winner };
+        }));
+      }
+      return data.listStandings(year).then(function (s) { return S.picture(year, { East: s.east, West: s.west }, s.of); });
     },
 
     /* a team's season in the sim: { players: { id: { rs, po } } totals,
