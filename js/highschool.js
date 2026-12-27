@@ -2,11 +2,12 @@
    EGE in the NBA: high school (the six's junior and senior years, 1995-97)
    Website.md: Rep (Reputation), and the high-school side of the sim.
 
-   PROGRAM LEVELS. Nobody has picked a high school yet, so nothing here is
-   a real school or a real schedule. A program is a level of competition,
-   from a national power down to a small school: how good the team around
-   you is, how good the teams you play are, and how many scouts come to
-   watch. When the six pick their schools, each school gets a level.
+   PROGRAM LEVELS. The six picked their schools (js/schools.js), but they
+   all play at the same level for now (SAMPLE_PROGRAM in js/data.js), so
+   nobody's Rep gains or loses from a school's size. A program is a level
+   of competition, from a national power down to a small school: how good
+   the team around you is, how good the teams you play are, and how many
+   scouts come to watch.
 
    GAMES are played by the game engine at high-school level (js/game.js,
    LEVELS.hs: 8-minute quarters, no shot clock, out on five fouls, the
@@ -120,7 +121,7 @@
      n games against made-up opponents of the level's competition (a few
      cupcakes, a few tough nights), half at home. Returns every game with
      the score, the opponent's strength and each of our players' lines.
-     Not a schedule: the six haven't picked schools. */
+     Not a real schedule. */
   function playSeason(us, seed, opts) {
     opts = opts || {};
     var n = opts.games || 25;

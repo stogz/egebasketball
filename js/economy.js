@@ -31,6 +31,8 @@
        offered 7+ threes, a poor one 3+, for about the same expected payout.
        What pays is choosing deals well (and growing into them).
      - Points cost more the higher the rating, so the top is slow for all.
+     - Height makes some skills cheaper and others dearer (builds, below),
+       and the two sides even out: no height is the right answer.
    The one thing left that separates players is how well they spend.
    tools/economy-sim.js plays out whole careers to check it.
    ========================================================================== */
@@ -73,21 +75,75 @@
        50: 15 XP   60: 20   70: 30   75: 40   80: 55   85: 85   90: 160
        95: 445   98: 1,770
      Cheap at the bottom so high school and college move fast; a wall near
-     99 so only a generational player gets there. */
-  function pointCost(rating) {
+     99 so only a generational player gets there. That's the standard price;
+     a player pays it times their height's factor for that skill (below). */
+  function pointCost(rating, factor) {
     if (rating >= A.max) { return Infinity; }
-    return round5(TUNE.xpUnit * Math.pow(100 / (100 - rating), TUNE.costPower));
+    var standard = round5(TUNE.xpUnit * Math.pow(100 / (100 - rating), TUNE.costPower));
+    return factor == null ? standard : Math.max(1, Math.round(standard * factor));
   }
 
   /* XP for `steps` points starting at `rating`, each priced where it lands */
-  function costFor(rating, steps) {
+  function costFor(rating, steps, factor) {
     var total = 0;
     for (var i = 0; i < steps; i += 1) {
-      var c = pointCost(rating + i);
+      var c = pointCost(rating + i, factor);
       if (!isFinite(c)) { return Infinity; }
       total += c;
     }
     return total;
+  }
+
+  /* --- builds: what height does to the price of a skill ---------------------------
+     Sam (2026-12-27): builds have to be balanced. A guard picks up shooting
+     more easily (not for free: every point is still bought), and has a much
+     harder time with rebounding, hustle and interior defense. Over 6'8" the
+     three is the hard one, while the mid-range stays easy enough.
+
+     Each family of skills has a factor on the standard price at five
+     heights; heights in between are read off the line between them, and
+     past the ends it stays flat. A skill in no family costs the standard
+     price at every height (passing, vision, shot IQ, layups ...), and so
+     does everything until a player has picked a height. Athletics are
+     trained, not bought, so height doesn't touch them.
+
+     It's height, not a position label: a position is only what the ratings
+     add up to (attributes.js), so it can't be switched for cheaper points.
+
+     What each height saves on its own skills it pays back on the others it
+     needs, so the same XP buys about the same overall at any height:
+     tools/build-check.js measures that. Change a factor, run it. */
+  var BUILD_HEIGHTS = [73, 77, 80, 82, 84];     /* 6'1", 6'5", 6'8", 6'10", 7'0" */
+  var BUILDS = [
+    { key: 'three', label: 'Three-point', skills: ['three'], factor: [0.88, 0.92, 1, 1.4, 1.8] },
+    { key: 'shooting', label: 'Shooting off the catch and the dribble', skills: ['spot_up', 'transition', 'off_screen', 'pull_up', 'step_back'], factor: [0.9, 0.93, 1, 1.1, 1.25] },
+    { key: 'midrange', label: 'Mid-range and free throws', skills: ['deep_mid', 'close_mid', 'free_throw'], factor: [0.92, 0.95, 1, 1, 1] },
+    { key: 'ball', label: 'Ball handling and guarding the ball', skills: ['handle', 'security', 'poa', 'driving', 'floater'], factor: [1, 1, 1, 1.15, 1.35] },
+    { key: 'wing', label: 'Guarding wings', skills: ['wing'], factor: [1.35, 1.15, 1, 1, 1.15] },
+    { key: 'inside', label: 'Post game and dunks inside', skills: ['post', 'post_moves', 'stand_dunk'], factor: [1.4, 1.2, 1, 1, 1] },
+    { key: 'glass', label: 'Rebounding and hustle', skills: ['oreb', 'dreb', 'hustle'], factor: [1.9, 1.6, 1, 0.9, 0.9] },
+    { key: 'interior', label: 'Rim protection and shot blocking', skills: ['rim', 'block'], factor: [2.2, 1.8, 1.1, 0.9, 0.9] },
+    { key: 'help', label: 'Off-ball help', skills: ['help'], factor: [1.4, 1.25, 1, 1, 1] }
+  ];
+  var BUILD_OF = {};
+  BUILDS.forEach(function (b) { b.skills.forEach(function (k) { BUILD_OF[k] = b; }); });
+
+  /* a build family's factor at a height (inches; null: not picked yet) */
+  function buildFactor(b, height) {
+    if (!height) { return 1; }
+    var h = BUILD_HEIGHTS;
+    if (height <= h[0]) { return b.factor[0]; }
+    for (var i = 1; i < h.length; i += 1) {
+      if (height <= h[i]) {
+        return Math.round((b.factor[i - 1] + (b.factor[i] - b.factor[i - 1]) * (height - h[i - 1]) / (h[i] - h[i - 1])) * 100) / 100;
+      }
+    }
+    return b.factor[h.length - 1];
+  }
+  /* what a skill's points cost at a height, against the standard price */
+  function skillFactor(key, height) {
+    var b = BUILD_OF[key];
+    return b ? buildFactor(b, height) : 1;
   }
 
   /* --- offseason training (Athletics only) ------------------------------------
@@ -501,6 +557,9 @@
     packPrices: PACK_PRICES,
     pointCost: pointCost,
     costFor: costFor,
+    builds: BUILDS,
+    buildFactor: buildFactor,
+    skillFactor: skillFactor,
     TRAINING_GAIN: TRAINING_GAIN,
     trainingCost: trainingCost,
     campXp: campXp,

@@ -603,6 +603,14 @@
     return r;
   }
 
+  /* one of the six as the game engine takes a player */
+  function playerOf(p, r) {
+    var out = { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean };
+    if (p.height) { out.height = p.height; }
+    return out;
+  }
+  function heightLabel(inches) { return inches ? Math.floor(inches / 12) + '-' + (inches % 12) : 'TBD'; }
+
   /* pos stays TBD until the draft, so the overall is at the best position */
   function summary(p, state) {
     var r = ratingsFor(p, state);
@@ -613,7 +621,8 @@
     return {
       id: p.id, first: p.first, last: p.last, name: p.first + ' ' + p.last,
       initials: p.first.charAt(0) + p.last.charAt(0),
-      team: c.team.name, teamShort: c.team.short, teamId: c.team.id || '', pos: 'TBD', jersey: 'TBD', height: 'TBD', weight: 'TBD',
+      team: c.team.name, teamShort: c.team.short, teamId: c.team.id || '', pos: 'TBD', jersey: 'TBD', weight: 'TBD',
+      height: heightLabel(p.height), inches: p.height || null, from: p.from || 'TBD',
       conference: c.team.conf, experience: st.classYear || (st.level === 'nba' ? (st.seasonsInNba === 1 ? 'Rookie' : 'Year ' + st.seasonsInNba) : st.label),
       draft: d ? d.year + ' · Rd ' + d.round + ', No. ' + d.pick + ' · ' + d.team.abbr : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : 'TBD'),
       ovr: ovr, tier: A.tier(ovr), level: A.level(ovr).label, trend: live() ? null : p.trend,
@@ -647,11 +656,10 @@
   function savedCareer(state, id) { return ((state.users[id] || {}).career) || {}; }
 
   /* --- high school: the six's sample seasons and Rep -------------------------------
-     Nobody has picked a high school yet, so each of the six plays a SAMPLE
-     season (js/highschool.js: made-up teammates and opponents at one
-     program level, SAMPLE_PROGRAM, under his placeholder school's name),
-     by the game engine at high-school level. Rep reads it. The games use
-     his ratings that season before any points he buys, so a game already
+     In sample mode each of the six plays a SAMPLE season at the school they
+     picked (js/highschool.js: made-up teammates and opponents at one
+     program level, SAMPLE_PROGRAM, the same for all six), by the game
+     engine at high-school level. Rep reads it. The games use his ratings that season before any points he buys, so a game already
      played never changes; they're kept in this browser (`ege.hs.v1`)
      because they take a moment to play.
      Neon: hs_games (player_id, season, n, home, us, them, opp_strength,
@@ -672,12 +680,17 @@
     return { sec: Math.round(b.sec), starter: b.starter, pts: b.pts, fgm: b.fgm, fga: b.fga, tpm: b.tpm, tpa: b.tpa, ftm: b.ftm, fta: b.fta,
       oreb: b.oreb, dreb: b.dreb, ast: b.ast, stl: b.stl, blk: b.blk, tov: b.tov, pf: b.pf };
   }
+  /* a season kept from before a change of position, height or school is
+     played again */
+  function hsKey(p, year) {
+    return [p.id, year, EGE.game.VERSION, SAMPLE_PROGRAM, p.lean, p.height || 0, SCH.sixSchools[p.id]].join(':');
+  }
   function hsSeason(p, year) {
-    var key = p.id + ':' + year + ':' + EGE.game.VERSION + ':' + SAMPLE_PROGRAM;
+    var key = hsKey(p, year);
     var store = hsStore();
     if (store[key]) { return store[key]; }
     var r = baseRatings(p, baseAt(p, year));
-    var me = { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean };
+    var me = playerOf(p, r);
     var school = SCH.highSchoolOf(p.id);
     var us = EGE.hs.team(SAMPLE_PROGRAM, 'six:' + p.id + ':' + year, { with: [me], name: school.short });
     var games = EGE.hs.playSeason(us, 'six:' + p.id + ':' + year, { games: HS_GAMES, year: year });
@@ -705,7 +718,7 @@
     var lit = litFor(state, p.id).filter(function (l) { return l.year === year && l.level === 'hs'; });
     if (!lit.length) { return base; }
     var store = hsStore();
-    var baseKey = p.id + ':' + year + ':' + EGE.game.VERSION + ':' + SAMPLE_PROGRAM;
+    var baseKey = hsKey(p, year);
     var team = null;
     var fresh = false;
     var games = base.games.map(function (g) {
@@ -716,7 +729,7 @@
       if (!store[key]) {
         if (!team) {
           var r = baseRatings(p, baseAt(p, year));
-          var me = { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean };
+          var me = playerOf(p, r);
           team = { me: me, us: EGE.hs.team(SAMPLE_PROGRAM, 'six:' + p.id + ':' + year, { with: [me], name: SCH.highSchoolOf(p.id).short }) };
         }
         var res = EGE.hs.playGame(EGE.hs.withStreak(team.us, p.id, b), 'six:' + p.id + ':' + year, g.n - 1, null, { year: year });
@@ -736,11 +749,11 @@
      results for good in league_state 'hs:<year>' ({ weeks, games: { id:
      [game, ...] } }), pays each of them his game, and moves the date on. */
   function hsRow(year) { return (N && N.leagueState('hs:' + year)) || { weeks: 0, games: {} }; }
-  /* One game a school a week. The six play for four schools (Hatch and
-     Vitel are teammates at Bloomington): a school is one team with all of
-     its six on it, and when two of those schools meet (Normal Community
-     and Bloomington open the season against each other) it's one game, so
-     every one of the six in it has the same score. */
+  /* One game a school a week. A school is one team with all of its six on
+     it, and when two of the six's schools are on each other's schedule the
+     same week it's one game, so every one of the six in it has the same
+     score. (Today they're at six different schools that never meet, but
+     Sam hasn't picked one yet.) */
   function hsSchools() {
     var out = [];
     S.players.forEach(function (p) { var s = SCH.highSchoolOf(p.id); if (s && out.indexOf(s.id) < 0) { out.push(s.id); } });
@@ -782,7 +795,7 @@
     var sc = SCH.highSchools[schoolId];
     var mine = membersAt(schoolId).map(function (p) {
       var r = ratingsFor(p, state, year);
-      return { p: p, me: { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean }, streaks: [] };
+      return { p: p, me: playerOf(p, r), streaks: [] };
     });
     var us = EGE.hs.team(SAMPLE_PROGRAM, schoolSeed(schoolId, year), { with: mine.map(function (x) { return x.me; }), name: sc.short });
     if (n) {
@@ -938,10 +951,10 @@
     var r = baseRatings(p, baseAt(p, T.classOf - 2));
     Object.keys(pick.bumps).forEach(function (k) { if (r[k] != null) { r[k] = clamp(r[k] + pick.bumps[k], 25, 99); } });
     var sig = Object.keys(pick.bumps).sort().map(function (k) { return k + pick.bumps[k]; }).join(',');
-    var key = 'camp:' + p.id + ':' + camp.key + ':' + EGE.game.VERSION + ':' + sig + ':' + Math.round(rep * 10);
+    var key = 'camp:' + hsKey(p, T.classOf - 2) + ':' + camp.key + ':' + sig + ':' + Math.round(rep * 10);
     var store = hsStore();
     if (!store[key]) {
-      var me = { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean };
+      var me = playerOf(p, r);
       var res = CP.attend(camp.key, me, rep, SCH.highSchoolOf(p.id).state, 'six:' + p.id);
       res.games = res.games.map(function (g) { return Object.assign({}, g, { box: slimBox(g.box) }); });
       res.grade = res.grade.key;
@@ -1203,7 +1216,7 @@
     var st = T.stage(c, year);
     if (st.level === 'hs') {
       var hs = SCH.highSchools[c.highSchool];
-      return { kind: 'hs', name: hs.name, short: hs.short, conf: hs.league, place: hs.city + ', ' + hs.state };
+      return { kind: 'hs', name: hs.name, short: hs.short, conf: hs.league, place: hs.city ? hs.city + ', ' + hs.state : 'TBD' };
     }
     if (st.level === 'college') {
       var col = c.college ? SCH.college[c.college] : null;
@@ -1366,7 +1379,7 @@
 
   /* where the six are right now, as a short line for the ticker */
   function stageLine(p, c) {
-    if (c.stage.level === 'hs') { return p.last.toUpperCase() + ': ' + c.stage.classYear.toUpperCase() + ' AT ' + c.team.short.toUpperCase(); }
+    if (c.stage.level === 'hs') { return p.last.toUpperCase() + ': ' + c.stage.classYear.toUpperCase() + (SCH.highSchoolOf(p.id).undecided ? ', HIGH SCHOOL UNDECIDED' : ' AT ' + c.team.short.toUpperCase()); }
     if (c.stage.level === 'college') { return p.last.toUpperCase() + ': ' + c.stage.classYear.toUpperCase() + ' AT ' + c.team.short.toUpperCase(); }
     if (c.stage.level === 'nba') { return p.last.toUpperCase() + ': ' + c.team.short + (c.drafted ? ' (NO. ' + c.drafted.pick + ' IN ' + c.drafted.year + ')' : ''); }
     return p.last.toUpperCase() + ': FREE AGENT';
@@ -1677,7 +1690,8 @@
         trainingPrice: X.trainingCost(u.training) });
     },
 
-    /* Neon: POST /rpc/buy_rating { attribute, steps } -> checks XP server-side */
+    /* Neon: POST /rpc/buy_rating { attribute, steps } -> checks XP server-side
+       (the price depends on the player's height: js/economy.js, builds) */
     buyRating: function (userId, key, steps) {
       return change(function () {
         var state = load();
@@ -1687,7 +1701,7 @@
         if (!attr) { return fail('Unknown rating'); }
         if (attr.trainingOnly) { return fail(attr.label + ' only goes up through training.'); }
         var before = ratingsFor(p, state);
-        var cost = X.costFor(before[key], steps);
+        var cost = X.costFor(before[key], steps, X.skillFactor(key, p.height));
         if (!isFinite(cost)) { return fail(attr.label + ' is maxed out.'); }
         if (cost > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(cost) + '.'); }
         var ovrBefore = A.overall(before);

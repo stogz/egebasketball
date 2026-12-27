@@ -202,6 +202,11 @@
         '</tr></thead><tbody><tr><th scope="row">NEXT POINT</th>' + rungs.map(function (r) { return '<td class="num">' + X.pointCost(r) + '</td>'; }).join('') +
         '</tr><tr><th scope="row">+5 FROM HERE</th>' + rungs.map(function (r) { var c = X.costFor(r, 5); return '<td class="num">' + (isFinite(c) ? c : '—') + '</td>'; }).join('') +
         '</tr></tbody>';
+      var tall = [73, 77, 80, 82, 84];
+      $('build-table').innerHTML = '<thead><tr><th scope="col">AT A HEIGHT OF</th>' + tall.map(function (h) { return '<th scope="col" class="num">' + Math.floor(h / 12) + '-' + (h % 12) + '</th>'; }).join('') +
+        '</tr></thead><tbody>' + X.builds.map(function (b) {
+          return '<tr><th scope="row">' + ui.esc(b.label) + '</th>' + tall.map(function (h) { return '<td class="num">' + (ui.buildPct(X.buildFactor(b, h)) || '—') + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody>';
 
       var b = X.boosters;
       $('xp-extras').innerHTML =

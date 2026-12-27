@@ -32,6 +32,17 @@
         '<span class="tier__value">' + ovr + '</span></span>';
     },
 
+    /* what a height does to a skill's price (js/economy.js, builds):
+       buildPct(0.9) "−10%", buildPct(1.6) "+60%", '' at the standard price */
+    buildPct: function (factor) {
+      var n = Math.round((factor - 1) * 100);
+      return n ? (n > 0 ? '+' : '−') + Math.abs(n) + '%' : '';
+    },
+    buildTag: function (factor, height) {
+      var t = ui.buildPct(factor);
+      return t ? '<span class="build build--' + (factor < 1 ? 'less' : 'more') + '">' + t + ' XP AT ' + ui.esc(height) + '</span>' : '';
+    },
+
     /* Rep (js/highschool.js) on a bar to 100, with the Nike camp's line */
     repMeter: function (rep, mark) {
       var w = Math.max(0, Math.min(100, rep));

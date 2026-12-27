@@ -41,6 +41,10 @@
     if (arg === 'boosters') { openTab($('t-boosters')); }
     if (arg === 'training') { openTab($('t-training')); }
 
+    /* a skill's price for your height (js/economy.js, builds) */
+    function factor(a) { return X.skillFactor(a.key, player.inches); }
+    function nextPoint(a) { return X.pointCost(player.ratings[a.key], factor(a)); }
+
     $('price-line').textContent = [50, 70, 80, 90, 95].map(function (n) { return X.fmtXp(X.pointCost(n)) + ' at ' + n; }).join(', ');
 
     /* --- group and sort menus ------------------------------------------ */
@@ -82,12 +86,12 @@
       if (sort === 'high') { list = list.slice().sort(function (a, b) { return r[b.key] - r[a.key]; }); }
       if (sort === 'cheap') {
         list = list.filter(function (a) { return !a.trainingOnly; })
-          .sort(function (a, b) { return X.pointCost(r[a.key]) - X.pointCost(r[b.key]); });
+          .sort(function (a, b) { return nextPoint(a) - nextPoint(b); });
       }
       /* what moves the overall: core skills first, cheapest first within each */
       if (sort === 'counts') {
         list = list.filter(function (a) { return !a.trainingOnly; }).sort(function (a, b) {
-          return (b.weight[pos] - a.weight[pos]) || (X.pointCost(r[a.key]) - X.pointCost(r[b.key]));
+          return (b.weight[pos] - a.weight[pos]) || (nextPoint(a) - nextPoint(b));
         });
       }
       var groupLabel = {};
@@ -96,14 +100,14 @@
         var buy = a.trainingOnly
           ? '<span class="rating-row__lock">TRAINING ONLY</span>'
           : '<span class="buy-row">' + [1, 2, 4].map(function (n) {
-            var cost = X.costFor(r[a.key], n);
+            var cost = X.costFor(r[a.key], n, factor(a));
             return '<button class="btn-95 buy-mini" type="button" data-buy="' + a.key + '" data-n="' + n + '"' +
               (isFinite(cost) ? '' : ' disabled') + ' aria-label="' + (isFinite(cost) ? 'Buy ' + n + ' ' + a.label + ' for ' + X.fmtXp(cost) : a.label + ' can\'t go that high') + '">+' + n +
               '<small>' + (isFinite(cost) ? X.fmtXp(cost) : '—') + '</small></button>';
           }).join('') + '</span>';
         return '<div class="rating-row"><span class="rating-row__name">' + a.label +
           '<span class="rating-row__group">' + groupLabel[a.group] + ' · <span class="imp imp--' + a.weight[pos] + '">' +
-          IMPORTANCE[a.weight[pos]] + ' at ' + pos + '</span></span></span>' +
+          IMPORTANCE[a.weight[pos]] + ' at ' + pos + '</span>' + ui.buildTag(a.trainingOnly ? 1 : factor(a), player.height) + '</span></span>' +
           '<span class="rating-bar" aria-hidden="true"><span style="width:' + r[a.key] + '%"></span></span>' +
           '<span class="rating-row__num">' + r[a.key] + '</span>' + buy + '</div>';
       }).join('');
