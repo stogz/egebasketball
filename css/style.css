@@ -791,6 +791,10 @@ img.icon { image-rendering: pixelated; }
 .imp--2 { color: #00407a; }
 .imp--1 { color: #555555; }
 .imp--0 { color: #8a8a8a; }
+/* what your height does to a skill's price */
+.build { display: block; font-family: var(--font-pixel); font-size: 10px; letter-spacing: 1px; }
+.build--less { color: #005a16; }
+.build--more { color: #a30000; }
 .pip-col { width: 48px; text-align: center !important; white-space: nowrap; }
 .pip--3 { color: #005a16; font-weight: 700; }
 .pip--2 { color: #00407a; }

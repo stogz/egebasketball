@@ -2,11 +2,14 @@
    EGE in the NBA: schools. The six's high schools, the college programs
    of 1996-97 that can recruit them, and how offers come in.
 
-   HIGH SCHOOLS are the same ones as in EGE Football: Sam at Normal
-   Community, Paxon and Isaac teammates at Bloomington (both in the Big
-   Twelve Conference in central Illinois), Andrew at Wake Forest (called
-   Wake Forest-Rolesville in the 1990s), Cooper at Carlsbad, Jaykeb at Naples.
-   Opponents are only for the sample schedules until the sim plays real ones.
+   HIGH SCHOOLS are the six's own picks (Sam's form, 2026-12-27): Paxon at
+   Rainier Beach in Seattle, Isaac at Bloomington, Cooper at Santa Monica
+   (Samohi), Jaykeb at Willits. Andrew asked for Carolina without a school:
+   Claude picked Laney in Wilmington, the school of another tall guard,
+   Michael Jordan. Sam hasn't picked one: `undecided` (no city or state,
+   opponents TBD) until then, so nothing on the site guesses.
+   Each school's opponents are its league and its neighbors, the league
+   first; they're names on a schedule, not the real 1995-97 one.
 
    COLLEGES: Division I programs with their 1996-97 conference and a
    prestige from 1 to 5 (5: the blue bloods of the 90s, Kentucky, Duke,
@@ -26,32 +29,34 @@
   var EGE = window.EGE = window.EGE || {};
 
   var HIGH_SCHOOLS = {
-    normal: { id: 'normal', name: 'Normal Community High School', short: 'Normal Community', mascot: 'Ironmen',
-      city: 'Normal', state: 'IL', league: 'Big Twelve Conference', region: 'midwest',
-      opponents: ['Bloomington', 'Peoria Richwoods', 'Champaign Central', 'Champaign Centennial', 'Danville', 'Urbana',
-        'Decatur Eisenhower', 'Decatur MacArthur', 'Peoria Manual', 'Peoria Central', 'Normal West', 'Pekin', 'Springfield Lanphier',
-        'Rockford Boylan', 'Galesburg', 'Quincy'] },
+    rainierbeach: { id: 'rainierbeach', name: 'Rainier Beach High School', short: 'Rainier Beach', mascot: 'Vikings',
+      city: 'Seattle', state: 'WA', league: 'Metro League', region: 'west',
+      opponents: ['Garfield', 'O\'Dea', 'Franklin', 'Seattle Prep', 'Blanchet', 'Chief Sealth', 'Cleveland', 'Ballard',
+        'Roosevelt', 'Nathan Hale', 'Ingraham', 'West Seattle', 'Eastside Catholic', 'Lakeside', 'Renton', 'Sammamish'] },
     bloomington: { id: 'bloomington', name: 'Bloomington High School', short: 'Bloomington', mascot: 'Purple Raiders',
       city: 'Bloomington', state: 'IL', league: 'Big Twelve Conference', region: 'midwest',
       opponents: ['Normal Community', 'Peoria Richwoods', 'Champaign Central', 'Champaign Centennial', 'Danville', 'Urbana',
         'Decatur Eisenhower', 'Decatur MacArthur', 'Peoria Manual', 'Peoria Central', 'Normal West', 'Pekin', 'Springfield Southeast',
         'Moline', 'Galesburg', 'Quincy'] },
-    wakeforest: { id: 'wakeforest', name: 'Wake Forest-Rolesville High School', short: 'Wake Forest-Rolesville', mascot: 'Cougars',
-      city: 'Wake Forest', state: 'NC', league: 'NCHSAA 4A', region: 'southeast',
-      opponents: ['Millbrook', 'Sanderson', 'Broughton', 'Enloe', 'Leesville Road', 'Garner', 'Athens Drive', 'Cary', 'Apex',
-        'Northern Durham', 'Franklinton', 'Louisburg', 'Southern Vance', 'Northern Vance', 'Wakefield', 'Durham Hillside'] },
-    carlsbad: { id: 'carlsbad', name: 'Carlsbad High School', short: 'Carlsbad', mascot: 'Lancers',
-      city: 'Carlsbad', state: 'CA', league: 'Avocado League', region: 'west',
-      opponents: ['Oceanside', 'El Camino', 'Fallbrook', 'San Dieguito', 'Torrey Pines', 'Vista', 'Rancho Buena Vista',
-        'Escondido', 'Orange Glen', 'San Pasqual', 'La Costa Canyon', 'Mission Hills', 'Poway', 'Mt. Carmel', 'Rancho Bernardo', 'Westview'] },
-    naples: { id: 'naples', name: 'Naples High School', short: 'Naples', mascot: 'Golden Eagles',
-      city: 'Naples', state: 'FL', league: 'FHSAA', region: 'southeast',
-      opponents: ['Lely', 'Barron Collier', 'Immokalee', 'Fort Myers', 'Cape Coral', 'Cypress Lake', 'North Fort Myers',
-        'Riverdale', 'Lehigh', 'Estero', 'Dunbar', 'Port Charlotte', 'Charlotte', 'LaBelle', 'Clewiston', 'Mariner'] }
+    santamonica: { id: 'santamonica', name: 'Santa Monica High School', short: 'Santa Monica', mascot: 'Vikings',
+      city: 'Santa Monica', state: 'CA', league: 'Ocean League', region: 'west',
+      opponents: ['Beverly Hills', 'Inglewood', 'Morningside', 'Hawthorne', 'Culver City', 'Leuzinger', 'Venice', 'Palisades',
+        'Westchester', 'University', 'Crossroads', 'St. Monica', 'Redondo Union', 'Mira Costa', 'Torrance', 'El Segundo'] },
+    laney: { id: 'laney', name: 'Emsley A. Laney High School', short: 'Laney', mascot: 'Buccaneers',
+      city: 'Wilmington', state: 'NC', league: 'Mideastern Conference', region: 'southeast',
+      opponents: ['New Hanover', 'Hoggard', 'South Brunswick', 'North Brunswick', 'West Brunswick', 'White Oak', 'Jacksonville', 'Kinston',
+        'Pender', 'Topsail', 'New Bern', 'Havelock', 'East Bladen', 'Whiteville', 'Goldsboro', 'Fayetteville Smith'] },
+    willits: { id: 'willits', name: 'Willits High School', short: 'Willits', mascot: 'Wolverines',
+      city: 'Willits', state: 'CA', league: 'North Central League I', region: 'west',
+      opponents: ['Fort Bragg', 'Ukiah', 'Kelseyville', 'Clear Lake', 'Lower Lake', 'Middletown', 'Cloverdale', 'St. Helena',
+        'Mendocino', 'Laytonville', 'Point Arena', 'Anderson Valley', 'Potter Valley', 'Round Valley', 'Healdsburg', 'Calistoga'] },
+    undecided: { id: 'undecided', undecided: true, name: 'High school undecided', short: 'Undecided', mascot: '',
+      city: '', state: '', league: 'TBD', region: null,
+      opponents: ['TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD', 'TBD'] }
   };
 
-  /* which school each of the six went to */
-  var SIX_SCHOOLS = { stogsdill: 'normal', hatch: 'bloomington', vitel: 'bloomington', parr: 'wakeforest', clark: 'carlsbad', stewart: 'naples' };
+  /* which school each of the six goes to */
+  var SIX_SCHOOLS = { stogsdill: 'undecided', hatch: 'rainierbeach', vitel: 'bloomington', parr: 'laney', clark: 'santamonica', stewart: 'willits' };
 
   /* region by state, for who recruits where */
   var REGION = {

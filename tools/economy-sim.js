@@ -8,6 +8,9 @@
      node tools/economy-sim.js --nfl        also replay them under EGE Football
                                             rules (pay by raw output) to show
                                             the snowball this economy avoids
+     node tools/economy-sim.js --heights    the same careers at four heights
+                                            instead: does height decide who
+                                            ends up best? (it shouldn't)
 
    Plays out whole careers with the real prices from js/economy.js: high-
    school junior in 1995-96, senior in 1996-97, college from 1997-98, the
@@ -15,7 +18,8 @@
    then the NBA until 37. Every game pays by grade (and the summer camp
    after the junior year pays its XP), NBA players sign
    contracts that pay XP salary and take sponsor deals, Athletics age from
-   30, and the XP gets spent between every block of games by one of five
+   30, every player is as tall as his position (that sets what each skill
+   costs), and the XP gets spent between every block of games by one of five
    spending styles:
 
      smart    each point where it moves the overall most per XP
@@ -55,7 +59,7 @@ function arg(name, fallback) {
   var i = args.indexOf(name);
   return i === -1 ? fallback : Number(args[i + 1]);
 }
-var RUNS = arg('--runs', 60);
+var RUNS = arg('--runs', args.indexOf('--heights') === -1 ? 60 : 24);
 var NFL = args.indexOf('--nfl') !== -1;
 var SET = args.indexOf('--set');
 if (SET !== -1) {
@@ -91,9 +95,11 @@ function gauss(rnd) {
 }
 
 /* --- a high-school junior: Sam's varsity rung (overall 50) ------------------ */
-function newPlayer(seed) {
+var TALL = { PG: 73, SG: 76, SF: 79, PF: 81, C: 84 };
+function newPlayer(seed, spot) {
   var rnd = EGE.rng('player:' + seed);
   var pos = A.positions[Math.floor(rnd() * 5)];
+  if (spot) { pos = spot.pos; }
   var r = {};
   A.list.forEach(function (a) {
     var w = a.weight[pos];
@@ -107,7 +113,7 @@ function newPlayer(seed) {
     A.list.forEach(function (a) { r[a.key] = A.clamp(r[a.key] + step); });
   }
   var fav = BUYABLE.slice().sort(function () { return rnd() - 0.5; }).slice(0, 10).map(function (a) { return a.key; });
-  return { ratings: r, fav: fav, rnd: rnd };
+  return { ratings: r, fav: fav, rnd: rnd, height: spot ? spot.height : TALL[pos] };
 }
 
 /* --- spending ---------------------------------------------------------------- */
@@ -127,8 +133,9 @@ function train(p, key) {
   }
 }
 
+function price(p, key, n) { return X.costFor(p.ratings[key], n, X.skillFactor(key, p.height)); }
 function buy(p, key, n) {
-  var cost = X.costFor(p.ratings[key], n);
+  var cost = price(p, key, n);
   p.xp -= cost;
   p.spent.points += cost;
   p.ratings[key] = A.clamp(p.ratings[key] + n);
@@ -143,7 +150,7 @@ var STYLES = {
       BUYABLE.forEach(function (a) {
         if (!a.weight[pos]) { return; }
         for (var n = 1; n <= 3; n += 1) {
-          var cost = X.costFor(p.ratings[a.key], n);
+          var cost = price(p, a.key, n);
           if (!isFinite(cost) || cost > p.xp) { break; }
           var gain = ovrAt(bump(p.ratings, a.key, n), pos) - base;
           if (gain > 0 && (!best || gain / cost > best.rate)) { best = { key: a.key, n: n, rate: gain / cost }; }
@@ -184,7 +191,7 @@ function lowestFirst(p, offseason, inList) {
     var low = list.filter(function (a) { return p.ratings[a.key] < A.max; })
       .sort(function (a, b) { return p.ratings[a.key] - p.ratings[b.key]; })[0];
     if (!low) { return; }
-    var cost = X.pointCost(p.ratings[low.key]);
+    var cost = price(p, low.key, 1);
     if (cost > p.xp) { return; }
     buy(p, low.key, 1);
   }
@@ -270,8 +277,8 @@ function signContract(p, year, age, style) {
 }
 
 function career(seed, style, opts) {
-  var base = newPlayer(seed);
-  var p = { ratings: base.ratings, fav: base.fav, rnd: EGE.rng('career:' + seed), xp: 0, deals: [], contract: null,
+  var base = newPlayer(seed, opts.spot);
+  var p = { ratings: base.ratings, height: base.height, fav: base.fav, rnd: EGE.rng('career:' + seed), xp: 0, deals: [], contract: null,
     yearsInLeague: 0, trainedThisOffseason: 0,
     income: { games: 0, salary: 0, sponsor: 0 }, spent: { points: 0, training: 0 } };
   var trail = [];
@@ -411,6 +418,32 @@ function report(title, all) {
     console.log(pad(r.band, 6) + '  ' + pad(fmt(r.xp, 0), 5) + '  (' + fmt(r.games, 0) + ' / ' + fmt(r.salary, 0) + ' / ' + fmt(r.sponsor, 0) + ')  n=' + r.n);
   });
   return { sums: sums, rows: rows };
+}
+
+/* --- height: the same luck, the same spending, four builds ------------------------- */
+if (args.indexOf('--heights') !== -1) {
+  var missed = 0;
+  var spots = [{ pos: 'PG', height: 73 }, { pos: 'SG', height: 77 }, { pos: 'SF', height: 80 }, { pos: 'C', height: 84 }];
+  ['smart', 'core'].forEach(function (style) {
+    console.log('\n' + style + ' spenders, ' + RUNS + ' careers a build        entering college   NBA entry   peak');
+    var rows = spots.map(function (s) {
+      var list = [];
+      for (var i = 0; i < RUNS; i += 1) { list.push(career(i, style, { spot: s })); }
+      var m = summarize(list);
+      console.log(pad(Math.floor(s.height / 12) + '-' + s.height % 12 + ' ' + s.pos, 10) + pad(fmt(m.hsSr), 44) + pad(fmt(m.entry), 12) + pad(fmt(m.peak), 9));
+      return m;
+    });
+    /* (with one price for every height the first gap is 3.4 for core
+       spenders: a small forward's core skills are the quickest to raise) */
+    [['hsSr', 'entering college', 3.5], ['peak', 'peak', 4]].forEach(function (k) {
+      var v = rows.map(function (m) { return m[k[0]]; });
+      var gap = Math.max.apply(null, v) - Math.min.apply(null, v);
+      if (gap > k[2]) { missed += 1; }
+      console.log((gap > k[2] ? '  MISS ' : '  ok   ') + style + ', ' + k[1] + ': best build over worst ' + fmt(gap) + ' overall (want ' + k[2] + ' or less)');
+    });
+  });
+  console.log('\n' + (missed ? missed + ' check(s) missed' : 'all on target'));
+  process.exit(missed ? 1 : 0);
 }
 
 var main = report('THIS ECONOMY', runAll({ nfl: false }));

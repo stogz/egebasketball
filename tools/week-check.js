@@ -2,10 +2,12 @@
    EGE in the NBA: the admin's high-school weeks
      node tools/week-check.js [--plays N (default 120)]
 
-   - one game a school: Hatch and Vitel (both Bloomington) are in the same
-     game with the same score, and when two of the six's schools meet
-     (Normal Community and Bloomington, week 1) it's one game seen from
-     both sides; a re-roll of one of them plays that whole game again;
+   - one game a school: teammates are in the same game with the same score,
+     and when two of the six's schools meet it's one game seen from both
+     sides; a re-roll of one of them plays that whole game again. The six
+     picked six different schools, so this part moves Hatch to Vitel's
+     Bloomington and Stogsdill to a made-up Normal Community entry that
+     opens against it;
    - a booster stuck on a high-school game counts when the admin plays the
      week (data.admin.playWeek): the game says which booster it carried,
      lands at least in the booster's band (economy.boosters[kind].band) far
@@ -74,10 +76,18 @@ function now(p) {
   var wk = ws.game;
   console.log('\nHIGH-SCHOOL WEEK ' + wk + ' (' + ws.dateLabel + ')');
 
-  /* week 1: Normal Community (Stogsdill) hosts Bloomington (Hatch, Vitel) */
   console.log('\nONE GAME A SCHOOL');
   var b1 = boot('hs-junior');
   b1.EGE.timeline.forceDate('1995-11-20');
+  var own = await now(b1.EGE.data.admin.playWeek());
+  check('The six as they are: six schools, six games', own.preview.lines.length === 6 &&
+    own.preview.lines.map(function (l) { return l.school; }).filter(function (s, i, all) { return all.indexOf(s) === i; }).length === 6,
+    own.preview.lines.map(function (l) { return l.school + ' ' + l.us + '-' + l.them + ' ' + l.opp; }).join(', '));
+  await now(b1.EGE.data.admin.discardWeek());
+  b1.EGE.schools.highSchools.normal = Object.assign({}, b1.EGE.schools.highSchools.undecided, { id: 'normal', undecided: false,
+    name: 'Normal Community High School', short: 'Normal Community', city: 'Normal', state: 'IL', opponents: ['Bloomington', 'Danville'] });
+  Object.assign(b1.EGE.schools.sixSchools, { stogsdill: 'normal', hatch: 'bloomington' });
+  /* week 1: Normal Community (Stogsdill) hosts Bloomington (Hatch, Vitel) */
   var w1 = await now(b1.EGE.data.admin.playWeek());
   var L = {};
   w1.preview.lines.forEach(function (l) { L[l.id] = l; });
@@ -154,9 +164,11 @@ function now(p) {
     by[k] = await sample(k);
     console.log('         ' + k + ': at least its band ' + pct(by[k].hit / by[k].n) + ' (no booster: ' + pct(floors[k]) + '), mean z ' + r2(by[k].mean));
   }
+  /* measured on the nights that miss, so it holds for a player who often
+     gets there on his own */
   ['silver', 'gold', 'holo'].forEach(function (k2) {
-    check(X.boosters[k2].name + ' gets its night at least 75% of the time, far more than without it',
-      by[k2].hit / by[k2].n >= 0.75 && by[k2].hit / by[k2].n > floors[k2] + 0.2,
+    check(X.boosters[k2].name + ' gets its night at least 75% of the time, and misses it less than half as often as without',
+      by[k2].hit / by[k2].n >= 0.75 && 1 - by[k2].hit / by[k2].n < (1 - floors[k2]) / 2,
       pct(by[k2].hit / by[k2].n) + ' vs ' + pct(floors[k2]));
   });
   check('Bigger boosters lift the night more (silver < gold < holo)', by.silver.mean < by.gold.mean && by.gold.mean < by.holo.mean,

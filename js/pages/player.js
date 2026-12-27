@@ -91,8 +91,10 @@
         img.src = 'img/headshots/' + p.id + '.png';
       }
 
-      var facts = [['HEIGHT', p.height], ['WEIGHT', p.weight], ['CONF', p.conference], ['EXP', p.experience], ['DRAFT', p.draft],
+      var facts = [['HEIGHT', p.height], ['FROM', p.from], ['CONF', p.conference], ['EXP', p.experience], ['DRAFT', p.draft],
         ['LEVEL', p.level], ['BEST FIT', p.bestPos], ['ARCHETYPE', p.archetype]];
+      /* nobody has given a weight yet */
+      if (p.weight !== 'TBD') { facts.splice(1, 0, ['WEIGHT', p.weight]); }
       if (p.injury) { facts.push(['STATUS', '<span class="loss">' + ui.esc(p.injury) + '</span>']); }
       $('facts').innerHTML = facts.map(function (f) {
         return '<div class="fact"><span class="fact__label">' + f[0] + '</span><span class="fact__value">' + (f[0] === 'STATUS' ? f[1] : ui.esc(f[1])) + '</span></div>';
@@ -221,7 +223,7 @@
         : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : (c.draft ? 'Eligible ' + c.draft.year : 'TBD'));
       $('career-facts').innerHTML = [
         fact('NOW', c.stage.label), fact('TEAM', c.team.name),
-        fact('HIGH SCHOOL', EGE.neon && EGE.neon.live ? hs.name : 'Not picked yet (placeholder: ' + hs.short + ')'), fact('CLASS OF', String(T.classOf)),
+        fact('HIGH SCHOOL', hs.undecided ? 'Undecided' : hs.name + ', ' + hs.city + ', ' + hs.state), fact('CLASS OF', String(T.classOf)),
         fact('COLLEGE', col ? col.name + (col.sample ? ' (sample)' : '') : (CFG.year < T.classOf ? 'Undecided' : 'None')),
         fact('DRAFT', draftFact)
       ].join('');

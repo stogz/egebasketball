@@ -101,6 +101,7 @@ js/router.js         reads the # address and draws that view
 js/pages/*.js        one script per view
 tools/calibrate.js   checks the overall against the ladder (node tools/calibrate.js)
 tools/economy-sim.js plays out whole careers to check the economy (node tools/economy-sim.js)
+tools/build-check.js checks that skill prices by height are balanced, and the six's schools and heights (node tools/build-check.js)
 tools/league-sim.js  lets the 30 front offices run 20 seasons to check the AI (node tools/league-sim.js)
 tools/timeline-check.js checks the calendar, the six's road, the era and the lottery (node tools/timeline-check.js)
 tools/build-real.js  rates the real players from the real stats and writes js/real-data.js
@@ -150,7 +151,16 @@ boosters. **Cash** buys card packs and nothing else.
   (`salaryFloor`). A team's page lists its salaries for six seasons
   (`capSheet`); the seasons move up with the league's year. A deal pays the
   same every year. Nothing enforces the cap or the floor yet.
-- **Prices** climb steeply near 99. **Aging** starts at 28: Athletics first,
+- **Prices** climb steeply near 99, and depend on **height** (`BUILDS` in
+  `js/economy.js`). Up to 6-5, shooting costs 5 to 12% less, and rebounding,
+  hustle, rim protection and shot blocking cost 60 to 120% more. Past 6-8 the
+  three gets dearer with every inch (+80% at 7-0) while the mid-range stays
+  at the standard price and the inside skills cost 10% less. A player who
+  hasn't picked a height pays the standard price. `node tools/build-check.js`
+  measures what a 50, a 60, a 73, an 85 and a 92 overall cost at every
+  height: within 10% of each other. `node tools/economy-sim.js --heights`
+  plays the same careers at four heights.
+- **Aging** starts at 28: Athletics first,
   then the skills built on them, then everything else.
 
 `node tools/economy-sim.js` plays out careers (high-school junior 1995-96 to
@@ -403,18 +413,24 @@ only its game, the playoffs, boosters and LIVES.
 
 ## High school and Rep
 
-**Nobody has picked a high school yet**, so the schools on the site (the
-ones from EGE Football) are placeholders, and there are no high-school
-schedules. A program is a level of competition instead (`js/highschool.js`):
+**The six picked their own schools** (`js/schools.js`): Paxon at Rainier
+Beach in Seattle, Isaac at Bloomington in Illinois, Cooper at Santa Monica
+(Samohi), Jaykeb at Willits in California. Andrew asked for Carolina and left
+the school open, which became Laney in Wilmington, Michael Jordan's high
+school. Sam hasn't picked yet, so that one is `undecided`: no city, no state
+and opponents TBD. Their hometowns and heights are in
+`js/sample-data.js` (`from`, `height` in inches, null while undecided).
+
+A program is a level of competition (`js/highschool.js`):
 a national power, a state power, a big-school program, an average program
 or a small school. Each sets how good the team around you is, how good the
-teams you play are, and how many scouts see you. When the six pick schools,
-each school gets a level.
+teams you play are, and how many scouts see you. For now all six play at a
+big-school program, so nobody's Rep gains or loses from the size of the
+school they picked.
 
 **High-school games** are played by the same engine at high-school level
 (`LEVELS.hs` in `js/game.js`), by the mid-90s rules: 8-minute quarters,
-4-minute overtime, no shot clock (Illinois, North Carolina, California and
-Florida had none), out on the fifth foul, and the one-and-one from the
+4-minute overtime, no shot clock, out on the fifth foul, and the one-and-one from the
 seventh team foul of a half. A team scores about 54, shoots 42% (32% from
 three) and turns it over 14 times. Those are estimates from typical 1990s
 varsity box scores, since no national numbers exist. Until the admin sims
@@ -604,4 +620,5 @@ sent, so the server checks *who* saves but not *what* they bought. Each function
 `js/data.js` names the Postgres function (RPC) that should take over, so XP and
 cash can't be edited by hand.
 
-Unknowns (teams, positions, heights, jerseys) stay **TBD**.
+Unknowns (teams, positions, jerseys, a height or a school nobody has picked
+yet) stay **TBD**.
