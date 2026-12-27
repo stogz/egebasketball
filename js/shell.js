@@ -111,6 +111,11 @@
         '<span class="streak-line__left">' + ui.esc(left) + '</span></div>';
     },
 
+    /* a place in the class of 1997, in a line (js/prospects.js) */
+    rankLine: function (st) {
+      return st.nation.text + ' in the class' + (st.inState ? ', ' + st.inState.text.replace(/^[AO]/, function (c) { return c.toLowerCase(); }) + ' in ' + st.stateName : '');
+    },
+
     /* what a Rep result says, in a sentence (data.getRep) */
     repNote: function (r) {
       var j = r.junior;
@@ -126,8 +131,12 @@
       if (camp) { base += ' Then the ' + camp.label + ': a ' + camp.grade.toLowerCase() + ' week, ' + sign(camp.delta) + '.'; }
       var senior = r.history.filter(function (h) { return h.n && h.year === r.history[0].year + 1; });
       if (senior.length) {
-        base += ' ' + sign(r.exact - (camp ? camp.rep : r.base.rep)) + ' over ' + senior.length + ' senior-year game' + (senior.length === 1 ? '' : 's') + '.';
+        /* the games' own part: without what his place in the state adds */
+        var from = camp || r.history[0];
+        var to = senior[senior.length - 1];
+        base += ' ' + sign((to.rep - to.state) - (from.rep - from.state)) + ' over ' + senior.length + ' senior-year game' + (senior.length === 1 ? '' : 's') + '.';
       }
+      if (r.standing.bonus) { base += ' Being ' + r.standing.inState.text.replace(/^A/, 'a') + ' in ' + r.standing.stateName + ' adds ' + sign(r.standing.bonus) + '.'; }
       return base;
     },
 

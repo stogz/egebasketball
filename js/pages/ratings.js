@@ -314,7 +314,11 @@
           return '<tr><th scope="row" class="nowrap">' + ui.esc(p.label) + '</th><td class="num">' + p.team + '</td><td class="num">' + p.opp + '</td><td class="num">' + sign(p.exposure) + '</td><td>' + ui.esc(p.blurb) + '</td></tr>';
         }).join('') + '</tbody>';
       $('rep-games').innerHTML = 'After that, every game pulls your Rep ' + Math.round(R.game * 100) + '% of the way toward what that game showed (the same reading as the junior year, one game at a time), by at most ' + R.gameCap +
-        ' a game. A game against a better team than yours counts ' + R.bigGame + 'x. So a great senior year moves you up steadily, and so does getting better: the scouts\' eye sees your new overall. Choices move it too: the training camps come next.';
+        ' a game. A game against a better team than yours counts ' + R.bigGame + 'x. So a great senior year moves you up steadily, and so does getting better: the scouts\' eye sees your new overall. Choices move it too: the summer camps, below.';
+      var P = EGE.prospects;
+      $('rep-rank').innerHTML = 'Your Rep also places you among the real players of your class: in the nation, in your state and at your position, on the <a href="#rankings">class rankings</a>. No. 10 in the country takes about ' + Math.round(P.gradeAt(10)) +
+        ', No. 50 about ' + Math.round(P.gradeAt(50)) + ', No. 150 about ' + Math.round(P.gradeAt(150)) + '. Being near the top of your state pays extra Rep on top: up to +' + P.BONUS.top + ' for No. 1, less for each place below, down to the top ' + P.depthOf('CA') + ' in California, ' + P.depthOf('IL') + ' in Illinois, ' + P.depthOf('NC') + ' in North Carolina or ' + P.depthOf('WA') +
+        ' in Washington (a bigger state pays deeper). Like every bonus it counts less near 100, and it doesn\'t push you up the rankings itself.';
       var offerAt = function (rep) {
         var ok = Object.keys(SCH.minRep).filter(function (k) { return rep >= SCH.minRep[k]; }).map(Number);
         if (ok.length) { return 'Programs up to ' + '★★★★★'.slice(0, Math.max.apply(null, ok)); }

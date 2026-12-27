@@ -185,6 +185,7 @@
             '<span>From the court: <b>' + Math.round(parts.play) + '</b></span>' +
             '<span>Program: <b>' + sign(parts.exposure) + '</b></span>' +
             '<span>Winning (' + Math.round(b.winPct * 100) + '%): <b>' + sign(parts.winning) + '</b></span>' +
+            (parts.state ? '<span>Place in the state: <b>' + sign(parts.state) + '</b></span>' : '') +
           '</div>' : '') +
           (senior.length ? '<div class="well table-wrap"><table class="table-95 table-95--compact"><thead><tr><th scope="col">SENIOR GAME</th><th scope="col">RESULT</th><th scope="col" class="num">PTS</th><th scope="col" class="num" title="The opponent\'s top eight, average overall">OPP. LEVEL</th><th scope="col" class="num">REP</th></tr></thead><tbody>' +
             senior.slice(-6).reverse().map(function (h) {
@@ -227,6 +228,12 @@
         fact('COLLEGE', col ? col.name + (col.sample ? ' (sample)' : '') : (CFG.year < T.classOf ? 'Undecided' : 'None')),
         fact('DRAFT', draftFact)
       ].join('');
+
+      $('career-rank').hidden = !c.classRank;
+      if (c.classRank) {
+        $('career-rank').innerHTML = '<b>' + (CFG.year >= T.classOf ? 'Finished: ' : 'Class of ' + T.classOf + ': ') + '</b>' + ui.esc(ui.rankLine(c.classRank)) + ' and ' +
+          ui.esc(c.classRank.position.text.replace(/^[AO]/, function (x) { return x.toLowerCase(); })) + ' at ' + c.classRank.pos + '. <a href="#rankings">Class rankings ▸</a>';
+      }
 
       /* recruiting: offers in the senior year, signing in the signing periods */
       drawRep();

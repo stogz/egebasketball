@@ -16,6 +16,7 @@
                                 (#team/lal: this season)
      #ratings/ai                how the front-office AI works
      #camps                     the summer camps after the junior year
+     #rankings                  the class of 1997 with the six in it
      #office  #office/trades    the league office: the admin's test league
      #stogsdill                 a player's card (any player's id)
 
