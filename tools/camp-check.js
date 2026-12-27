@@ -34,7 +34,7 @@ var FITTING = args.indexOf('--fit') !== -1;
 
 var FILES = ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js',
   'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js',
-  'js/real-data.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js',
+  'js/real-data.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js', 'js/class-1997.js', 'js/prospects.js', 'js/streaks.js', 'js/camps.js',
   'js/sample-data.js', 'js/data.js'];
 function boot(preview, store) {
   store = store || {};
@@ -274,9 +274,10 @@ console.log('\nIN THE DATA LAYER (sample, Stogsdill)');
   var senior = boot('hs-senior', JSON.parse(JSON.stringify(after.store)));
   var car = await senior.EGE.data.getCareer('stogsdill');
   var kept = mine.camp.offers.every(function (o) { return car.offers.some(function (x) { return x.id === o.id && x.source; }); });
+  /* his place in the state (tools/prospect-check.js) pays on top of both */
   check('Rep after the camp = after the junior year + the camp; its offers are still on the list in February',
-    campRow && Math.abs(campRow.rep - (rep.base.rep + mine.camp.delta)) < 0.15 && kept,
-    'Rep ' + rep.base.rep + ' ' + (mine.camp.delta >= 0 ? '+' : '') + mine.camp.delta + ' = ' + campRow.rep + '; camp offers: ' +
+    campRow && Math.abs((campRow.rep - campRow.state) - (rep.base.grade + mine.camp.delta)) < 0.15 && kept,
+    'Rep ' + rep.base.grade + ' ' + (mine.camp.delta >= 0 ? '+' : '') + mine.camp.delta + ' = ' + r1(campRow.rep - campRow.state) + ', and ' + campRow.state + ' for his place in the state; camp offers: ' +
       (mine.camp.offers.map(function (o) { return o.name; }).join(', ') || 'none') + '; February list: ' + car.offers.map(function (o) { return o.name; }).join(', '));
 
   /* nobody picked: the sample's pick counts but pays nothing */

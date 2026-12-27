@@ -950,67 +950,128 @@
     }
     return Object.assign({}, store[key], { grade: gradeByKey(store[key].grade) });
   }
-  /* where his summer stands: { pick, camp, status, result, delta } (rep:
-     his Rep after the junior year, which the camp moves) */
-  function campFor(p, state, rep) {
+  /* where his summer stands: { pick, camp, status, result, delta }. rep:
+     his Rep after the junior year (invitations and offers go by it);
+     grade: the part of it the camp moves (repAll) */
+  function campFor(p, state, rep, grade) {
     var pick = campPick(p, state, rep);
     if (!pick) { return { pick: null, camp: null, status: CFG.date < CP.season().opens ? 'early' : 'open' }; }
     var camp = CP.camp[pick.key];
     var out = { pick: pick, camp: camp, status: CP.status(camp, CFG.date), sample: pick.sample };
     if (out.status === 'done') {
       out.result = campResult(p, pick, rep);
-      out.delta = CP.repDelta(camp, out.result.z, rep);
+      out.delta = CP.repDelta(camp, out.result.z, grade);
     }
     return out;
   }
 
-  /* Rep at the site's date: the base from the junior year (an estimate
-     while it's still going), then every senior-year game. The scouts' eye
-     reads his overall: as it was for a season that's over, with the
-     points he's bought for the one going on. */
-  function repFor(p, state) {
+  /* Rep at the site's date, all six at once. Each has a scouting GRADE: the
+     base from the junior year (an estimate while it's still going), the
+     summer camp, then every senior-year game (and the admin's hand on it).
+     The scouts' eye reads his overall: as it was for a season that's over,
+     with the points he's bought for the one going on. After each step the
+     six are placed in the class of 1997 by their grades (js/prospects.js),
+     and Rep is the grade plus the bonus his place in his state pays. All
+     six together, because one of them can be who another has to beat. */
+  var repCache = { key: null, value: null };
+  function repAll(state) {
     var junior = T.classOf - 2;
     var senior = T.classOf - 1;
     if (CFG.year < junior) { return null; }
-    var eye = function (year) { return year < CFG.year ? A.overall(baseRatings(p, baseAt(p, year))) : A.overall(ratingsFor(p, state, year)); };
-    var js = hsSeasonFor(p, junior, state);
+    var key = JSON.stringify([+CFG.date, CFG.year, live() ? [hsRow(junior), hsRow(senior)] : 0].concat(S.players.map(function (p) {
+      var u = state.users[p.id] || {};
+      return [p.id, p.lean, SCH.sixSchools[p.id], u.bumps, u.lit, u.camp, u.repAdj];
+    })));
+    if (repCache.key === key) { return repCache.value; }
+
     var jn = hsPlayed(junior);
-    var lines = js.games.slice(0, jn).map(function (g) { return repLine(js, g); });
-    var b = EGE.hs.rep.base(lines, SAMPLE_PROGRAM, eye(junior));
-    var rep = b.rep;
-    var history = [{ year: junior, n: jn, rep: rep, label: jn < HS_GAMES ? 'Junior year so far' : 'Junior year' }];
-    /* the summer camp, once the junior year is over */
-    var camp = jn >= HS_GAMES ? campFor(p, state, rep) : null;
-    if (camp && camp.result) {
-      rep = EGE.hs.rep.adjust(rep, camp.delta);
-      history.push({ year: senior, camp: camp.camp.key, label: camp.camp.name, rep: rep, delta: camp.delta, grade: camp.result.grade.label });
-    }
     var sn = hsPlayed(senior);
-    if (sn > 0) {
-      var ss = hsSeasonFor(p, senior, state);
-      var ovr = eye(senior);
-      ss.games.slice(0, sn).forEach(function (g) {
-        rep = EGE.hs.rep.afterGame(rep, repLine(ss, g), SAMPLE_PROGRAM, ovr);
-        history.push({ year: senior, n: g.n, rep: rep, won: g.won, score: g.us + '–' + g.them, pts: g.box.pts, opp: g.opp, streaks: g.streaks || null });
+    var all = S.players.map(function (p) {
+      var eye = function (year) { return year < CFG.year ? A.overall(baseRatings(p, baseAt(p, year))) : A.overall(ratingsFor(p, state, year)); };
+      var js = hsSeasonFor(p, junior, state);
+      var lines = js.games.slice(0, jn).map(function (g) { return repLine(js, g); });
+      var b = EGE.hs.rep.base(lines, SAMPLE_PROGRAM, eye(junior));
+      return { p: p, eye: eye, lines: lines, base: b, grade: b.rep, camp: null, history: [] };
+    });
+    /* places in the class as the grades stand now, and Rep from them */
+    var place = function () {
+      var st = EGE.prospects.standings(all.map(function (x) {
+        return { id: x.p.id, grade: x.grade, state: (SCH.highSchoolOf(x.p.id) || {}).state || '', pos: x.p.lean };
+      }));
+      all.forEach(function (x) {
+        x.standing = st[x.p.id];
+        x.rep = clamp(Math.round((x.grade + x.standing.bonus) * 10) / 10, 0, 100);
+      });
+    };
+
+    place();
+    all.forEach(function (x) {
+      x.base = Object.assign({}, x.base, { rep: x.rep, grade: x.grade, parts: Object.assign({}, x.base.parts, { state: x.standing.bonus }) });
+      x.history.push({ year: junior, n: jn, rep: x.rep, state: x.standing.bonus, label: jn < HS_GAMES ? 'Junior year so far' : 'Junior year' });
+    });
+
+    /* the summer camp, once the junior year is over */
+    if (jn >= HS_GAMES) {
+      all.forEach(function (x) {
+        x.camp = campFor(x.p, state, x.rep, x.grade);
+        if (x.camp.result) { x.grade = EGE.hs.rep.adjust(x.grade, x.camp.delta); }
+      });
+      place();
+      all.forEach(function (x) {
+        if (x.camp.result) {
+          x.history.push({ year: senior, camp: x.camp.camp.key, label: x.camp.camp.name, rep: x.rep, state: x.standing.bonus, delta: x.camp.delta, grade: x.camp.result.grade.label });
+        }
       });
     }
-    /* the admin's hand on it (#admin): added on top, kept between 0 and 100 */
-    var adj = (state.users[p.id] || {}).repAdj || 0;
-    if (adj) {
-      rep = clamp(rep + adj, 0, 100);
-      history.push({ year: CFG.year, label: 'Admin adjustment', rep: rep, delta: adj });
+
+    if (sn > 0) {
+      all.forEach(function (x) { x.season = hsSeasonFor(x.p, senior, state); x.ovr = x.eye(senior); });
+      for (var i = 0; i < sn; i += 1) {
+        all.forEach(function (x) { x.grade = EGE.hs.rep.afterGame(x.grade, repLine(x.season, x.season.games[i]), SAMPLE_PROGRAM, x.ovr); });
+        place();
+        all.forEach(function (x) {
+          var g = x.season.games[i];
+          x.history.push({ year: senior, n: g.n, rep: x.rep, state: x.standing.bonus, won: g.won, score: g.us + '–' + g.them, pts: g.box.pts, opp: g.opp, streaks: g.streaks || null });
+        });
+      }
     }
-    var jl = lines.filter(function (l) { return l.box.sec > 0; });
-    var avg = function (k) { return jl.length ? Math.round(jl.reduce(function (s, l) { return s + l.box[k]; }, 0) / jl.length * 10) / 10 : 0; };
-    return {
-      rep: Math.round(rep), exact: rep, tier: EGE.hs.rep.tier(rep), base: b, history: history,
-      status: jn < HS_GAMES ? 'junior' : (CFG.year >= T.classOf ? 'final' : (sn > 0 ? 'senior' : 'base')),
-      junior: { gp: jl.length, games: HS_GAMES, pts: avg('pts'), reb: Math.round((avg('oreb') + avg('dreb')) * 10) / 10, ast: avg('ast'),
-        min: jl.length ? Math.round(jl.reduce(function (s, l) { return s + l.box.sec; }, 0) / jl.length / 6) / 10 : 0 },
-      program: Object.assign({ sample: !live() }, EGE.hs.program[SAMPLE_PROGRAM]),
-      nike: EGE.hs.NIKE_REP,
-      camp: camp
-    };
+
+    /* the admin's hand on it (#admin): added on top, kept between 0 and 100 */
+    var adjusted = all.filter(function (x) { x.adj = (state.users[x.p.id] || {}).repAdj || 0; return x.adj; });
+    if (adjusted.length) {
+      adjusted.forEach(function (x) { x.grade = clamp(x.grade + x.adj, 0, 100); });
+      place();
+      adjusted.forEach(function (x) { x.history.push({ year: CFG.year, label: 'Admin adjustment', rep: x.rep, state: x.standing.bonus, delta: x.adj }); });
+    }
+
+    var out = {};
+    all.forEach(function (x) {
+      var jl = x.lines.filter(function (l) { return l.box.sec > 0; });
+      var avg = function (k) { return jl.length ? Math.round(jl.reduce(function (s, l) { return s + l.box[k]; }, 0) / jl.length * 10) / 10 : 0; };
+      out[x.p.id] = {
+        rep: Math.round(x.rep), exact: x.rep, tier: EGE.hs.rep.tier(x.rep), base: x.base, history: x.history,
+        standing: x.standing,
+        status: jn < HS_GAMES ? 'junior' : (CFG.year >= T.classOf ? 'final' : (sn > 0 ? 'senior' : 'base')),
+        junior: { gp: jl.length, games: HS_GAMES, pts: avg('pts'), reb: Math.round((avg('oreb') + avg('dreb')) * 10) / 10, ast: avg('ast'),
+          min: jl.length ? Math.round(jl.reduce(function (s, l) { return s + l.box.sec; }, 0) / jl.length / 6) / 10 : 0 },
+        program: Object.assign({ sample: !live() }, EGE.hs.program[SAMPLE_PROGRAM]),
+        nike: EGE.hs.NIKE_REP,
+        camp: x.camp
+      };
+    });
+    repCache = { key: key, value: out };
+    return out;
+  }
+  function repFor(p, state) { var all = repAll(state); return all && all[p.id]; }
+
+  /* the class rankings as anyone sees them: places, never the Rep or the
+     grade behind them */
+  function publicStanding(st) {
+    if (!st) { return null; }
+    var out = Object.assign({}, st);
+    delete out.grade;
+    delete out.bonus;
+    return out;
   }
 
   /* recruiting offers: what Rep says about him (the overall too, a little)
@@ -1949,6 +2010,9 @@
         college: c.college ? Object.assign({ sample: c.sampleCollege }, SCH.college[c.college]) : null,
         drafted: c.drafted ? { year: c.drafted.year, pick: c.drafted.pick, round: c.drafted.round, team: { id: c.drafted.team.id, full: c.drafted.team.full, abbr: c.drafted.team.abbr } } : null,
         undrafted: c.undrafted || null };
+      /* where he is in the class of 1997 (#rankings) */
+      var reps = repAll(state);
+      out.classRank = reps ? publicStanding(reps[id].standing) : null;
 
       /* the road: every season so far and the ones still planned */
       var lastYear = Math.max(CFG.year, T.classOf + T.collegeYears - 1);
@@ -2090,6 +2154,38 @@
       if (!p) { return fail('No player with id ' + userId); }
       if (CFG.year > T.classOf - 1) { return ok(null); }
       return ok(repFor(p, load()));
+    },
+
+    /* Neon: GET /class_rankings, and player_rep for your own part (RLS)
+       The class of 1997 (js/prospects.js) with the six in it. Places are
+       public; `mine` (the logged-in player's) adds what only he sees: the
+       Rep his place in his state pays and how far off the next players
+       are. A teammate's distance stays out: it would give his Rep away. */
+    getRankings: function (userId) {
+      var me = EGE.auth && EGE.auth.current();
+      var P = EGE.prospects;
+      var all = repAll(load());
+      var six = S.players.map(function (p) {
+        var hs = SCH.highSchoolOf(p.id) || {};
+        return { id: p.id, name: p.first + ' ' + p.last, pos: p.lean, height: p.height || null, school: hs.undecided ? 'High school undecided' : hs.short, city: hs.city || '', state: hs.state || '',
+          college: '', honors: {}, grade: all ? all[p.id].standing.grade : 0 };
+      });
+      var strip = function (o) { var c = Object.assign({}, o); delete c.score; delete c.honors; if (o.six) { delete c.grade; delete c.gap; } return c; };
+      var out = {
+        classOf: P.classOf, status: all ? all[S.players[0].id].status : 'before', ranked: P.ranked, sources: P.sources, states: P.states,
+        six: all ? six.map(function (o) { return Object.assign(strip(Object.assign({ six: true }, o)), { standing: publicStanding(all[o.id].standing) }); })
+          .sort(function (a, b) { return a.standing.nation.rank - b.standing.nation.rank; }) : [],
+        board: P.board(all ? six : []).map(function (o) { return Object.assign(strip(o), { honors: P.honorText(o) }); }),
+        mine: null
+      };
+      if (all && userId && me === userId && all[userId]) {
+        var st = all[userId].standing;
+        var t = P.targets(six, userId, 3);
+        Object.keys(t).forEach(function (k) { t[k] = t[k] && t[k].map(strip); });
+        out.mine = { id: userId, standing: st, targets: t, final: all[userId].status === 'final',
+          top: st.state ? P.payFor(st.grade, 1, st.state) : 0, toBonus: P.toBonus(six, userId) };
+      }
+      return ok(out);
     },
 
     /* Neon: POST /rpc/commit_college { college } -> signing periods only */

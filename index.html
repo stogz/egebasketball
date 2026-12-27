@@ -348,7 +348,7 @@
         <div class="row" style="flex-wrap:wrap;gap:12px">
           <label>XP <input class="field-95" type="number" name="xp" min="0" style="width:9em"></label>
           <label>Cash <input class="field-95" type="number" name="cash" min="0" style="width:9em"></label>
-          <label title="Added to the Rep the games earn, kept between 0 and 100">Rep adjustment <input class="field-95" type="number" name="repAdj" min="-100" max="100" style="width:6em"></label>
+          <label title="Added to the Rep the games earn, before the bonus for his rank in the state">Rep adjustment <input class="field-95" type="number" name="repAdj" min="-100" max="100" style="width:6em"></label>
           <label>Holo <input class="field-95" type="number" name="b-holo" min="0" max="99" style="width:5em"></label>
           <label>Gold <input class="field-95" type="number" name="b-gold" min="0" max="99" style="width:5em"></label>
           <label>Silver <input class="field-95" type="number" name="b-silver" min="0" max="99" style="width:5em"></label>
@@ -490,6 +490,7 @@
 
       <div role="tabpanel" id="tab-career" aria-labelledby="t-career" class="dialog__body" hidden>
         <div class="facts" id="career-facts"></div>
+        <p style="margin:0" id="career-rank" hidden></p>
         <div class="stack" style="gap:8px" id="rep-wrap" hidden>
           <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">Your Rep</h2><span class="soft-95">Only you see this · <a href="#ratings/rep">How Rep works ▸</a></span></div>
           <div class="rep-box" id="rep-box"></div>
@@ -593,6 +594,34 @@
     <section class="window" aria-label="Where the six went and how they played">
       <div class="titlebar">REPORT.TXT</div>
       <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact" id="cp-report"></table></div>
+    </section>
+  </div>
+</template>
+
+<template id="view-rankings">
+  <div class="stack" id="rankings">
+    <section class="window" aria-labelledby="rk-title">
+      <div class="titlebar" id="rk-title">CLASS_OF_1997.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="addressbar"><a href="#home">◀ Home</a><span class="addressbar__path">Class rankings</span><span class="ml-auto" id="rk-now"></span></div>
+      <div class="dialog__body" id="rk-mine"></div>
+    </section>
+
+    <section class="window" id="six" aria-labelledby="rk-six-title">
+      <div class="titlebar" id="rk-six-title">THE_SIX.TXT</div>
+      <div class="well table-wrap" style="margin-top:3px"><table class="table-95 table-95--compact" id="rk-six"></table></div>
+    </section>
+
+    <section class="window" id="class" aria-labelledby="rk-list-title">
+      <div class="titlebar" id="rk-list-title">THE_CLASS.TXT</div>
+      <div class="toolbar-95"><label>State <select class="field-95" id="rk-state"></select></label><label>Position <select class="field-95" id="rk-pos"></select></label><span class="ml-auto" id="rk-count"></span></div>
+      <div class="well table-wrap"><table class="table-95 table-95--compact" id="rk-list"></table></div>
+      <div class="dialog__body">
+        <div><button class="btn-95" type="button" id="rk-more" hidden></button></div>
+        <p style="margin:0"><b>Real players, real honors.</b> There's no complete ranking of this class to copy: 247Sports has a 1997 page with nobody on it. So the first <span id="rk-ranked"></span> are put in order by what they won that season. Everyone after them ("about No. ...") is placed by state awards and the college that signed him, so those places are estimates. (POY: player of the year.)</p>
+        <p style="margin:0"><b>The stars are estimates too.</b> Nobody gave out star ratings in 1997. Here the top 25 are five-star, the top 100 four, the top 300 three, the top 1,000 two and the top 2,500 one.</p>
+        <details><summary style="cursor:pointer">Sources</summary><ul class="guide-list" id="rk-sources"></ul></details>
+        <p style="margin:0"><a href="#ratings/rep">How your rank and your Rep work together ▸</a></p>
+      </div>
     </section>
   </div>
 </template>
@@ -760,6 +789,8 @@
         <div class="well table-wrap"><table class="table-95 table-95--compact" id="rep-programs"></table></div>
         <h2 class="lbl help-head">Then every game, and your choices</h2>
         <p style="margin:0" id="rep-games"></p>
+        <h2 class="lbl help-head">Your rank in the class, and what it pays</h2>
+        <p style="margin:0" id="rep-rank"></p>
         <h2 class="lbl help-head">What you need for what</h2>
         <div class="well table-wrap"><table class="table-95 table-95--compact" id="rep-tiers"></table></div>
         <h2 class="lbl help-head">If you play to your rating</h2>
@@ -963,6 +994,8 @@
 <script src="js/office.js?v=dev"></script>
 <script src="js/test-league.js?v=dev"></script>
 <script src="js/highschool.js?v=dev"></script>
+<script src="js/class-1997.js?v=dev"></script>
+<script src="js/prospects.js?v=dev"></script>
 <script src="js/streaks.js?v=dev"></script>
 <script src="js/camps.js?v=dev"></script>
 <script src="js/sample-data.js?v=dev"></script>
@@ -984,6 +1017,7 @@
 <script src="js/pages/ratings.js?v=dev"></script>
 <script src="js/pages/timeline.js?v=dev"></script>
 <script src="js/pages/camps.js?v=dev"></script>
+<script src="js/pages/rankings.js?v=dev"></script>
 <script src="js/pages/scores.js?v=dev"></script>
 <script src="js/pages/game.js?v=dev"></script>
 <script src="js/pages/live.js?v=dev"></script>

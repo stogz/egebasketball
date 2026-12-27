@@ -27,6 +27,7 @@
       '<li><a class="panel__link" href="#timeline">Timeline · ' + ui.esc(s.dateLabel) + '</a></li>' +
       (hs ? '<li><a class="panel__link" href="#scores">Scores</a></li>' : '<li><a class="panel__link" href="#teams/standings">Standings</a></li>') +
       (EGE.config.year <= EGE.timeline.classOf - 1 ? '<li><a class="panel__link" href="#camps">Summer camps</a></li>' : '') +
+      (hs ? '<li><a class="panel__link" href="#rankings">Class rankings</a></li>' : '') +
       '<li><a class="panel__link" href="#players">Season stats</a></li>';
 
     var portal = document.getElementById('portal');
@@ -41,6 +42,7 @@
           '<div class="rep-top"><span class="rep-num">' + r.rep + '</span><span class="rep-of">/ 100</span></div>' +
           '<div><span class="rep-tier">' + ui.esc(r.tier.label) + '</span>. ' + ui.esc(r.tier.note) + '</div>' +
           ui.repMeter(r.exact, r.nike) +
+          '<div style="font-size:14px"><a href="#rankings">' + ui.esc(ui.rankLine(r.standing)) + ' ▸</a></div>' +
           '<div class="row" style="gap:12px;font-size:14px"><a href="#' + ctx.me + '">Career tab ▸</a><a href="#ratings/rep">How Rep works ▸</a></div>';
       }, function () { /* not yours: nothing to show */ });
       /* the summer camp: from sign-ups until the early signing period */

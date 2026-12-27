@@ -269,9 +269,9 @@
   /* where a Rep sits on the recruiting ladder */
   var TIERS = [
     { min: 95, label: 'Generational prospect', note: 'The kind of name that comes along once in a lifetime.' },
-    { min: 88, label: 'Top-10 national recruit', note: 'Every program in the country wants you.' },
-    { min: 80, label: 'Top-50 national recruit', note: 'The blue bloods are calling.' },
-    { min: 70, label: 'Top-150 national recruit', note: 'A national name. The Nike All-American Camp will invite you.' },
+    { min: 88, label: 'Blue-chip recruit', note: 'Every program in the country wants you.' },
+    { min: 80, label: 'Elite national recruit', note: 'The blue bloods are calling.' },
+    { min: 70, label: 'National recruit', note: 'A national name. The Nike All-American Camp will invite you.' },
     { min: 60, label: 'High-major prospect', note: 'Big-conference programs are watching.' },
     { min: 48, label: 'Mid-major prospect', note: 'Division I programs are interested.' },
     { min: 36, label: 'Low-major prospect', note: 'Smaller Division I programs know your name.' },
@@ -303,7 +303,7 @@
     playMatch: playMatch,
     withStreak: withStreak,
     REP: REP,
-    rep: { base: base, afterGame: afterGame, adjust: adjust, expected: expected, tier: tier, tiers: TIERS, onCurve: onCurve, demonstrated: demonstrated, season: season },
+    rep: { base: base, afterGame: afterGame, adjust: adjust, expected: expected, tier: tier, tiers: TIERS, onCurve: onCurve, demonstrated: demonstrated, season: season, lift: lift },
     repLines: repLines,
     NIKE_REP: 70
   };

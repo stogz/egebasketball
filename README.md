@@ -27,6 +27,7 @@ reloading the site, and back/forward work.
 | `#stogsdill` | A player's card (any player's id): ratings, career (the road, recruiting and signing a college, declaring for the draft, draft stock), game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own, pros only), hot streaks (lighting them on your own), booster schedule on your own |
 | `#timeline` | Where the site is on the timeline and the preview switcher (`#timeline/preview`), the six's road season by season (`/road`), any season's calendar (`/calendar`), the drafts with the lottery (`/draft`), the NBA season by season (`/eras`) |
 | `#camps` | The five summer training camps after the junior year: what each pays in XP, Rep and hot streaks, signing up (your own), how your week went, and where the six went |
+| `#rankings`, `#rankings/six`, `#rankings/class` | The real high-school class of 1997 with the six in it: your rank in the nation, your state and at your position, stars, what your state rank pays, the players to pass next (your own), and the whole list by state and position |
 | `#shop`, `#shop/boosters`, `#shop/training` | Rating points, boosters, offseason training, all in XP (log in first) |
 | `#cards` | Open packs with cash, browse your collection (log in first) |
 | `#login`, `#login/shop` | Pick yourself, then your password; goes back to the shop after |
@@ -87,6 +88,8 @@ js/office.js         the league office: the draft, trades, re-signings, free age
 js/test-league.js    the admin's private test league: saved in his browser only,
                      played on js/season.js, shown instead of the real one while it's on
 js/highschool.js     high school: program levels, made-up teams, generic seasons, Rep
+js/class-1997.js     the real class of 1997: 111 players, their schools, colleges and honors
+js/prospects.js      puts that class in order and ranks the six in it; what a state rank pays
 js/streaks.js        hot streaks: tiers, skills, what a camp hands out
 js/camps.js          the five summer training camps: dates, camp games, grading a week, XP, Rep, streaks, offers
 js/schools.js        the six's high schools and ~100 D-I programs (1996-97 conferences), recruiting offers
@@ -112,6 +115,7 @@ tools/season-check.js checks schedules, batches, playoffs, boosters and LIVES (n
 tools/signing-check.js checks free agents, signings and depth charts (node tools/signing-check.js)
 tools/office-check.js checks the league office and that a test league never touches the real one (node tools/office-check.js)
 tools/hs-check.js    checks high-school games, Rep, offers and game grades (node tools/hs-check.js)
+tools/prospect-check.js checks the class rankings, the state bonus and who sees what (node tools/prospect-check.js; --list prints the class)
 tools/streak-check.js checks hot streaks in the rules, the game and the data (node tools/streak-check.js)
 tools/camp-check.js  checks the camps against the spec, the grading on the engine, the payouts and the data (node tools/camp-check.js)
 tools/logo-check.js  checks the team logos and prints which one each team wears when (node tools/logo-check.js)
@@ -432,7 +436,7 @@ explains it). Your junior year sets the base:
 - winning, a little.
 
 The result lands on a recruiting ladder: about 30 for an ordinary varsity
-starter, 70 for a top-150 national recruit (the Nike All-American Camp's
+starter, 70 for about No. 150 in the country (the Nike All-American Camp's
 line), 100 for a LeBron. After that, every game pulls it 4% of the way
 toward what that game showed. Getting better raises it too, because the
 eye sees your new overall. College offers follow it: the blue bloods want
@@ -443,7 +447,42 @@ A tougher schedule grades a little lower and pays a little less, and a
 small school's a little higher: the price of being seen.
 `node tools/hs-check.js` checks the games, Rep, offers and grades, and that
 the NBA plays exactly as before. The summer after the junior year is camp
-season (next section).
+season (below).
+
+## The class of 1997
+
+The six finish high school in the spring of 1997, so they're ranked in the
+real class of 1997 (`#rankings`): in the nation, in their state and at their
+position. Places are public; Rep stays private.
+
+- **Where the list comes from.** 247Sports has a page for 1997 with nobody
+  on it, the RSCI consensus starts with 1998, and the Hoop Scoop's final top
+  100 is behind a subscription. So `js/class-1997.js` holds 111 real players
+  with what they won that season (McDonald's, Parade, USA Today, the national
+  and state player of the year awards, the Nike Hoop Summit, Sports
+  Illustrated's preseason top 25) and who signed them, and `js/prospects.js`
+  (`SCORE`) puts them in order. The 42 with a national honor are ranked 1 to
+  42. The rest are placed by state awards and how big a program signed them,
+  so theirs are estimates ("about No. 60"), spread out down to No. 400.
+- **Stars are estimates for everyone**: nobody gave them out in 1997. The
+  top 25 are five-star, the top 100 four, the top 300 three.
+- **How the six rank.** Everyone has a grade on the Rep scale (`CURVE`:
+  No. 10 is 88, No. 50 is 80, No. 150 is 70). A player's grade is his Rep
+  before the state bonus, and a higher grade ranks higher. Past the list a
+  rank is an estimate from the curve and the state's share of the 1996
+  population.
+- **The state bonus.** Being near the top of your state pays extra Rep: up
+  to +8 for No. 1, less for each place below, down to the top 15 in
+  California, 7 in Illinois, 6 in North Carolina or 5 in Washington. It
+  counts less near 100 like every bonus, and it isn't part of the grade, so
+  it can't push you up the ranking that pays it. It does count for the Nike
+  invitation and for college offers. No high school picked means no state
+  rank and no bonus.
+- **Rep is worked out for all six together** (`repAll` in `js/data.js`),
+  because one of them can be the player another has to pass.
+
+A real list can replace ours: put the order in `js/class-1997.js` and
+rank by it in `js/prospects.js`. `node tools/prospect-check.js` checks it.
 
 ## Summer camps
 
