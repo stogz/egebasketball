@@ -8,7 +8,7 @@
   var EGE = window.EGE;
   var ui = EGE.ui;
 
-  EGE.view('players', { title: 'Players', tab: 'players', mount: function (ctx, arg, signal) {
+  EGE.view('players', { title: 'Players', tab: 'league', section: 'players', mount: function (ctx, arg, signal) {
     var filter = document.getElementById('filter');
     var sort = document.getElementById('sort');
     var rows = document.getElementById('rows');

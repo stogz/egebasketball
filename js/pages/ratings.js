@@ -34,7 +34,7 @@
     sel.innerHTML = out;
   }
 
-  EGE.view('ratings', { title: 'Ratings', tab: '', mount: function (ctx, arg, signal) {
+  EGE.view('ratings', { title: 'Ratings', tab: 'me', section: 'help', mount: function (ctx, arg, signal) {
 
     /* --- tabs ------------------------------------------------------------ */
     var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab-95'));
@@ -356,7 +356,7 @@
             '<td class="num">+' + avgZ(k).toFixed(2) + '</td><td>' + ui.esc(t.blurb) + '</td></tr>';
         }).join('') + '</tbody>';
       $('streak-rules').innerHTML = [
-        '<b>Light it</b> on your player page. It starts with your next game, raises every rating of its skill for its games, then they go back.',
+        '<b>Light it</b> on your schedule, on the Player Dashboard. It starts with your next game, raises every rating of its skill for its games, then they go back.',
         '<b>Two at once</b>, never two of the same skill.',
         '<b>It ends with the season.</b> Games it hasn\'t reached by then are lost, so a blazing streak lit with four games left burns for four. The page tells you before you light it.',
         '<b>Your overall doesn\'t move.</b> Games are graded against your overall, so a streak means better grades (more XP), and Rep reads the numbers, so it helps Rep a little. Your ratings show the boost while it burns.',

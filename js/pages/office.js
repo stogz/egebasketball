@@ -397,7 +397,7 @@
   /* --- the page ----------------------------------------------------------------------------------------------- */
 
   function door(ctx) {
-    var box = $('office');
+    var box = $('office-page');
     if (!EGE.auth.isAdmin()) {
       box.innerHTML = win('LEAGUE_OFFICE.EXE', '<div class="dialog__body"><p style="margin:0">The league office is for admins. ' + (ctx.me ? '' : '<a href="#login/office">Log in</a>') + '</p></div>');
       return;
@@ -410,11 +410,11 @@
     });
   }
 
-  EGE.view('office', { title: 'League office', tab: 'office', mount: function (ctx, arg, signal) {
+  EGE.view('office', { title: 'League office', tab: 'league', section: 'office', mount: function (ctx, arg, signal) {
     if (!L.on()) { door(ctx); return; }
     var parts = arg.split('/');
     var tab = TABS.some(function (t) { return t[0] === parts[0]; }) ? parts[0] : '';
-    var root = $('office');
+    var root = $('office-page');
     var armed = null;
     var working = false;
     if (tab === 'trades' && team(parts[1])) {

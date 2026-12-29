@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EGE in the NBA</title>
 <link rel="stylesheet" href="css/style.css?v=dev">
 <link rel="icon" type="image/png" href="img/ball-still.png">
@@ -10,9 +10,20 @@
 <body class="page">
 <div class="container">
 
-<header class="site-header"></header>
+<!-- js/tabs.js fills the tab bar (at the bottom of the screen on a phone),
+     your strip and the row of pages; js/shell.js the bell -->
+<header class="site-header">
+  <a class="logo" href="#home" aria-label="EGE in the NBA, home">
+    <picture><source srcset="img/ball-still.png" media="(prefers-reduced-motion: reduce)"><img class="logo__ball" src="img/ball-spin.gif" alt="" width="72" height="72"></picture>
+    <span class="logo__text"><span class="logo__block">EGE</span><span class="logo__tag">IN THE NBA</span></span>
+  </a>
+  <nav class="tabbar" aria-label="Main"></nav>
+  <div class="site-side"></div>
+</header>
 <div class="ticker" aria-label="League news"></div>
 <div class="test-bar" role="status" hidden></div>
+<section class="you" aria-label="Your player" hidden></section>
+<nav class="sections" hidden></nav>
 
 <!-- The page you are on. js/router.js swaps one of the templates below into
      here when the address changes (#players, #shop, #stogsdill ...), so a tab
@@ -32,93 +43,38 @@
      ====================================================================== -->
 
 <template id="view-home">
-  <div class="layout">
-    <aside class="sidebar">
-      <section class="panel" aria-labelledby="season-title">
-        <div class="panel__head"><h2 class="panel__title" id="season-title">SEASON</h2><span class="led" aria-hidden="true"></span></div>
-        <ul class="plain panel__list" id="season-list"></ul>
-      </section>
-
-      <section class="panel" id="scores" aria-labelledby="scores-title">
-        <div class="panel__head"><h2 class="panel__title" id="scores-title">THIS WEEK</h2></div>
-        <ul class="plain" id="score-list"></ul>
-      </section>
-    </aside>
-
-    <div class="main">
-      <section class="window" aria-label="Main menu">
-        <div class="titlebar">MAIN_MENU.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-        <div class="scene scene--hero scanlines">
-          <div class="scene__text">
-            <span class="live-chip" id="live-chip">ROOKIE SEASON</span>
-            <h1 class="headline">EGE in the NBA</h1>
-            <div class="row"><a class="btn btn--orange" id="hero-go" href="#home/scores">▶ THIS WEEK</a></div>
-          </div>
-          <nav class="orbfield" aria-label="Menu">
-            <a class="orb-link" href="#players" style="top: calc(12% - 22px); right: calc(8% - 22px)"><span class="lbl orb-link__label">Players ▸</span><span class="orb orb--purple"></span></a>
-            <a class="orb-link" href="#teams" style="top: calc(28% - 22px); right: calc(20% - 22px)"><span class="lbl orb-link__label">Teams ▸</span><span class="orb orb--teal"></span></a>
-            <a class="orb-link" href="#shop" style="top: calc(44% - 22px); right: calc(29% - 22px)"><span class="lbl orb-link__label">Shop ▸</span><span class="orb orb--green"></span></a>
-            <a class="orb-link" href="#cards" style="top: calc(60% - 22px); right: calc(35% - 22px)"><span class="lbl orb-link__label">Cards ▸</span><span class="orb orb--olive"></span></a>
-            <a class="orb-link orb-link--stack" id="portal" href="#login" style="top: calc(78% - 36px); left: calc(80% - 70px)"><span class="orb orb--lg orb--silver"></span><span class="lbl" style="font-size: 18px; color: #fff">[ ▶ Portal ]</span></a>
-          </nav>
+  <div class="home">
+    <section class="window home__six" aria-label="The six and their overalls">
+      <div class="titlebar">THE_SIX.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+      <div class="scene scene--hero scanlines">
+        <div class="scene__text">
+          <span class="live-chip" id="live-chip"></span>
+          <h1 class="headline">EGE in the NBA</h1>
+          <p id="hero-date"></p>
         </div>
-        <div class="party stack" style="margin-top: 3px">
-          <div class="party__head"><h2 class="lbl" style="margin: 0; font-size: 26px">The six</h2><a href="#players">ALL PLAYERS ▸</a></div>
-          <div class="grid-cards" id="six"></div>
-        </div>
-      </section>
-
-      <div class="section-head" id="hs-head" hidden><h2 class="section-title"><span class="br">[</span> HIGH SCHOOL <span class="br">]</span></h2><a href="#scores">SCORES ▸</a></div>
-      <section class="window" id="hs-win" hidden><div class="titlebar" id="hs-title">RECORDS.TXT</div><div class="well table-wrap" style="margin-top: 3px"><table class="table-95 table-95--compact" id="hs-records"></table></div></section>
-      <div class="section-head" id="standings"><h2 class="section-title"><span class="br">[</span> STANDINGS <span class="br">]</span></h2><a href="#teams">FULL TABLE ▸</a></div>
-      <div class="grid-2" id="standings-grid">
-        <section class="window"><div class="titlebar">EAST.TXT</div><div class="well table-wrap" style="margin-top: 3px" id="east"></div></section>
-        <section class="window"><div class="titlebar">WEST.TXT</div><div class="well table-wrap" style="margin-top: 3px" id="west"></div></section>
+        <ul class="plain orbfield orbfield--six" id="six"></ul>
       </div>
-    </div>
+    </section>
 
-    <aside class="rail">
-      <section class="panel" id="rep-panel" aria-labelledby="rep-title" hidden>
-        <div class="panel__head"><h2 class="panel__title" id="rep-title">YOUR REP</h2><span class="panel__aside">ONLY YOU SEE THIS</span></div>
-        <div class="panel__body" id="rep-body"></div>
-      </section>
+    <section class="panel home__news" id="news" aria-labelledby="news-title">
+      <div class="panel__head"><h2 class="panel__title" id="news-title">NEWS WIRE</h2><span class="led" aria-hidden="true"></span></div>
+      <ul class="plain panel__list" id="news-list"></ul>
+    </section>
 
-      <section class="panel" id="camp-panel" aria-labelledby="camp-title" hidden>
-        <div class="panel__head"><span id="camp-icon"></span><h2 class="panel__title" id="camp-title">SUMMER CAMP</h2></div>
-        <div class="panel__body" id="camp-body"></div>
-      </section>
+    <section class="panel home__scores" aria-labelledby="scores-title">
+      <div class="panel__head"><h2 class="panel__title" id="scores-title">RECENT SCORES</h2><a class="panel__more" href="#scores">ALL SCORES ▸</a></div>
+      <ul class="plain" id="score-list"></ul>
+    </section>
 
-      <section class="panel" id="streak-panel" aria-labelledby="streak-title" hidden>
-        <div class="panel__head"><span id="streak-icon"></span><h2 class="panel__title" id="streak-title">HOT STREAKS</h2></div>
-        <div class="panel__body" id="streak-body"></div>
-      </section>
+    <section class="panel home__leaders" aria-labelledby="leaders-title">
+      <div class="panel__head"><h2 class="panel__title" id="leaders-title">LEADERS · THE SIX</h2><a class="panel__more" href="#players">ALL STATS ▸</a></div>
+      <div class="panel__body" id="leaders"></div>
+    </section>
 
-      <section class="panel" aria-labelledby="leaders-title">
-        <div class="panel__head"><h2 class="panel__title" id="leaders-title">LEADERS · THE SIX</h2></div>
-        <div class="panel__body" id="leaders"></div>
-      </section>
-
-      <section class="panel" id="news" aria-labelledby="news-title">
-        <div class="panel__head"><h2 class="panel__title" id="news-title">NEWS WIRE</h2><span class="led" aria-hidden="true"></span></div>
-        <ul class="plain panel__list" id="news-list"></ul>
-      </section>
-
-      <section class="panel" aria-labelledby="tiers-title">
-        <div class="panel__head"><h2 class="panel__title" id="tiers-title">OVERALL TIERS</h2></div>
-        <div class="tier-legend" id="tier-legend"></div>
-      </section>
-
-      <section class="panel" aria-labelledby="boost-title">
-        <div class="panel__head"><h2 class="panel__title" id="boost-title">BOOSTERS</h2></div>
-        <div class="panel__body">
-          <div class="row" style="justify-content: center">
-            <span class="sticker sticker--md sticker--holo">2.5x</span><span class="sticker sticker--md sticker--gold">2.0x</span><span class="sticker sticker--md sticker--silver">1.5x</span>
-          </div>
-          <p class="soft" style="margin: 0; font-size: 15px">Stick one on an upcoming game for a bigger night. Five a season.</p>
-          <a class="btn" href="#shop/boosters">BUY BOOSTERS</a>
-        </div>
-      </section>
-    </aside>
+    <section class="panel home__table" id="standings" aria-labelledby="table-title">
+      <div class="panel__head"><h2 class="panel__title" id="table-title">STANDINGS</h2><a class="panel__more" id="table-more" href="#scores">SCORES ▸</a></div>
+      <div class="home__tables" id="tables"></div>
+    </section>
   </div>
 </template>
 
@@ -213,7 +169,7 @@
 </template>
 
 <template id="view-scores">
-  <div class="stack" id="scores">
+  <div class="stack" id="scores-page">
     <div class="section-head"><h1 class="section-title"><span class="br">[</span> SCORES <span class="br">]</span></h1><a href="#teams/standings" id="sc-other">STANDINGS ▸</a></div>
     <section class="window" id="hs-scores" aria-labelledby="hsc-title" hidden>
       <div class="titlebar" id="hsc-title">HIGH_SCHOOL.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
@@ -244,7 +200,7 @@
 </template>
 
 <template id="view-game">
-  <div class="stack" id="game">
+  <div class="stack" id="game-page">
     <section class="window" aria-labelledby="gm-title">
       <div class="titlebar" id="gm-title">BOXSCORE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="addressbar"><a href="#scores" id="gm-back">◀ Scores</a><span class="addressbar__path" id="gm-path">C:\EGE\GAMES\</span></div>
@@ -264,7 +220,7 @@
 </template>
 
 <template id="view-live">
-  <div class="stack" id="live">
+  <div class="stack" id="live-page">
     <section class="window" aria-labelledby="lv-title">
       <div class="titlebar" id="lv-title">LIVE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="addressbar"><a href="#scores">◀ Scores</a><span class="addressbar__path" id="lv-path">C:\EGE\LIVE\</span></div>
@@ -289,7 +245,7 @@
 </template>
 
 <template id="view-admin">
-  <div class="stack" id="admin">
+  <div class="stack" id="admin-page">
     <section class="window" aria-labelledby="ad-title">
       <div class="titlebar" id="ad-title">ADMIN.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="dialog__body">
@@ -369,7 +325,7 @@
 </template>
 
 <template id="view-sim">
-  <div class="stack" id="sim">
+  <div class="stack" id="sim-page">
     <section class="window" aria-labelledby="sim-title">
       <div class="titlebar" id="sim-title">SIM_ADMIN.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="dialog__body">
@@ -433,7 +389,7 @@
 </template>
 
 <template id="view-office">
-  <div class="stack" id="office">
+  <div class="stack" id="office-page">
     <section class="window" aria-labelledby="of-title">
       <div class="titlebar" id="of-title">LEAGUE_OFFICE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <ol class="plain office-steps" id="of-steps" aria-label="The year"></ol>
@@ -448,7 +404,8 @@
   <div class="stack" id="player">
     <section class="window" aria-labelledby="pc-title">
       <div class="titlebar" id="pc-title">PLAYER_CARD.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="addressbar"><a href="#players">◀ Back</a><span class="addressbar__path" id="path">C:\EGE\PLAYERS\</span></div>
+      <div class="addressbar"><a href="#players">◀ Players</a><span class="addressbar__path" id="path">C:\EGE\PLAYERS\</span></div>
+      <p class="note-95" id="own-card" hidden><span>This is your card, the way everyone else sees it. Your decisions are on your <a href="#me">Player Dashboard</a>.</span></p>
       <div class="tabs-95" role="tablist" aria-label="Player sections">
         <button class="tab-95" type="button" role="tab" aria-selected="true" aria-controls="tab-overview" id="t-overview">Overview</button>
         <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-career" id="t-career">Career</button>
@@ -479,7 +436,7 @@
               <div class="party__head"><h2 class="lbl" style="margin:0;font-size:24px">Season averages</h2><span class="soft" id="gp"></span></div>
               <div class="stat-strip" id="averages"></div>
               <div class="party__head"><h2 class="lbl" style="margin:0;font-size:24px">Ratings</h2>
-                <span class="row" style="gap:14px"><a href="#ratings">HOW RATINGS WORK ▸</a><a id="buy-link" href="#shop" hidden>BUY POINTS ▸</a></span></div>
+                <span class="row" style="gap:14px"><a href="#ratings">HOW RATINGS WORK ▸</a></span></div>
               <div class="pos-strip" id="pos-strip" aria-label="Overall at each position"></div>
               <div class="ratings" id="ratings"></div>
               <details><summary style="cursor:pointer">All 45 ratings</summary><div class="ratings ratings--banded" style="margin-top:10px" id="all-ratings"></div></details>
@@ -488,91 +445,159 @@
         </div>
       </div>
 
-      <div role="tabpanel" id="tab-career" aria-labelledby="t-career" class="dialog__body" hidden>
-        <div class="facts" id="career-facts"></div>
-        <p style="margin:0" id="career-rank" hidden></p>
-        <div class="stack" style="gap:8px" id="rep-wrap" hidden>
-          <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">Your Rep</h2><span class="soft-95">Only you see this · <a href="#ratings/rep">How Rep works ▸</a></span></div>
-          <div class="rep-box" id="rep-box"></div>
-        </div>
-        <div class="stack" style="gap:8px" id="camp-wrap" hidden>
-          <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">Summer camp</h2><a href="#camps">CAMPS ▸</a></div>
-          <p style="margin:0" id="camp-text"></p>
-        </div>
-        <div class="stack" style="gap:8px" id="recruit-wrap" hidden>
-          <h2 class="lbl" style="margin:0;font-size:22px;color:#000">Recruiting</h2>
-          <p style="margin:0" id="recruit-note"></p>
-          <div class="sponsor-list" id="recruit-offers"></div>
-        </div>
-        <div class="stack" style="gap:8px" id="draft-wrap" hidden>
-          <h2 class="lbl" style="margin:0;font-size:22px;color:#000" id="draft-head">The draft</h2>
-          <p style="margin:0" id="draft-text"></p>
-          <div class="facts" id="draft-facts"></div>
-          <div class="row" style="gap:8px" id="draft-actions"></div>
-        </div>
-        <div class="stack" style="gap:8px">
-          <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">The road</h2><a href="#timeline/road">ALL SIX ▸</a></div>
-          <div class="well table-wrap"><table class="table-95 table-95--compact" id="career-road"></table></div>
-        </div>
-      </div>
-      <div role="tabpanel" id="tab-log" aria-labelledby="t-log" hidden>
-        <div class="well table-wrap" style="margin:8px"><table class="table-95 table-95--compact box-95" id="log"></table></div>
-        <p class="note-95" style="margin:0 8px 8px"><a href="#ratings/xp">How XP works ▸</a></p>
-      </div>
+      <div role="tabpanel" id="tab-career" aria-labelledby="t-career" class="dialog__body" data-part="career" hidden></div>
+      <div role="tabpanel" id="tab-log" aria-labelledby="t-log" data-part="log" hidden></div>
       <div role="tabpanel" id="tab-awards" aria-labelledby="t-awards" class="dialog__body" hidden>
         <div class="dialog__msg"><span id="awards-icon"></span><p>No awards yet. Weekly and season awards show up here once they're handed out.</p></div>
       </div>
-      <div role="tabpanel" id="tab-contract" aria-labelledby="t-contract" class="dialog__body" hidden>
-        <p style="margin:0" id="contract-note" hidden></p>
-        <div class="facts" id="contract-facts"></div>
-        <div class="stack" style="gap:8px" id="salary-wrap">
-          <h2 class="lbl" style="margin:0;font-size:22px;color:#000">XP salary</h2>
-          <div class="well table-wrap"><table class="table-95 table-95--compact" id="salary-table"></table></div>
-        </div>
-      </div>
-      <div role="tabpanel" id="tab-sponsors" aria-labelledby="t-sponsors" class="dialog__body" hidden>
-        <div class="stack" style="gap:8px">
-          <div class="party__head" style="padding:0"><h2 class="lbl" style="margin:0;font-size:22px;color:#000">Deals</h2><span id="deal-count"></span></div>
-          <div class="sponsor-list" id="deals"></div>
-          <p style="margin:0" id="sponsors-closed" hidden></p>
-        </div>
-        <div class="stack" style="gap:8px" id="offers-wrap" hidden>
-          <h2 class="lbl" style="margin:0;font-size:22px;color:#000">Offers this season</h2>
-          <p style="margin:0">Each sponsor pays every time you hit its criterion, plus a bonus the day you sign. Some pay XP, some pay cash. You can have three at once, so pick the ones you'll hit.</p>
-          <div class="sponsor-list" id="offers"></div>
-        </div>
-      </div>
+      <div role="tabpanel" id="tab-contract" aria-labelledby="t-contract" class="dialog__body" data-part="contract" hidden></div>
+      <div role="tabpanel" id="tab-sponsors" aria-labelledby="t-sponsors" class="dialog__body" data-part="sponsors" hidden></div>
     </section>
 
-    <div class="section-head" id="streaks-head" hidden><h2 class="section-title"><span class="br">[</span> HOT STREAKS <span class="br">]</span></h2><a href="#ratings/streaks">HOW STREAKS WORK ▸</a></div>
-    <section class="window" id="streaks-win" aria-label="Hot streaks" hidden>
-      <div class="titlebar">STREAKS.EXE</div>
-      <div class="dialog__body" style="gap:10px">
-        <div class="streak-list" id="streaks-burning"></div>
-        <p style="margin:0" id="streaks-note"></p>
-        <div class="sponsor-list" id="streaks-owned"></div>
-      </div>
-    </section>
-
-    <div class="section-head"><h2 class="section-title"><span class="br">[</span> SCHEDULE <span class="br">]</span></h2><span class="muted" id="booster-count"></span></div>
-    <section class="window" aria-label="Schedule and boosters">
-      <div class="titlebar">SCHEDULE.TXT</div>
-      <div class="well table-wrap" style="margin-top:3px"><table class="table-95" id="schedule"></table></div>
-    </section>
-
-    <section class="window drawer" id="drawer" role="dialog" aria-labelledby="drawer-title" hidden>
-      <div class="titlebar" id="drawer-title">BOOSTERS.EXE <span class="titlebar__controls"><button class="ctl" type="button" id="drawer-close" aria-label="Close">×</button></span></div>
-      <div class="drawer__picks" id="drawer-picks"></div>
-      <p class="note-95" id="drawer-note"></p>
-    </section>
+    <div class="stack" data-part="streaks"></div>
+    <div class="stack" data-part="schedule"></div>
   </div>
 </template>
 
+<template id="view-me">
+  <div class="stack" data-section="overview">
+    <section class="panel" aria-labelledby="todo-title">
+      <div class="panel__head"><h1 class="panel__title" id="todo-title">YOUR DECISIONS</h1><span class="count-chip" id="todo-count" hidden></span></div>
+      <ul class="plain todo" id="todo"></ul>
+    </section>
+    <div class="dash">
+      <div class="stack">
+        <section class="panel" aria-labelledby="next-title">
+          <div class="panel__head"><h2 class="panel__title" id="next-title">NEXT GAMES</h2><a class="panel__more" href="#me/schedule">SCHEDULE ▸</a></div>
+          <ul class="plain" id="next-games"></ul>
+        </section>
+        <section class="panel" aria-labelledby="ovr-title">
+          <div class="panel__head"><h2 class="panel__title" id="ovr-title">YOUR OVERALL</h2><a class="panel__more" id="card-link">YOUR CARD ▸</a></div>
+          <div class="panel__body" id="ovr-body"></div>
+        </section>
+      </div>
+      <div class="stack">
+        <section class="panel" id="rep-panel" aria-labelledby="rep-title" hidden>
+          <div class="panel__head"><h2 class="panel__title" id="rep-title">YOUR REP</h2><span class="panel__aside">ONLY YOU SEE THIS</span></div>
+          <div class="panel__body" id="rep-body"></div>
+        </section>
+        <section class="panel" aria-labelledby="form-title">
+          <div class="panel__head"><h2 class="panel__title" id="form-title">HOW IT'S GOING</h2><span class="panel__aside" id="form-gp"></span></div>
+          <div class="panel__body"><div class="stat-strip" id="form-averages"></div></div>
+          <ul class="plain" id="form-games"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack" data-section="schedule">
+    <div class="stack" data-part="schedule"></div>
+    <div class="stack" data-part="streaks"></div>
+    <div class="section-head"><h2 class="section-title"><span class="br">[</span> GAME LOG <span class="br">]</span></h2></div>
+    <section class="window" aria-label="Game log"><div class="titlebar">GAME_LOG.DAT</div><div data-part="log"></div></section>
+    <div data-part="drawer"></div>
+  </div>
+
+  <div class="stack" data-section="sponsors">
+    <section class="window" aria-label="Sponsors"><div class="titlebar">SPONSORS.EXE</div><div class="dialog__body" data-part="sponsors"></div></section>
+  </div>
+
+  <div class="stack" data-section="career">
+    <section class="window" aria-label="Career"><div class="titlebar">CAREER.EXE</div><div class="dialog__body" data-part="career"></div></section>
+    <section class="window" aria-label="Contract"><div class="titlebar">CONTRACT.TXT</div><div class="dialog__body" data-part="contract"></div></section>
+  </div>
+</template>
+
+<!-- Parts of a player's page. A card (#stogsdill) and the Player Dashboard
+     both use them; js/player-parts.js fills them in. -->
+<template id="part-career">
+  <div class="facts" id="career-facts"></div>
+  <p style="margin:0" id="career-rank" hidden></p>
+  <div class="stack" style="gap:8px" id="rep-wrap" hidden>
+    <div class="party__head" style="padding:0"><h2 class="lbl lbl--ink" style="margin:0;font-size:22px">Your Rep</h2><span class="soft-95">Only you see this · <a href="#ratings/rep">How Rep works ▸</a></span></div>
+    <div class="rep-box" id="rep-box"></div>
+  </div>
+  <div class="stack" style="gap:8px" id="camp-wrap" hidden>
+    <div class="party__head" style="padding:0"><h2 class="lbl lbl--ink" style="margin:0;font-size:22px">Summer camp</h2><a href="#camps">CAMPS ▸</a></div>
+    <p style="margin:0" id="camp-text"></p>
+  </div>
+  <div class="stack" style="gap:8px" id="recruit-wrap" hidden>
+    <h2 class="lbl lbl--ink" style="margin:0;font-size:22px">Recruiting</h2>
+    <p style="margin:0" id="recruit-note"></p>
+    <div class="sponsor-list" id="recruit-offers"></div>
+  </div>
+  <div class="stack" style="gap:8px" id="draft-wrap" hidden>
+    <h2 class="lbl lbl--ink" style="margin:0;font-size:22px" id="draft-head">The draft</h2>
+    <p style="margin:0" id="draft-text"></p>
+    <div class="facts" id="draft-facts"></div>
+    <div class="row" style="gap:8px" id="draft-actions"></div>
+  </div>
+  <div class="stack" style="gap:8px">
+    <div class="party__head" style="padding:0"><h2 class="lbl lbl--ink" style="margin:0;font-size:22px">The road</h2><a href="#timeline/road">ALL SIX ▸</a></div>
+    <div class="well table-wrap"><table class="table-95 table-95--compact" id="career-road"></table></div>
+  </div>
+</template>
+
+<template id="part-log">
+  <div class="well table-wrap" style="margin:8px"><table class="table-95 table-95--compact box-95" id="log"></table></div>
+  <p class="note-95" style="margin:0 8px 8px"><a href="#ratings/xp">How XP works ▸</a></p>
+</template>
+
+<template id="part-contract">
+  <p style="margin:0" id="contract-note" hidden></p>
+  <div class="facts" id="contract-facts"></div>
+  <div class="stack" style="gap:8px" id="salary-wrap">
+    <h2 class="lbl lbl--ink" style="margin:0;font-size:22px">XP salary</h2>
+    <div class="well table-wrap"><table class="table-95 table-95--compact" id="salary-table"></table></div>
+  </div>
+</template>
+
+<template id="part-sponsors">
+  <div class="stack" style="gap:8px">
+    <div class="party__head" style="padding:0"><h2 class="lbl lbl--ink" style="margin:0;font-size:22px">Deals</h2><span id="deal-count"></span></div>
+    <div class="sponsor-list" id="deals"></div>
+    <p style="margin:0" id="sponsors-closed" hidden></p>
+  </div>
+  <div class="stack" style="gap:8px" id="offers-wrap" hidden>
+    <h2 class="lbl lbl--ink" style="margin:0;font-size:22px">Offers this season</h2>
+    <p style="margin:0">Each sponsor pays every time you hit its criterion, plus a bonus the day you sign. Some pay XP, some pay cash. You can have three at once, so pick the ones you'll hit.</p>
+    <div class="sponsor-list" id="offers"></div>
+  </div>
+</template>
+
+<template id="part-streaks">
+  <div class="section-head" id="streaks-head" hidden><h2 class="section-title"><span class="br">[</span> HOT STREAKS <span class="br">]</span></h2><a href="#ratings/streaks">HOW STREAKS WORK ▸</a></div>
+  <section class="window" id="streaks-win" aria-label="Hot streaks" hidden>
+    <div class="titlebar">STREAKS.EXE</div>
+    <div class="dialog__body" style="gap:10px">
+      <div class="streak-list" id="streaks-burning"></div>
+      <p style="margin:0" id="streaks-note"></p>
+      <div class="sponsor-list" id="streaks-owned"></div>
+    </div>
+  </section>
+</template>
+
+<template id="part-schedule">
+  <div class="section-head"><h2 class="section-title"><span class="br">[</span> SCHEDULE <span class="br">]</span></h2><span class="muted" id="booster-count"></span></div>
+  <section class="window" aria-label="Schedule and boosters">
+    <div class="titlebar">SCHEDULE.TXT</div>
+    <div class="well table-wrap" style="margin-top:3px"><table class="table-95" id="schedule"></table></div>
+  </section>
+</template>
+
+<template id="part-drawer">
+  <section class="window drawer" id="drawer" role="dialog" aria-labelledby="drawer-title" hidden>
+    <div class="titlebar" id="drawer-title">BOOSTERS.EXE <span class="titlebar__controls"><button class="ctl" type="button" id="drawer-close" aria-label="Close">×</button></span></div>
+    <div class="drawer__picks" id="drawer-picks"></div>
+    <p class="note-95" id="drawer-note"></p>
+  </section>
+</template>
+
 <template id="view-camps">
-  <div class="stack" id="camps">
+  <div class="stack" id="camps-page">
     <section class="window" aria-labelledby="cp-title">
       <div class="titlebar" id="cp-title">CAMPS.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="addressbar"><a href="#home">◀ Home</a><span class="addressbar__path">C:\EGE\SUMMER_1996\</span></div>
+      <div class="addressbar"><a href="#me">◀ Dashboard</a><span class="addressbar__path">C:\EGE\SUMMER_1996\</span></div>
       <div class="dialog__body">
         <div class="facts" id="cp-facts"></div>
         <p class="note-95" style="margin:0" id="cp-note"></p>
@@ -599,10 +624,10 @@
 </template>
 
 <template id="view-rankings">
-  <div class="stack" id="rankings">
+  <div class="stack" id="rankings-page">
     <section class="window" aria-labelledby="rk-title">
       <div class="titlebar" id="rk-title">CLASS_OF_1997.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
-      <div class="addressbar"><a href="#home">◀ Home</a><span class="addressbar__path">Class rankings</span><span class="ml-auto" id="rk-now"></span></div>
+      <div class="addressbar"><a href="#league">◀ League</a><span class="addressbar__path">Class rankings</span><span class="ml-auto" id="rk-now"></span></div>
       <div class="dialog__body" id="rk-mine"></div>
     </section>
 
@@ -627,7 +652,7 @@
 </template>
 
 <template id="view-timeline">
-  <div class="stack" id="timeline">
+  <div class="stack" id="timeline-page">
     <section class="window" aria-labelledby="tl-title">
       <div class="titlebar" id="tl-title">TIMELINE.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
       <div class="dialog__body">
@@ -637,7 +662,7 @@
 
     <section class="window" id="preview" aria-labelledby="pv-title">
       <div class="titlebar" id="pv-title">PREVIEW.INI</div>
-      <p class="note-95" style="margin:8px">Until the league goes live, the site runs on a preview date. Pick another point on the timeline to see every page the way it would look then: the header, the player cards, standings and the shop. What you've bought and the choices you've made stay saved.</p>
+      <p class="note-95" style="margin:8px">Until the league goes live, the site runs on a preview date. Pick another point on the timeline to see every page the way it would look then: the dashboard, the player cards, scores and standings. What you've bought and the choices you've made stay saved.</p>
       <div class="preview-list" id="pv-list"></div>
     </section>
 
@@ -828,26 +853,14 @@
 </template>
 
 <template id="view-shop">
-  <div class="layout" id="shop">
+  <div class="layout" id="shop-page">
     <aside class="sidebar">
       <section class="panel" aria-labelledby="me-title">
-        <div class="panel__head"><h2 class="panel__title" id="me-title">YOUR PLAYER</h2><span class="led" aria-hidden="true"></span></div>
-        <div class="panel__body">
-          <div class="row" style="align-items:center;flex-wrap:nowrap">
-            <span id="me-tier"></span>
-            <div class="stack" style="gap:4px;min-width:0">
-              <a id="me-name" class="score-row__name" style="font-size:18px" href="#"></a>
-              <span class="lbl" style="font-size:20px">XP <span id="me-xp" class="wallet__xp"></span></span>
-              <span class="lbl" style="font-size:20px">Cash <span id="me-cash" class="wallet__cash"></span></span>
-            </div>
-          </div>
-          <div class="next-tier"><span class="lbl" style="font-size:18px" id="next-label">Next tier</span>
-            <div class="progress-95"><span id="next-bar" style="width:0"></span></div>
-            <span class="soft" id="next-note"></span></div>
-        </div>
+        <div class="panel__head"><h2 class="panel__title" id="me-title">YOUR OVERALL</h2></div>
+        <div class="panel__body" id="me-ovr"></div>
       </section>
 
-      <section class="window" aria-labelledby="inv-title">
+      <section class="window shop__inv" aria-labelledby="inv-title">
         <div class="titlebar" id="inv-title">INVENTORY.EXE</div>
         <div class="row" style="justify-content:space-around;padding:12px 6px" id="inv-boosters"></div>
         <div class="row" style="justify-content:space-around;padding:0 6px 12px" id="inv-streaks"></div>
@@ -857,9 +870,9 @@
 
     <div class="main">
       <section class="window" aria-labelledby="shop-title">
-        <div class="titlebar" id="shop-title">SHOP.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
+        <div class="titlebar" id="shop-title">PROGRESSION.EXE <span class="titlebar__controls" aria-hidden="true"><span class="ctl">_</span><span class="ctl">□</span><span class="ctl">×</span></span></div>
         <div class="menubar"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span><u>H</u>elp</span></div>
-        <div class="tabs-95" role="tablist" aria-label="Shop sections">
+        <div class="tabs-95" role="tablist" aria-label="Progression sections">
           <button class="tab-95" type="button" role="tab" aria-selected="true" aria-controls="tab-ratings" id="t-ratings">Rating points</button>
           <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-boosters" id="t-boosters">Boosters</button>
           <button class="tab-95" type="button" role="tab" aria-selected="false" aria-controls="tab-training" id="t-training">Offseason training</button>
@@ -879,7 +892,7 @@
         </div>
 
         <div role="tabpanel" id="tab-boosters" aria-labelledby="t-boosters" class="window__body" hidden>
-          <p style="margin:0">Boosters cost XP, the one thing besides ratings that XP buys. Stick one on an upcoming game from your player page and the sim heavily raises your odds of a big night. It doesn't promise one. Five a season; once the game is played, it stays stuck. A boosted game pays by how you played, so some XP comes back, but never as much as the booster cost: save them for the games that matter.</p>
+          <p style="margin:0">Boosters cost XP, the one thing besides ratings that XP buys. Stick one on an upcoming game from <a href="#me/schedule">your schedule</a> and the sim heavily raises your odds of a big night. It doesn't promise one. Five a season; once the game is played, it stays stuck. A boosted game pays by how you played, so some XP comes back, but never as much as the booster cost: save them for the games that matter.</p>
           <div class="grid-2" id="booster-cards"></div>
         </div>
 
@@ -906,7 +919,7 @@
 </template>
 
 <template id="view-cards">
-  <div class="layout" id="cards">
+  <div class="layout" id="cards-page">
     <aside class="sidebar">
       <section class="window" aria-labelledby="packs-title">
         <div class="titlebar" id="packs-title">PACKS.EXE</div>
@@ -1008,12 +1021,15 @@
 <script src="js/auth.js?v=dev"></script>
 <script src="js/shell.js?v=dev"></script>
 <script src="js/bracket.js?v=dev"></script>
+<script src="js/tabs.js?v=dev"></script>
 <script src="js/player-card.js?v=dev"></script>
+<script src="js/player-parts.js?v=dev"></script>
 <script src="js/pages/home.js?v=dev"></script>
 <script src="js/pages/players.js?v=dev"></script>
 <script src="js/pages/teams.js?v=dev"></script>
 <script src="js/pages/team.js?v=dev"></script>
 <script src="js/pages/player.js?v=dev"></script>
+<script src="js/pages/me.js?v=dev"></script>
 <script src="js/pages/shop.js?v=dev"></script>
 <script src="js/pages/cards.js?v=dev"></script>
 <script src="js/pages/login.js?v=dev"></script>

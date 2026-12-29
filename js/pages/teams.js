@@ -26,7 +26,7 @@
       }).join('') + '</tbody></table>';
   }
 
-  EGE.view('teams', { title: 'Teams', tab: 'teams', mount: function (ctx, arg, signal) {
+  EGE.view('teams', { title: 'Teams', tab: 'league', section: 'standings', mount: function (ctx, arg, signal) {
     if (EGE.shell.teamsLocked()) { ui.teamsWall(document.getElementById('teams-page')); return; }
     /* #teams/97 is 1996-97; anything else is this season */
     var now = EGE.data.teamsYear();

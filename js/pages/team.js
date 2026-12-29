@@ -252,7 +252,7 @@
       }).join('') + '</tbody><tfoot>' + sums('Total', s.total) + sums('Salary cap', s.caps) + '</tfoot>';
   }
 
-  EGE.view('team', { title: 'Team', tab: 'teams', mount: function (ctx, arg, signal) {
+  EGE.view('team', { title: 'Team', tab: 'league', section: 'standings', mount: function (ctx, arg, signal) {
     if (EGE.shell.teamsLocked()) { ui.teamsWall($('team')); return; }
     /* without a year it's this season (in high school the admin sees
        1997-98, the league's first); the address then gets one */

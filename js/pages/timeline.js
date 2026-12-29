@@ -40,7 +40,7 @@
       ui.esc(r.season + ': ' + (r.future ? st.label : st.label + ', ' + r.team.name)) + '">' + ui.esc(text) + '</td>';
   }
 
-  EGE.view('timeline', { title: 'Timeline', tab: '', mount: function (ctx) {
+  EGE.view('timeline', { title: 'Timeline', tab: 'league', section: 'timeline', mount: function (ctx) {
     var season = ctx.season;
 
     /* --- where the site is -------------------------------------------------- */

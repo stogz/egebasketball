@@ -83,7 +83,7 @@
     sel.addEventListener('change', function () { location.hash = '#scores/hs-' + sel.value; }, { signal: signal });
   }
 
-  EGE.view('scores', { title: 'Scores', tab: 'teams', mount: function (ctx, arg, signal) {
+  EGE.view('scores', { title: 'Scores', tab: 'league', section: 'scores', mount: function (ctx, arg, signal) {
     var hsWant = /^hs-(\d+)$/.exec(arg || '');
     if ((ctx.season.level === 'hs' && !data.testing()) || hsWant) {
       data.highSchool().then(function (h) {

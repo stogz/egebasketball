@@ -1,8 +1,9 @@
 /* ==========================================================================
    EGE in the NBA: the parts every page shares
-   Builds the header (logo, nav, search or wallet, log in/out, the bell), the
-   news ticker and the taskbar footer once, and again when you log in or out.
-   js/router.js then draws the page you're on into <main id="view">.
+   Builds the log in button and the bell in the header, the news ticker and
+   the taskbar footer once, and again when you log in or out. The four tabs,
+   and the row of pages under the header, are js/tabs.js. js/router.js then
+   draws the page you're on into <main id="view">.
 
    EGE.shell.ctx is what every page gets: { me, wallet, player, season },
    where me is the logged-in player's id or null.
@@ -30,6 +31,19 @@
       return '<span class="tier tier--' + t + (size ? ' tier--' + size : '') + '" title="' + t.toUpperCase() + ' tier">' +
         (label === false ? '' : '<span class="tier__label">' + (label || 'OVR') + '</span>') +
         '<span class="tier__value">' + ovr + '</span></span>';
+    },
+
+    /* your overall and how far the next tier is */
+    nextTier: function (p) {
+      var floors = [[75, 'bronze'], [80, 'silver'], [85, 'gold'], [90, 'diamond'], [95, 'pink'], [99, 'galaxy']];
+      var next = floors.filter(function (t) { return t[0] > p.ovr; })[0];
+      var prev = floors.filter(function (t) { return t[0] <= p.ovr; }).pop();
+      var from = prev ? prev[0] : 25;
+      var done = next ? Math.max(4, Math.round((p.ovr - from) / (next[0] - from) * 100)) : 100;
+      return '<div class="next-tier">' + ui.tier(p.ovr, 'lg') +
+        '<div class="next-tier__text"><span class="lbl">' + (next ? 'Next tier · ' + next[1] : 'Top tier') + '</span>' +
+        '<span class="bar"><span class="bar__fill" style="width:' + done + '%"></span></span>' +
+        '<span class="soft">' + (next ? (next[0] - p.ovr) + ' to go (' + next[0] + ')' : 'Galaxy. Nothing left to reach.') + '</span></div></div>';
     },
 
     /* what a height does to a skill's price (js/economy.js, builds):
@@ -251,7 +265,15 @@
       return '<button type="button" class="who-95' + (cls ? ' ' + cls : '') + '" data-player="' + ui.esc(p.id) + '">' + (html || ui.esc(p.name)) + '</button>';
     },
 
-    /* what a logged-out visitor sees on Shop and Cards */
+    /* a chunk of a page that two pages share: fills every [data-part="x"]
+       under root with <template id="part-x"> */
+    fillParts: function (root) {
+      root.querySelectorAll('[data-part]').forEach(function (el) {
+        el.appendChild(document.getElementById('part-' + el.getAttribute('data-part')).content.cloneNode(true));
+      });
+    },
+
+    /* what a logged-out visitor sees on Progression and Cards */
     loginWall: function (el, what) {
       el.innerHTML =
         '<section class="window" aria-label="Log in needed"><div class="titlebar">ACCESS_DENIED.EXE</div>' +
@@ -287,52 +309,19 @@
      league's date reaches 1997-98. */
   function teamsLocked() { return EGE.config.year < EGE.timeline.nbaFirst && !EGE.auth.isAdmin(); }
   function teamsOpen() { return 'Opens with the ' + EGE.timeline.seasonLabel(EGE.timeline.nbaFirst) + ' season.'; }
-  /* a link to the team pages: its address, or greyed out with none */
-  function teamsAttrs(href) {
-    return teamsLocked() ? 'role="link" aria-disabled="true" title="' + ui.esc(teamsOpen()) + '"' : 'href="' + href + '"';
-  }
-
   /* --- header ----------------------------------------------------------- */
 
-  var TABS = [
-    ['home', '#home', 'HOME'],
-    ['players', '#players', 'PLAYERS'],
-    ['teams', '#teams', 'TEAMS'],
-    ['shop', '#shop', 'SHOP'],
-    ['cards', '#cards', 'CARDS']
-  ];
-
-  function headerHtml(me, wallet, player) {
-    var tabs = TABS.map(function (t) {
-      return '<a class="btn" ' + (t[0] === 'teams' ? teamsAttrs(t[1]) : 'href="' + t[1] + '"') + ' data-tab="' + t[0] + '">' + t[2] + '</a>';
-    }).join('');
-
-    var right = me
-      ? '<a class="wallet" href="#' + me + '" aria-label="Your player page and balance">' +
-          '<span class="wallet__avatar" aria-hidden="true">' + ui.esc(player.initials) + '</span>' +
-          '<span class="wallet__xp row" style="gap:6px;align-items:center" title="XP: spent on ratings and boosters">' + icon('xp') +
-            '<span data-xp>' + EGE.economy.fmtXp(wallet.xp) + '</span></span>' +
-          '<span class="wallet__cash row" style="gap:6px;align-items:center" title="Cash: spent on cards">' + icon('cash') +
-            '<span data-cash>' + EGE.economy.fmtCash(wallet.cash) + '</span></span></a>' +
-        '<button class="btn btn--icon" type="button" data-signout aria-label="Log out" title="Log out">' + icon('log-out') + '</button>'
-      : '<form class="search" role="search" data-search>' +
-          '<input type="search" name="q" placeholder="Search players, teams" aria-label="Search players and teams"></form>' +
-        '<a class="btn btn--orange" href="#login">' + icon('log-in') + 'LOG IN</a>';
-
-    return '<a class="logo" href="#home" aria-label="EGE in the NBA, home">' +
-        '<picture><source srcset="img/ball-still.png" media="(prefers-reduced-motion: reduce)">' +
-        '<img class="logo__ball" src="img/ball-spin.gif" alt="" width="72" height="72"></picture>' +
-        '<span class="logo__text"><span class="logo__block">EGE</span><span class="logo__tag">IN THE NBA</span></span></a>' +
-      '<nav class="site-nav" aria-label="Main">' + tabs + right +
-        '<details class="bell"><summary class="btn" aria-label="Notifications">' + icon('bell') +
-          '<span class="bell__badge" aria-hidden="true" hidden></span></summary>' +
-          '<section class="window bell__pop" aria-label="Notifications"><div class="titlebar" data-bell-title>NOTIFY.EXE</div>' +
-          '<ul class="plain well" style="margin-top:3px" data-bell-list></ul>' +
-          '<div class="dialog__actions" style="padding:8px 4px 4px">' +
-            '<button class="btn-95" type="button" data-bell-read>Mark all read</button>' +
-            (me ? '<a class="btn-95" href="#' + me + '">My player</a>' : '<a class="btn-95 btn-95--default" href="#login">Log in</a>') +
-          '</div></section></details>' +
-      '</nav>';
+  /* the right end of the header: the bell, and a way in for a visitor */
+  function sideHtml(me) {
+    return (me ? '' : '<a class="btn btn--orange" href="#login/me">' + icon('log-in') + 'LOG IN</a>') +
+      '<details class="bell"><summary class="btn" aria-label="Notifications">' + icon('bell') +
+        '<span class="bell__badge" aria-hidden="true" hidden></span></summary>' +
+        '<section class="window bell__pop" aria-label="Notifications"><div class="titlebar" data-bell-title>NOTIFY.EXE</div>' +
+        '<ul class="plain well" style="margin-top:3px" data-bell-list></ul>' +
+        '<div class="dialog__actions" style="padding:8px 4px 4px">' +
+          '<button class="btn-95" type="button" data-bell-read>Mark all read</button>' +
+          (me ? '<a class="btn-95" href="#me">My dashboard</a>' : '<a class="btn-95 btn-95--default" href="#login/me">Log in</a>') +
+        '</div></section></details>';
   }
 
   function fillBell(header, me) {
@@ -367,31 +356,21 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && bell.open) { bell.open = false; bell.querySelector('summary').focus(); }
     }, on);
-    var search = header.querySelector('[data-search]');
-    if (search) {
-      search.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var q = search.elements.q.value.trim();
-        location.hash = '#players' + (q ? '/' + encodeURIComponent(q) : '');
-      });
-    }
-    var out = header.querySelector('[data-signout]');
-    if (out) {
-      out.addEventListener('click', function () {
-        out.disabled = true;
-        /* live: js/neon.js tells everyone (onAuth below redraws) */
-        EGE.auth.signOut().then(function () {
-          if (!(EGE.neon && EGE.neon.live)) { return refresh().then(function () { EGE.router.go(); }); }
-        });
-      });
-    }
   }
 
-  /* which tab is lit, and the footer's task name */
-  function markTab(tab, label) {
-    document.querySelectorAll('.site-nav [data-tab]').forEach(function (a) {
-      if (a.getAttribute('data-tab') === tab && a.hasAttribute('href')) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }
+  /* log out: the button is with your name, on the Player Dashboard */
+  document.addEventListener('click', function (e) {
+    var out = e.target.closest('[data-signout]');
+    if (!out) { return; }
+    out.disabled = true;
+    /* live: js/neon.js tells everyone (onAuth below redraws) */
+    EGE.auth.signOut().then(function () {
+      if (!(EGE.neon && EGE.neon.live)) { return refresh().then(function () { EGE.router.go(); }); }
     });
+  });
+
+  /* a page was drawn: the footer's task name, and the bell closes */
+  function markPage(label) {
     var task = document.querySelector('.taskbar__task');
     if (task) { task.textContent = 'EGE_NBA.EXE · ' + label.toUpperCase(); }
     var bell = document.querySelector('.bell');
@@ -409,7 +388,7 @@
   function footerHtml(season) {
     return '<a class="btn-95 taskbar__start" href="#home">Start</a>' +
       '<span class="taskbar__task">EGE_NBA.EXE</span>' +
-      '<span class="taskbar__links"><a href="#timeline">Timeline</a>' + (EGE.config.year <= EGE.timeline.classOf - 1 ? '<a href="#camps">Camps</a>' : '') + '<a ' + teamsAttrs('#teams/standings') + '>League</a><a href="#scores">Scores</a><a href="#home/news">Media</a><a href="#ratings">Ratings</a>' + (EGE.auth.isAdmin() ? '<a href="#admin" title="XP, cash, Rep, ratings, the date (admins)">Admin</a><a href="#office" title="Drafts, trades and free agency in a test league (admins)">Office</a>' : '') +
+      '<span class="taskbar__links"><a href="#ratings">How it works</a>' +
       (EGE.config.demo ? '<a href="#" data-reset title="Clears purchases, boosters and cards saved in this browser">Reset sample data</a>' : '') +
       '</span>' + (EGE.neon && EGE.neon.live ? '<span class="taskbar__save" data-save role="status" aria-live="polite"></span>' : '') +
       '<a class="taskbar__tray" href="#timeline" title="' + ui.esc((EGE.config.demo ? 'Preview: ' + season.preview + '. ' : '') + 'See the timeline') + '">' +
@@ -433,12 +412,14 @@
 
   /* --- start ------------------------------------------------------------ */
 
+  /* you spent or earned something: your strip again (js/tabs.js) */
   function refreshWallet(me) {
     if (!me) { return Promise.resolve(null); }
-    return data.getWallet(me).then(function (w) {
-      document.querySelectorAll('[data-xp]').forEach(function (el) { el.textContent = EGE.economy.fmtXp(w.xp); });
-      document.querySelectorAll('[data-cash]').forEach(function (el) { el.textContent = EGE.economy.fmtCash(w.cash); });
-      return w;
+    return Promise.all([data.getWallet(me), data.getPlayer(me)]).then(function (res) {
+      ctx.wallet = res[0];
+      ctx.player = res[1];
+      EGE.tabs.drawYou();
+      return res[0];
     });
   }
 
@@ -489,14 +470,14 @@
   }
   function build() {
     var me = EGE.auth.current();
-    var header = document.querySelector('.site-header');
+    var header = document.querySelector('.site-side');
     var who = me ? Promise.all([data.getWallet(me), data.getPlayer(me)]) : Promise.resolve([null, null]);
     return Promise.all([who, data.season()]).then(function (res) {
       ctx.me = me;
       ctx.wallet = res[0][0];
       ctx.player = res[0][1];
       ctx.season = res[1];
-      header.innerHTML = headerHtml(me, ctx.wallet, ctx.player);
+      header.innerHTML = sideHtml(me);
       wireHeader(header, me);
       fillBell(header, me);
       if (!built) {
@@ -504,7 +485,7 @@
         var ticker = document.querySelector('.ticker');
         if (ticker) { fillTicker(ticker); }
       }
-      /* the footer again: its Sim link is for admins only */
+      EGE.tabs.drawYou();
       var footer = document.querySelector('.taskbar');
       if (footer) {
         footer.innerHTML = footerHtml(ctx.season);
@@ -532,12 +513,13 @@
     refresh: refresh,
     refreshWallet: refreshWallet,
     testBar: testBar,
-    markTab: markTab,
-    teamsLocked: teamsLocked
+    markPage: markPage,
+    teamsLocked: teamsLocked,
+    teamsOpen: teamsOpen
   };
 
   /* pages register themselves here; js/router.js draws them
-     EGE.view('shop', { title: 'Shop', tab: 'shop', mount: function (ctx, arg, signal) { ... } }) */
+     EGE.view('shop', { title: 'Progression', tab: 'me', section: 'progression', mount: function (ctx, arg, signal) { ... } }) */
   var views = {};
   EGE.view = function (name, def) { views[name] = def; };
   EGE.views = views;

@@ -1,6 +1,6 @@
 /* ==========================================================================
    EGE in the NBA: Log in. Pick yourself, then type your password (or set
-   one the first time). #login/shop returns you to the shop after.
+   one the first time). #login/shop returns you to Progression after.
    ========================================================================== */
 
 (function () {
@@ -11,7 +11,7 @@
   var auth = EGE.auth;
   var $ = function (id) { return document.getElementById(id); };
 
-  EGE.view('login', { title: 'Log in', tab: 'login', mount: function (ctx, arg, signal) {
+  EGE.view('login', { title: 'Log in', tab: 'me', section: 'login', mount: function (ctx, arg, signal) {
     var dest = /^[a-z]+$/.test(arg) && arg !== 'login' ? arg : null;     /* a view name, nothing else */
     var picked = null;
     var isNew = false;
@@ -83,7 +83,7 @@
       go.then(function (id) {
         btn.disabled = false;
         /* rebuild the header for the new player, then go on */
-        return EGE.shell.refresh().then(function () { location.hash = '#' + (dest || id); });
+        return EGE.shell.refresh().then(function () { location.hash = '#' + (dest || 'me'); });
       }, function (err) {
         btn.disabled = false;
         $('pw-error').textContent = err.message;
