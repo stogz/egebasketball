@@ -1,18 +1,16 @@
 /* ==========================================================================
-   EGE in the NBA: who is logged in
-   The login works like EGE Football's: you pick yourself from the six, then
-   type your password. The first time, you set one by typing it twice. There
-   is no email and no reset link: an admin sets a new password.
+   EGE '99: who is logged in
+   You pick yourself from the six, then type your password. The first time,
+   you save one by typing it twice, and an email with a link goes to you: the
+   password works once that link is opened, so nobody can set one for you.
 
-   LIVE (js/neon.js): Neon Auth (Better Auth). Each of the six is a Neon
-   Auth user with a made-up email, <id>@ege-nba.invalid, that nobody sees.
-   Setting a password signs you up and claims your player (the
-   claim_player function in neon/schema.sql); after that only that password
-   gets in. Postgres knows who you are from the JWT (auth.uid()).
+   LIVE (js/neon.js): Neon Auth, behind the login server in
+   neon/functions/login. The six's emails are in the database where the site
+   can't read them.
 
-   SAMPLE MODE (no Neon, or ?demo): this only pretends. Any password of 6+
-   characters works, nothing is checked, and only a "has a password" flag is
-   kept in this browser (never the password itself).
+   SAMPLE MODE (no Neon, or ?demo): this only pretends. Any password of 8+
+   characters works at once, nothing is checked or emailed, and only a "has a
+   password" flag is kept in this browser (never the password itself).
    ========================================================================== */
 
 (function () {
@@ -29,9 +27,7 @@
   var N = EGE.neon;
   function live() { return !!(N && N.live); }
   function check(pw, again) {
-    /* Neon Auth wants 8 or more */
-    var min = live() ? 8 : 6;
-    if (!pw || pw.length < min) { return 'Use at least ' + min + ' characters.'; }
+    if (!pw || pw.length < 8) { return 'Use at least 8 characters.'; }      /* what Neon Auth wants */
     if (again !== undefined && pw !== again) { return 'The two passwords don\'t match.'; }
     return null;
   }
@@ -39,12 +35,13 @@
   var live_ = {
     current: function () { return N.me; },
     isAdmin: function () { return N.admin; },
-    hasPassword: function (playerId) { return Promise.resolve(!!(N.players[playerId] && N.players[playerId].claimed)); },
+    state: function (playerId) { return N.loginState(playerId); },
     createPassword: function (playerId, pw, again) {
       var bad = check(pw, again);
       if (bad) { return Promise.reject(new Error(bad)); }
-      return N.signUp(playerId, pw);
+      return N.setPassword(playerId, pw);
     },
+    openLink: function (playerId, key) { return N.openLink(playerId, key); },
     signIn: function (playerId, pw) {
       if (!pw) { return Promise.reject(new Error('Type your password.')); }
       return N.signIn(playerId, pw);
@@ -58,18 +55,19 @@
     /* sample mode: everyone can try the admin pages */
     isAdmin: function () { return true; },
 
-    hasPassword: function (playerId) {
-      return Promise.resolve(get(HAS_PW + playerId) === '1');
-    },
+    /* 'new' (no password), 'sent' (the emailed link isn't opened yet) or 'ready' */
+    state: function (playerId) { return get(HAS_PW + playerId) === '1' ? 'ready' : 'new'; },
 
-    /* first visit: set a password by typing it twice */
+    /* first visit: save a password by typing it twice. Live, an email goes
+       out and it answers { mail }; here it works straight away */
     createPassword: function (playerId, pw, again) {
       var bad = check(pw, again);
       if (bad) { return Promise.reject(new Error(bad)); }
       set(HAS_PW + playerId, '1');
-      set(SESSION, playerId);
-      return Promise.resolve(playerId);
+      return Promise.resolve({});
     },
+    /* the link in that email, opened: js/pages/login.js has the key from it */
+    openLink: function () { return Promise.reject(new Error('The database can\'t be reached right now. Open the link again in a few minutes.')); },
 
     signIn: function (playerId, pw) {
       if (!pw) { return Promise.reject(new Error('Type your password.')); }

@@ -19,7 +19,7 @@
   'use strict';
 
   [
-    /* name, title, tab */
+    /* name, title, tab, and whether it's your own (the login until you log in) */
     ['home', '', 'home'],
 
     ['cards', 'Cards', 'cards'],
@@ -38,11 +38,11 @@
     ['sim', 'Sim', 'league'],
     ['office', 'League office', 'league'],
 
-    ['me', 'Player Dashboard', 'me'],         /* #me/schedule, #me/sponsors, #me/career */
-    ['shop', 'Progression', 'me'],
-    ['camps', 'Summer camps', 'me'],
+    ['me', 'Player Dashboard', 'me', true],         /* #me/schedule, #me/sponsors, #me/career */
+    ['shop', 'Progression', 'me', true],
+    ['camps', 'Summer camps', 'me', true],
     ['ratings', 'How it works', 'me']
   ].forEach(function (p) {
-    window.EGE.view(p[0], { title: p[1], tab: p[2] });
+    window.EGE.view(p[0], { title: p[1], tab: p[2], own: !!p[3] });
   });
 }());

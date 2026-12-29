@@ -31,18 +31,18 @@
   function teamsLocked() { return EGE.config.year < EGE.timeline.nbaFirst && !EGE.auth.isAdmin(); }
   function teamsOpen() { return 'Opens with the ' + EGE.timeline.seasonLabel(EGE.timeline.nbaFirst) + ' season.'; }
 
-  /* --- the bell ----------------------------------------------------------- */
+  /* --- the bell -----------------------------------------------------------
+     What it opens is plain text for now: its design is still to come. */
 
   var notice = '';             /* trouble to tell you about, over the list */
 
   function bellHtml(me) {
     return '<details class="bell"><summary aria-label="Notifications">' + icon('bell') +
       '<span class="bell__badge" aria-hidden="true" hidden></span></summary>' +
-      '<section class="bell__pop" aria-label="Notifications"><div class="titlebar" data-bell-title>NOTIFY.EXE</div>' +
-      '<ul class="bell__list" data-bell-list></ul>' +
-      '<div class="bell__actions"><button class="btn" type="button" data-bell-read>Mark all read</button>' +
-        (me ? '<button class="btn" type="button" data-signout>Log out</button>' : '<a class="btn" href="#login">Log in</a>') +
-      '</div></section></details>';
+      '<section class="bell__pop" aria-label="Notifications"><ul data-bell-list></ul>' +
+      '<p><button type="button" data-bell-read>Mark all read</button> ' +
+        (me ? '<button type="button" data-signout>Log out</button>' : '<a href="#me">Log in</a>') +
+      '</p></section></details>';
   }
 
   function fillBell(side, me) {
@@ -52,13 +52,9 @@
       badge.textContent = unread;
       badge.hidden = unread === 0;
       side.querySelector('.bell > summary').setAttribute('aria-label', 'Notifications, ' + unread + ' new');
-      side.querySelector('[data-bell-title]').textContent = 'NOTIFY.EXE · ' + (unread ? unread + ' NEW' : 'ALL READ');
       side.querySelector('[data-bell-list]').innerHTML =
-        (notice ? '<li class="notif notif--trouble" role="alert"><span class="notif__text">' + ui.esc(notice) + '</span></li>' : '') +
-        list.map(function (n) {
-          return '<li class="notif notif--' + n.kind + (n.unread ? ' notif--new' : '') + '">' + icon(n.icon) +
-            '<span class="notif__text">' + ui.esc(n.text) + '</span><span class="notif__time">' + n.time + '</span></li>';
-        }).join('') + (me ? '' : '<li class="notif"><span class="notif__text"><b>Log in</b> to see your own alerts: pay, sponsors, boosters.</span></li>');
+        (notice ? '<li role="alert">' + ui.esc(notice) + '</li>' : '') +
+        list.map(function (n) { return '<li>' + ui.esc(n.text) + ' ' + n.time + '</li>'; }).join('');
     });
   }
 

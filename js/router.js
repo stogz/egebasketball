@@ -6,9 +6,12 @@
 
      #scores/3      the page "scores", with "3" for it to use
      #stogsdill     anything that isn't a page is a player's id
-     #dashboard     the same as #me
+     #dashboard     the same as #me, and so is #login
 
-   A page is what registered with EGE.view(): { title, tab, mount }. If
+   Your own pages (own: true) show the login instead until you log in, and
+   then themselves.
+
+   A page is what registered with EGE.view(): { title, tab, own, mount }. If
    index.html has a <template id="view-NAME"> it's drawn first; with neither a
    template nor a mount the page is blank. Leaving a page aborts its `signal`,
    which removes any listeners it put on document or window.
@@ -32,7 +35,7 @@
     var parts = raw.split('/');
     var name = decodeURIComponent(parts[0] || 'home').toLowerCase();
     var arg = decodeURIComponent(parts.slice(1).join('/'));
-    if (name === 'dashboard') { name = 'me'; }
+    if (name === 'dashboard' || name === 'login') { return { name: 'me', arg: '' }; }
     /* anything that isn't a page is a player id: #stogsdill */
     if (!EGE.views[name] || name === 'player') { return { name: 'player', arg: name }; }
     return { name: name, arg: arg };
@@ -48,14 +51,16 @@
 
   function draw() {
     now = parse();
-    var def = EGE.views[now.name];
-    var tpl = document.getElementById('view-' + now.name);
+    var login = EGE.views[now.name].own && (!EGE.shell.ctx.me || EGE.views.login.back());
+    var show = login ? 'login' : now.name;
+    var def = EGE.views[show];
+    var tpl = document.getElementById('view-' + show);
 
     if (running) { running.abort(); }
     running = new AbortController();
 
     outlet.replaceChildren(tpl ? tpl.content.cloneNode(true) : blank(def));
-    outlet.setAttribute('data-view', now.name);
+    outlet.setAttribute('data-view', show);
     document.title = (def.title ? def.title + ' · ' : '') + SITE;
     EGE.shell.closeBell();
     EGE.tabs.mark(def.tab);

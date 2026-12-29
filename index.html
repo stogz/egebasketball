@@ -21,6 +21,8 @@
 <link rel="icon" type="image/png" href="img/ball-still.png">
 </head>
 <body>
+<!-- keeps an iPhone from blurring the top of the page (css/style.css, section 8) -->
+<div class="top-edge" aria-hidden="true"></div>
 <div class="container">
 
 <!-- js/tabs.js fills the tab bar (at the bottom of the screen on a phone),
@@ -52,13 +54,19 @@
 
 <template id="view-login">
   <form class="login" id="login" novalidate>
-    <h1>Log in</h1>
-    <label>Player <select id="who" required></select></label>
-    <label><span id="pw-label">Password</span> <input type="password" id="pw" autocomplete="current-password" required></label>
-    <label id="pw2-wrap" hidden>Type it again <input type="password" id="pw2" autocomplete="new-password"></label>
-    <p id="pw-note" hidden></p>
-    <p id="pw-error" role="alert"></p>
-    <button class="btn" type="submit" id="pw-go">Log in</button>
+    <h1 class="sr-only">Log in</h1>
+    <select class="login__box" id="login-who" aria-label="Player" data-who><option value="">Select</option></select>
+    <p class="login__say" data-say role="status"></p>
+    <div class="login__row" data-pw-row hidden>
+      <label class="login__label" for="login-pw" data-pw-label>Password</label>
+      <div class="login__secret"><input class="login__box" type="password" id="login-pw" data-pw maxlength="128"><button type="button" data-eye></button></div>
+    </div>
+    <div class="login__row" data-again-row hidden>
+      <label class="login__label" for="login-again">Confirm password</label>
+      <div class="login__secret"><input class="login__box" type="password" id="login-again" data-again maxlength="128" autocomplete="new-password"><button type="button" data-eye></button></div>
+    </div>
+    <p class="login__error" data-error role="alert"></p>
+    <button class="login__go" type="submit" data-go hidden>Log in</button>
   </form>
 </template>
 
@@ -101,6 +109,7 @@
 <script src="js/theme.js?v=dev"></script>
 <script src="js/shell.js?v=dev"></script>
 <script src="js/tabs.js?v=dev"></script>
+<script src="js/taps.js?v=dev"></script>
 <script src="js/pages/blank.js?v=dev"></script>
 <script src="js/pages/login.js?v=dev"></script>
 <script src="js/router.js?v=dev"></script>

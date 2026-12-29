@@ -5,7 +5,8 @@
    guard every read and write are in neon/schema.sql (version 2).
 
    How it fits together:
-   - Logging in gives a session token (kept in this browser). Every call
+   - Logging in goes through a small server of ours (neon/functions/login),
+     which knows the six's emails. It gives a session token (kept in this browser). Every call
      to the database goes with an anonymous Data API token and hands the
      session token to the function it calls, which looks it up in Neon
      Auth's own session table. So who you are never rides on a short-lived
@@ -39,7 +40,6 @@
 
   var AUTH = (CFG.neonAuthUrl || '').replace(/\/$/, '');
   var API = (CFG.neonDataApiUrl || '').replace(/\/$/, '');
-  var DOMAIN = '@ege-nba.invalid';
   var K = {
     session: 'ege.neon.session',     /* the login: Neon Auth's session token */
     who: 'ege.neon.who',             /* who it was, last time the server said (for offline only) */
@@ -70,12 +70,11 @@
     error: null,          /* why boot() fell back to sample mode */
     me: null,             /* your player id, as the server last said */
     admin: false,
-    players: {},          /* id -> { name, claimed, admin } */
+    players: {},          /* id -> { name, claimed, admin, login } */
     saves: {},            /* id -> { state, version } */
     league: {},           /* key -> { state, version } */
     status: 'idle',       /* the light in the footer: idle, saving, saved, error, offline */
-    statusWhy: '',
-    emailFor: function (id) { return id + DOMAIN; }
+    statusWhy: ''
   };
   CFG.demo = !wanted;
 
@@ -260,7 +259,7 @@
       lastSync = Date.now();
       if (neon.offline) { neon.offline = false; setStatus(busy() ? 'saving' : 'idle'); }
       var players = {};
-      (r.players || []).forEach(function (p) { players[p.id] = { name: p.name, claimed: !!p.claimed, admin: !!p.admin }; });
+      (r.players || []).forEach(function (p) { players[p.id] = { name: p.name, claimed: !!p.claimed, admin: !!p.admin, login: p.login || (p.claimed ? 'ready' : 'new') }; });
       var news = JSON.stringify(players) !== JSON.stringify(neon.players);
       neon.players = players;
       news = merge('save', r.saves || {}, started) || news;
@@ -582,50 +581,56 @@
 
   /* --- logging in -------------------------------------------------------------------------------- */
 
-  function claimed(id, body) {
-    var t = body && body.token;
-    /* the token is in the answer; if not, ask for it (needs Neon Auth's cookie) */
-    var got = t ? Promise.resolve(t) : authFetch('/get-session').then(function (r) {
-      return r.body && r.body.session && r.body.session.token;
-    }, function () { return null; });
-    return got.then(function (token) {
-      if (!token) { throw new Error('Logged in, but this browser kept the login from the site. Try again, or try another browser.'); }
+  /* the login server (neon/functions/login): it knows everyone's email, so
+     this browser doesn't have to. Problems reject with err.why, the server's
+     word for what went wrong ('wrong', 'sent', 'old', 'wait' ...). */
+  function loginCall(body) {
+    return window.fetch(CFG.neonLoginUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().then(null, function () { return {}; });
+    }, function () {
+      var err = new Error('Couldn\'t reach the login server. Check your connection and try again.');
+      err.network = true;
+      throw err;
+    }).then(function (r) {
+      if (r.ok) { return r; }
+      var err = new Error(r.message || 'The login server had a problem. Try again in a minute.');
+      err.why = r.error || 'down';
+      throw err;
+    });
+  }
+  /* where a player's login stands: 'new' (no password), 'sent' (saved one,
+     the link in the email not opened yet) or 'ready' */
+  neon.loginState = function (id) { return (neon.players[id] && neon.players[id].login) || 'new'; };
+  /* a sync that leaves from now on, not one already on its way */
+  function syncAgain() { return (syncing ? syncing.then(null, function () { /* this one tells */ }) : Promise.resolve()).then(function () { return syncNow(true); }); }
+  function fresh(r) { return syncAgain().then(function () { return r; }, function () { return r; }); }
+
+  /* a first password: an email goes out, and it works once its link is opened.
+     Answers { mail }: 'reset' or 'verify', how that email is worded */
+  neon.setPassword = function (id, pw) {
+    return loginCall({ op: 'password', player: id, password: pw, back: window.location.origin + window.location.pathname }).then(fresh, function (err) {
+      if (err.why === 'taken') { return fresh().then(function () { throw err; }); }
+      throw err;
+    });
+  };
+  /* back from that link, with its key */
+  neon.openLink = function (id, key) { return loginCall({ op: 'open', player: id, key: key }).then(fresh); };
+
+  neon.signIn = function (id, pw) {
+    return loginCall({ op: 'login', player: id, password: pw }).then(function (r) {
       var old = session();
-      if (old && old !== token) { dropSession(old); }
-      set(K.session, token);
-      return rpc('ege_claim', { p_session: token, p_id: id }).then(function (r) {
-        if (r && r.ok) { return syncNow(true); }
-        /* not yours: don't keep the login */
-        signOutServer(token);
-        del(K.session);
-        throw new Error((r && r.message) || 'That login didn\'t work. Try again.');
-      }, function (err) {
-        del(K.session);
-        throw err;
-      });
+      if (old && old !== r.token) { dropSession(old); }
+      set(K.session, r.token);
+      return syncAgain();
     }).then(function () {
       if (neon.me !== id) { throw new Error('Logged in, but the database didn\'t take it. Try again.'); }
       tellAuth('login');
       return neon.me;
     });
-  }
-
-  neon.signUp = function (id, pw) {
-    var name = (neon.players[id] && neon.players[id].name) || id;
-    return authFetch('/sign-up/email', { method: 'POST', body: { email: neon.emailFor(id), password: pw, name: name } })
-      .then(function (r) { return claimed(id, r.body); }, function (err) {
-        /* already signed up (the claim didn't finish last time): log in instead */
-        if (err.status === 422 || /exist/i.test(err.message)) { return neon.signIn(id, pw); }
-        throw err;
-      });
-  };
-
-  neon.signIn = function (id, pw) {
-    return authFetch('/sign-in/email', { method: 'POST', body: { email: neon.emailFor(id), password: pw } })
-      .then(function (r) { return claimed(id, r.body); }, function (err) {
-        if (err.status === 401 || /invalid/i.test(err.message)) { throw new Error('Wrong password.'); }
-        throw err;
-      });
   };
 
   /* a session token, gone for good on the server */
@@ -654,7 +659,7 @@
   };
 
   /* the admin frees a player's login (forgotten password): his Neon Auth
-     user goes, his save stays, and the next password set claims him */
+     user goes, his save stays, and he sets a new password by email again */
   neon.adminRelease = function (id) {
     var s = session();
     if (!s) { return Promise.reject(new Error('Log in first.')); }
