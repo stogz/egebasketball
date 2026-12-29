@@ -72,7 +72,7 @@
 
   var bar = document.querySelector('.tabbar');
   bar.innerHTML = '<span class="tabbar__thumb" aria-hidden="true"></span>' + TABS.map(function (t) {
-    return '<a class="tabbar__tab" href="' + t.href + '" data-tab="' + t.key + '" data-label="' + t.label + '" aria-label="' + t.label + '" draggable="false">' +
+    return '<a class="tabbar__tab" href="' + t.href + '" data-tab="' + t.key + '" aria-label="' + t.label + '" draggable="false">' +
       EGE.icon('tab-' + t.key, 30) + '</a>';
   }).join('');
   var thumb = bar.firstChild;
@@ -84,7 +84,6 @@
     links.forEach(function (a) { a.classList.toggle('is-lit', a === link); });
     thumb.hidden = !link;
     if (!link) { return; }
-    thumb.classList.toggle('tabbar__thumb--me', link.getAttribute('data-tab') === 'me');
     thumb.style.width = link.offsetWidth + 'px';
     slide(link.offsetLeft);
   }
@@ -120,7 +119,7 @@
     }
     var first = links[0].offsetLeft;
     var last = links[links.length - 1];
-    var at = x - bar.getBoundingClientRect().left - over.offsetWidth / 2;
+    var at = x - bar.getBoundingClientRect().left - bar.clientLeft - over.offsetWidth / 2;
     slide(Math.max(first, Math.min(last.offsetLeft + last.offsetWidth - over.offsetWidth, at)));
   }
   function drop() {
@@ -206,7 +205,7 @@
   function drawSections(section) {
     var list = sectionsOf(current);
     pages.hidden = !list.length;
-    pages.setAttribute('aria-label', current ? linkOf(current).getAttribute('data-label') + ' pages' : 'Pages');
+    pages.setAttribute('aria-label', current ? linkOf(current).getAttribute('aria-label') + ' pages' : 'Pages');
     pages.innerHTML = list.map(function (s) {
       return '<a class="sections__link" ' + (s.off ? 'role="link" aria-disabled="true" title="' + ui.esc(s.off) + '"' : 'href="' + s.href + '"') +
         (s.key === section ? ' aria-current="page"' : '') + '>' + ui.esc(s.label) + '</a>';
