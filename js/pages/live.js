@@ -51,7 +51,7 @@
       '<span>' + ui.esc(T.fmt(T.parse(g.date)) + (g.roundName ? ' · ' + g.roundName + ', game ' + g.game : '')) + '</span>');
   }
 
-  EGE.view('live', { title: 'LIVE', tab: 'teams', mount: function (ctx, arg, signal) {
+  EGE.view('live', { title: 'LIVE', tab: 'league', section: 'scores', mount: function (ctx, arg, signal) {
     var parts = String(arg || '').split('/');
     var id = parts[0];
     var test = parts[1] === 'test';

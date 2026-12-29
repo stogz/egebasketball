@@ -72,7 +72,7 @@
       }).join('') + '</tbody>';
   }
 
-  EGE.view('rankings', { title: 'Class rankings', tab: '', mount: function (ctx, arg, signal) {
+  EGE.view('rankings', { title: 'Class rankings', tab: 'league', section: 'rankings', mount: function (ctx, arg, signal) {
     data.getRankings(ctx.me).then(function (res) {
       if (signal.aborted) { return; }
       var started = res.status !== 'before';

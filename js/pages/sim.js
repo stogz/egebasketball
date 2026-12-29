@@ -21,10 +21,10 @@
     return '<div class="fact"><span class="fact__label">' + ui.esc(label) + '</span><span class="fact__value">' + value + '</span></div>';
   }
 
-  EGE.view('sim', { title: 'Sim', tab: 'teams', mount: function (ctx, arg, signal) {
+  EGE.view('sim', { title: 'Sim', tab: 'league', section: 'sim', mount: function (ctx, arg, signal) {
     /* live: admins only (the server refuses anyone else's league saves too) */
     if (!EGE.auth.isAdmin()) {
-      document.getElementById('sim').innerHTML = '<section class="window"><div class="titlebar">SIM_ADMIN.EXE</div><div class="dialog__body">' +
+      document.getElementById('sim-page').innerHTML = '<section class="window"><div class="titlebar">SIM_ADMIN.EXE</div><div class="dialog__body">' +
         '<p class="note-95" style="margin:0">The sim is for admins. ' + (ctx.me ? 'Your account isn\'t one.' : '<a href="#login/sim">Log in ▸</a>') +
         ' Published games are on <a href="#scores">Scores ▸</a></p></div></section>';
       return;

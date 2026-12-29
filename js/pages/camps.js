@@ -98,10 +98,10 @@
       '<p style="margin:0"><b>' + ui.esc(cm.name) + '</b>, ' + span(d) + ': ' + ui.esc(cm.grade.note) + ' ' + a.pts + ' pts, ' + a.reb + ' reb and ' + a.ast + ' ast in ' + a.min + ' minutes a game. ' +
         'Game score per 32 minutes: <b>' + cm.per32 + '</b>, where a ' + cm.ovr + ' usually puts up ' + exp.toFixed(1) + ' against that field.</p>' +
       '<div class="facts">' + facts + '</div>' + games +
-      (cm.sample ? '' : '<p class="soft-95" style="margin:0">' + (m.paid ? 'Paid ' + ui.esc(T.fmt(T.parse(m.paid.at))) + ': the XP is in your wallet and the streaks are on your <a href="#' + m.id + '">player card</a>, ready to light in the senior season.' : '') + '</p>');
+      (cm.sample ? '' : '<p class="soft-95" style="margin:0">' + (m.paid ? 'Paid ' + ui.esc(T.fmt(T.parse(m.paid.at))) + ': the XP is in your wallet and the streaks are with <a href="#me/schedule">your schedule</a>, ready to light in the senior season.' : '') + '</p>');
   }
 
-  EGE.view('camps', { title: 'Summer camps', tab: '', mount: function (ctx, arg, signal) {
+  EGE.view('camps', { title: 'Summer camps', tab: 'me', section: 'camps', mount: function (ctx, arg, signal) {
     function draw() {
       return data.getCamps(ctx.me).then(function (res) {
         if (signal.aborted) { return; }

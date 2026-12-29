@@ -22,7 +22,7 @@
   }
 
   EGE.view('cards', { title: 'Cards', tab: 'cards', mount: function (ctx, arg, signal) {
-    if (!ctx.me) { ui.loginWall($('cards'), 'cards'); return; }
+    if (!ctx.me) { ui.loginWall($('cards-page'), 'cards'); return; }
     var me = ctx.me;
     var cards = [];
 

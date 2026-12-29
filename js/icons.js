@@ -2,6 +2,8 @@
    EGE in the NBA: the one-colour pixel icons, inlined so they take the text
    colour. Generated from icons/*.svg (12 x 12 grid). Keep them at 12, 24,
    36 or 48 px.  EGE.icon('bell')  EGE.icon('xp', 12)
+   The four tab icons (tab-home, tab-cards, tab-league, tab-me) have more in
+   them, so they're on a 15 x 15 grid: 30 px.  EGE.icon('tab-home', 30)
    ========================================================================== */
 
 (function () {
@@ -32,10 +34,18 @@
     "xp": "M0 2h12v1h-12zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM10 3h2v1h-2zM0 4h2v1h-2zM3 4h1v1h-1zM5 4h2v1h-2zM8 4h2v1h-2zM11 4h1v1h-1zM0 5h3v1h-3zM4 5h3v1h-3zM8 5h2v1h-2zM11 5h1v1h-1zM0 6h3v1h-3zM4 6h3v1h-3zM10 6h2v1h-2zM0 7h2v1h-2zM3 7h1v1h-1zM5 7h2v1h-2zM8 7h4v1h-4zM0 8h1v1h-1zM2 8h3v1h-3zM6 8h1v1h-1zM8 8h4v1h-4zM0 9h12v1h-12z"
   };
 
+  var TABS = {
+    "tab-home": "M7 0h1v1h-1zM6 1h3v1h-3zM5 2h5v1h-5zM4 3h7v1h-7zM3 4h9v1h-9zM2 5h11v1h-11zM1 6h13v1h-13zM0 7h15v1h-15zM2 8h11v1h-11zM2 9h11v1h-11zM2 10h4v1h-4zM9 10h4v1h-4zM2 11h4v1h-4zM9 11h4v1h-4zM2 12h4v1h-4zM9 12h4v1h-4zM2 13h4v1h-4zM9 13h4v1h-4zM2 14h4v1h-4zM9 14h4v1h-4z",
+    "tab-cards": "M6 0h7v1h-7zM5 1h9v1h-9zM5 2h9v1h-9zM5 3h9v1h-9zM10 4h4v1h-4zM2 5h7v1h-7zM11 5h3v1h-3zM1 6h9v1h-9zM11 6h3v1h-3zM1 7h9v1h-9zM11 7h3v1h-3zM1 8h9v1h-9zM11 8h3v1h-3zM1 9h9v1h-9zM11 9h3v1h-3zM1 10h9v1h-9zM11 10h2v1h-2zM1 11h9v1h-9zM1 12h9v1h-9zM1 13h9v1h-9zM2 14h7v1h-7z",
+    "tab-league": "M5 0h2v1h-2zM8 0h2v1h-2zM3 1h4v1h-4zM8 1h4v1h-4zM2 2h5v1h-5zM8 2h5v1h-5zM1 3h1v1h-1zM3 3h4v1h-4zM8 3h4v1h-4zM13 3h1v1h-1zM1 4h2v1h-2zM4 4h3v1h-3zM8 4h3v1h-3zM12 4h2v1h-2zM0 5h3v1h-3zM4 5h3v1h-3zM8 5h3v1h-3zM12 5h3v1h-3zM0 6h4v1h-4zM5 6h2v1h-2zM8 6h2v1h-2zM11 6h4v1h-4zM0 8h4v1h-4zM5 8h2v1h-2zM8 8h2v1h-2zM11 8h4v1h-4zM0 9h3v1h-3zM4 9h3v1h-3zM8 9h3v1h-3zM12 9h3v1h-3zM1 10h2v1h-2zM4 10h3v1h-3zM8 10h3v1h-3zM12 10h2v1h-2zM1 11h1v1h-1zM3 11h4v1h-4zM8 11h4v1h-4zM13 11h1v1h-1zM2 12h5v1h-5zM8 12h5v1h-5zM3 13h4v1h-4zM8 13h4v1h-4zM5 14h2v1h-2zM8 14h2v1h-2z",
+    "tab-me": "M5 0h5v1h-5zM4 1h7v1h-7zM4 2h7v1h-7zM4 3h7v1h-7zM4 4h7v1h-7zM4 5h7v1h-7zM5 6h5v1h-5zM3 8h9v1h-9zM2 9h11v1h-11zM1 10h13v1h-13zM0 11h15v1h-15zM0 12h15v1h-15zM0 13h15v1h-15zM0 14h15v1h-15z"
+  };
+
   EGE.icon = function (name, size) {
-    var d = PATHS[name];
+    var d = PATHS[name] || TABS[name];
+    var grid = TABS[name] ? 15 : 12;
     if (!d) { return ''; }
     var cls = 'icon' + (size && size !== 24 ? ' icon--' + size : '');
-    return '<svg class="' + cls + '" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>';
+    return '<svg class="' + cls + '" viewBox="0 0 ' + grid + ' ' + grid + '" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>';
   };
 }());

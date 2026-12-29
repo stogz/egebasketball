@@ -60,7 +60,7 @@
     ],
     mine: [
       { id: 'm1', kind: 'xp', icon: 'xp', text: 'Week 12 paid you 26 XP and $78. Good game.', time: '2H' },
-      { id: 'm4', kind: 'sponsor', icon: 'cash', text: 'Three sponsors want to sign you. See the Sponsors tab on your card.', time: '5H' },
+      { id: 'm4', kind: 'sponsor', icon: 'cash', text: 'Three sponsors want to sign you. See Sponsors on your Player Dashboard.', time: '5H' },
       { id: 'm2', kind: 'booster', icon: 'booster', text: 'Week 13 has an open booster slot.', time: '2H' },
       { id: 'm3', kind: 'streak', icon: 'hot-streak', text: 'You have scored 20+ in 4 straight.', time: '1D' }
     ]

@@ -1,6 +1,6 @@
 /* ==========================================================================
-   EGE in the NBA: the Shop. Everything here costs XP: rating points,
-   boosters and offseason training. Prices come from js/economy.js. Every
+   EGE in the NBA: Progression, on the Player Dashboard. #shop
+   Everything here costs XP: rating points, boosters and offseason training. Prices come from js/economy.js. Every
    purchase goes through EGE.data, which (later) calls a Postgres function
    that checks your balance on the server.
    ========================================================================== */
@@ -15,10 +15,9 @@
   var X = EGE.economy;
   var IMPORTANCE = ['DOESN\'T COUNT', 'MINOR', 'RELEVANT', 'CORE'];
   var $ = function (id) { return document.getElementById(id); };
-  var TIER_FLOORS = [[75, 'bronze'], [80, 'silver'], [85, 'gold'], [90, 'diamond'], [95, 'pink'], [99, 'galaxy']];
 
-  EGE.view('shop', { title: 'Shop', tab: 'shop', mount: function (ctx, arg, signal) {
-    if (!ctx.me) { ui.loginWall($('shop'), 'the shop'); return; }
+  EGE.view('shop', { title: 'Progression', tab: 'me', section: 'progression', mount: function (ctx, arg, signal) {
+    if (!ctx.me) { ui.loginWall($('shop-page'), 'this page'); return; }
     var me = ctx.me;
     var player = null;
 
@@ -54,27 +53,7 @@
     $('group').addEventListener('change', drawRatings);
     $('sort').addEventListener('change', drawRatings);
 
-    function drawSide() {
-      $('me-tier').innerHTML = ui.tier(player.ovr, 'lg');
-      $('me-name').textContent = player.name.toUpperCase();
-      $('me-name').href = '#' + me;
-      var next = TIER_FLOORS.filter(function (t) { return t[0] > player.ovr; })[0];
-      if (next) {
-        var prev = TIER_FLOORS.filter(function (t) { return t[0] <= player.ovr; }).pop();
-        var from = prev ? prev[0] : 60;
-        $('next-label').textContent = 'Next tier · ' + next[1];
-        $('next-bar').style.width = Math.max(4, Math.round((player.ovr - from) / (next[0] - from) * 100)) + '%';
-        $('next-note').textContent = (next[0] - player.ovr) + ' overall to go (' + next[0] + ').';
-      } else {
-        $('next-label').textContent = 'Top tier';
-        $('next-bar').style.width = '100%';
-        $('next-note').textContent = 'Galaxy. Nothing left to reach.';
-      }
-      return data.getWallet(me).then(function (w) {
-        $('me-xp').textContent = X.fmtXp(w.xp);
-        $('me-cash').textContent = X.fmtCash(w.cash);
-      });
-    }
+    function drawSide() { $('me-ovr').innerHTML = ui.nextTier(player); }
 
     function drawRatings() {
       var group = $('group').value;
@@ -124,12 +103,12 @@
           if (after !== before) {
             ui.toast('TIER_UP.EXE', 'Overall ' + res.ovrBefore + ' → <b>' + res.ovr + '</b>. You reached <b>' + after.toUpperCase() + '</b> tier!', 'league');
           } else if (res.ovr !== res.ovrBefore) {
-            ui.toast('SHOP.EXE', 'Overall ' + res.ovrBefore + ' → <b>' + res.ovr + '</b>. Spent ' + X.fmtXp(res.cost) + '.', 'xp');
+            ui.toast('PROGRESSION.EXE', 'Overall ' + res.ovrBefore + ' → <b>' + res.ovr + '</b>. Spent ' + X.fmtXp(res.cost) + '.', 'xp');
           }
         });
       }, function (err) {
         btn.disabled = false;
-        ui.toast('SHOP.EXE', ui.esc(err.message), 'xp');
+        ui.toast('PROGRESSION.EXE', ui.esc(err.message), 'xp');
       });
     });
 
@@ -148,8 +127,8 @@
       if (!btn) { return; }
       data.buyBooster(me, btn.getAttribute('data-booster')).then(function (res) {
         reload();
-        ui.toast('SHOP.EXE', 'Booster added. You have ' + res.count + ' of those now. Stick it on a game from your <a href="#' + me + '">player page</a>.', 'booster');
-      }, function (err) { ui.toast('SHOP.EXE', ui.esc(err.message), 'xp'); });
+        ui.toast('PROGRESSION.EXE', 'Booster added. You have ' + res.count + ' of those now. Stick it on a game from <a href="#me/schedule">your schedule</a>.', 'booster');
+      }, function (err) { ui.toast('PROGRESSION.EXE', ui.esc(err.message), 'xp'); });
     });
 
     /* --- training -------------------------------------------------------- */

@@ -1696,14 +1696,14 @@
           var col = T.college(T.classOf - 1);
           if (c.stage.level === 'hs' && CFG.year === T.classOf - 1 && !savedCareer(state, userId).college && CFG.date <= col.lateSigningEnd) {
             mine.push({ id: 'career-offers-' + T.classOf, kind: 'career', icon: 'players', ahead: true, time: 'NOW',
-              text: offersFor(find(userId), state).length + ' colleges have offered you a scholarship. Sign with one on your Career tab by ' + T.fmt(col.lateSigningEnd) + '.' });
+              text: offersFor(find(userId), state).length + ' colleges have offered you a scholarship. Sign with one under Career, on your Player Dashboard, by ' + T.fmt(col.lateSigningEnd) + '.' });
           }
           if (c.stage.level === 'college') {
             var el = T.eligibility(c, CFG.year + 1);
             var n = T.nba(CFG.year).draft;
             if (el.status === 'early' && CFG.date <= n.earlyEntry) {
               mine.push({ id: 'career-declare-' + n.year, kind: 'career', icon: 'players', ahead: true, time: 'NOW',
-                text: 'Declare for the ' + n.year + ' draft by ' + T.fmt(n.earlyEntry) + ', or stay in school. Your draft stock is on your Career tab.' });
+                text: 'Declare for the ' + n.year + ' draft by ' + T.fmt(n.earlyEntry) + ', or stay in school. Your draft stock is under Career, on your Player Dashboard.' });
             }
           }
         }

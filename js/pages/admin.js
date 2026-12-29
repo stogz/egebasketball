@@ -22,9 +22,9 @@
     return '<div class="fact"><span class="fact__label">' + ui.esc(label) + '</span><span class="fact__value">' + value + '</span></div>';
   }
 
-  EGE.view('admin', { title: 'Admin', tab: 'admin', mount: function (ctx, arg, signal) {
+  EGE.view('admin', { title: 'Admin', tab: 'league', section: 'admin', mount: function (ctx, arg, signal) {
     if (!EGE.auth.isAdmin()) {
-      $('admin').innerHTML = '<section class="window"><div class="titlebar">ADMIN.EXE</div><div class="dialog__body">' +
+      $('admin-page').innerHTML = '<section class="window"><div class="titlebar">ADMIN.EXE</div><div class="dialog__body">' +
         '<p class="note-95" style="margin:0">This page is for the admin. ' + (ctx.me ? 'Your account isn\'t one.' : '<a href="#login/admin">Log in ▸</a>') + '</p></div></section>';
       return;
     }

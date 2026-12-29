@@ -165,7 +165,7 @@
   }
 
   /* --- boosters (the exception: bought with XP) ----------------------------------
-     Stuck on an upcoming game from the player page, five a season. They
+     Stuck on an upcoming game from your schedule (#me/schedule), five a season. They
      don't promise anything, they heavily raise the odds of a good game
      (Website.md, Simulation): in the sim, `odds` of the time the game lands
      in the booster's `band` of grades (z, see gamePay below), otherwise it's

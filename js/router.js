@@ -3,22 +3,28 @@
    One page, like EGE Football. The part after # says what to show, and
    changing it swaps the view without reloading the site:
 
-     #home  (or nothing)        the dashboard      #home/news scrolls to News
-     #players  #players/stew    the list, filtered
-     #teams    #teams/standings (locked for all but the admin until 1997-98)
-     #shop  #shop/boosters  #shop/training
-     #cards
-     #login  #login/shop        log in, then go back to the shop
-     #ratings  #ratings/lineup  how ratings work (scale, overall, attributes,
-                                archetypes, lineup check, team identities)
-     #teams/98                  the standings of another season (1997-98)
+     #home  (or nothing)        overalls, scores, news    #home/news scrolls there
+     #cards                     packs and your collection
+
+     #league                    the League tab: #scores until the six are in
+                                the NBA, #teams from then on
+     #teams  #teams/98          the standings (of 1997-98); locked for all but
+                                the admin until the league's date gets there
      #team/lal98                one team in one season: the 1997-98 Lakers
                                 (#team/lal: this season)
-     #ratings/ai                how the front-office AI works
-     #camps                     the summer camps after the junior year
-     #rankings                  the class of 1997 with the six in it
-     #office  #office/trades    the league office: the admin's test league
+     #scores  #game/<id>  #live/<id>
+     #players  #players/stew    the list, filtered
      #stogsdill                 a player's card (any player's id)
+     #rankings                  the class of 1997 with the six in it
+     #timeline                  the calendar, the road, the drafts, the eras
+     #admin  #sim  #office  #office/trades      the admin's
+
+     #me                        the Player Dashboard (#dashboard too)
+     #me/schedule  #me/sponsors  #me/career
+     #shop  #shop/boosters  #shop/training      Progression
+     #camps                     the summer camps after the junior year
+     #ratings  #ratings/lineup  how it all works
+     #login  #login/shop        log in, then go back to Progression
 
    Each view is a <template id="view-NAME"> in index.html plus a script in
    js/pages/ that registers it with EGE.view(). Leaving a view aborts its
@@ -39,6 +45,8 @@
     var parts = raw.split('/');
     var name = decodeURIComponent(parts[0] || 'home').toLowerCase();
     var arg = decodeURIComponent(parts.slice(1).join('/'));
+    if (name === 'league') { name = EGE.tabs.leagueFront(); }
+    if (name === 'dashboard') { name = 'me'; }
     /* anything that isn't a view is a player id: #stogsdill */
     if (!EGE.views[name] || name === 'player') { return { name: 'player', arg: name }; }
     return { name: name, arg: arg };
@@ -58,12 +66,15 @@
     outlet.replaceChildren(tpl.content.cloneNode(true));
     outlet.setAttribute('data-view', now.name);
     document.title = (def.title ? def.title + ' · ' : '') + 'EGE in the NBA';
-    EGE.shell.markTab(def.tab || now.name, def.title || now.name);
+    EGE.shell.markPage(def.title || now.name);
+    EGE.tabs.mark(def.tab, typeof def.section === 'function' ? def.section(now.arg) : def.section);
 
     if (EGE.shell.teamsLocked()) { EGE.ui.lockTeamLinks(outlet); }
     def.mount(EGE.shell.ctx, now.arg, running.signal);
 
-    /* #home/news, #teams/standings: scroll to that part; anything else: to the top */
+    /* #home/news, #teams/standings: scroll to that part; anything else: to the top.
+       (Nothing on a page may have that page's address as its id: the browser would jump
+       to it when that address is opened. A page's own box is id="NAME-page".) */
     var target = now.arg && /^[a-z-]+$/.test(now.arg) ? outlet.querySelector('#' + now.arg) : null;
     if (target) {
       target.scrollIntoView();

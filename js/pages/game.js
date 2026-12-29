@@ -85,7 +85,7 @@
     }).join('');
   }
 
-  EGE.view('game', { title: 'Game', tab: 'teams', mount: function (ctx, arg, signal) {
+  EGE.view('game', { title: 'Game', tab: 'league', section: 'scores', mount: function (ctx, arg, signal) {
     var parts = String(arg || '').split('/');
     var id = parts[0];
     var preview = parts[1] === 'preview';

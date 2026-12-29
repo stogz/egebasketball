@@ -20,17 +20,19 @@ reloading the site, and back/forward work.
 
 | Address | What it shows |
 | --- | --- |
-| `#home` (or nothing) | Home dashboard: this week's results, the main menu, the six, standings, leaders, news |
+| `#home` (or nothing) | Home: the six with their overalls, news, recent scores, leaders, and the six's records (the top of the standings once they're in the NBA) |
+| `#me`, `#me/schedule`, `#me/sponsors`, `#me/career` | Your Player Dashboard (log in first): what's waiting on you, your next games, your overall, your Rep and how it's going; then your schedule with boosters and hot streaks, your sponsors, and your career (signing a college, declaring for the draft, your game log and contract) |
+| `#league` | Goes to the League tab's first page: the scores until 1997-98, then the standings |
 | `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
 | `#teams` | East and West standings, with a list and arrows for other seasons (`#teams/97` is 1996-97), a line under the last playoff spot, and that season's playoff bracket. While the six are in high school it's greyed out for everyone but the admin, who sees 1997-98 before opening night; it opens by itself when the league's date gets there (`#team/...` too) |
 | `#team/lal98` | One team in one season (`lal98` is the 1997-98 Lakers, `chi97` the 1996-97 Bulls; `#team/lal` is this season), with a list and arrows to go through its seasons back to 1996-97, through every move and new name (`chh02`, `noh03`, `nop14`): record, conference place, win %, offensive and defensive rating; the starting five and the depth chart under it; every player's overall, positions, age, starts and stats, sorted by any column (per game or totals; regular season, playoffs or both); everyone's salary for six seasons, with a meter that's full at the salary cap and marked at the salary floor. A click on any player opens his card in a pop-up: headshot, overall, facts, stats by season, contract, his team's last five games and all 45 ratings. Under the last player in the stats the admin (nobody else) has a plus for signing a free agent |
-| `#stogsdill` | A player's card (any player's id): ratings, career (the road, recruiting and signing a college, declaring for the draft, draft stock), game log with each game's grade and pay, contract and XP salary, sponsors (offers on your own, pros only), hot streaks (lighting them on your own), booster schedule on your own |
+| `#stogsdill` | A player's public card (any player's id): ratings, career, game log with each game's grade and pay, contract and XP salary, sponsors, hot streaks. Nothing is decided here; your own card links to your dashboard |
 | `#timeline` | Where the site is on the timeline and the preview switcher (`#timeline/preview`), the six's road season by season (`/road`), any season's calendar (`/calendar`), the drafts with the lottery (`/draft`), the NBA season by season (`/eras`) |
 | `#camps` | The five summer training camps after the junior year: what each pays in XP, Rep and hot streaks, signing up (your own), how your week went, and where the six went |
 | `#rankings`, `#rankings/six`, `#rankings/class` | The real high-school class of 1997 with the six in it: your rank in the nation, your state and at your position, stars, what your state rank pays, the players to pass next (your own), and the whole list by state and position |
-| `#shop`, `#shop/boosters`, `#shop/training` | Rating points, boosters, offseason training, all in XP (log in first) |
+| `#shop`, `#shop/boosters`, `#shop/training` | Progression, on the dashboard: rating points, boosters, offseason training, all in XP (log in first) |
 | `#cards` | Open packs with cash, browse your collection (log in first) |
-| `#login`, `#login/shop` | Pick yourself, then your password; goes back to the shop after |
+| `#login`, `#login/shop` | Pick yourself, then your password; goes to your dashboard after, or to the page after `/` |
 | `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`), the front-office AI (`#ratings/ai`), Rep (`#ratings/rep`), hot streaks (`#ratings/streaks`), the summer camps (`#ratings/camps`) |
 | `#scores`, `#scores/3` | The season's published scores, two weeks at a time, and the playoff bracket |
 | `#game/1999-0004` | One game: the score by quarter, both box scores and the play-by-play |
@@ -39,6 +41,24 @@ reloading the site, and back/forward work.
 
 Each view is a `<template id="view-NAME">` in `index.html` and a script in
 `js/pages/` that registers it with `EGE.view()`. `js/router.js` draws it.
+
+### The four tabs
+
+`js/tabs.js` draws the tab bar: at the bottom of the screen on a phone, in the
+header on a computer. Click or tap a tab, or press and drag along the bar; the
+tab under your thumb opens when you let go. A mouse has to pull a few pixels
+before a click turns into a drag. The row under the header lists the tab's pages
+(`sectionsOf` in the same file).
+
+| Tab | Its pages |
+| --- | --- |
+| Home | `#home` |
+| Cards | `#cards` |
+| League | Scores, Standings, Players, Class of 1997, Timeline; for the admin also Admin, Sim and Office |
+| Player Dashboard | Overview, Progression, Schedule, Sponsors, Camps, Career, How it works |
+
+A view says which tab and page it belongs to when it registers:
+`EGE.view('shop', { tab: 'me', section: 'progression', ... })`.
 
 ## Files
 
@@ -51,7 +71,7 @@ img/logos/           team logos, <nickname><first season>.svg: pistons2005.svg i
 img/headshots/       drop <player id>.png here (3:4) and the player card uses it (the real
                      players' headshots load from cdn.nba.com, by the nba.com id in
                      js/real-data.js; no picture there: his initials)
-icons/*.svg          one-colour 12x12 pixel icons (js/icons.js inlines them)
+icons/*.svg          one-colour pixel icons, 12x12 (the four tabs 15x15); js/icons.js inlines them
 js/config.js         settings and the Neon URLs
 js/neon.js           Neon Auth logins, reading and saving rows (neon/schema.sql)
 js/rng.js            seeded random numbers (sample data, sample identities)
@@ -97,7 +117,9 @@ js/draft.js          the lottery and draft order, a prospect's stock, the draft 
 js/sample-data.js    SAMPLE players, scores and schedule (made-up numbers)
 js/data.js           the data layer every page goes through
 js/auth.js           who is logged in
-js/shell.js          header, bell, ticker and footer shared by every view
+js/shell.js          bell, log in button, ticker and footer shared by every view
+js/tabs.js           the four tabs: the bar you tap or drag, each tab's pages, your strip
+js/player-parts.js   a player's career, log, contract, sponsors, streaks and schedule, for his card and your dashboard
 js/bracket.js        the playoff bracket, drawn (the Teams page)
 js/player-card.js    a player's card in a pop-up (anything with data-player opens it)
 js/router.js         reads the # address and draws that view
