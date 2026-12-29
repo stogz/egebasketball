@@ -15,9 +15,10 @@ workflow.
 ## The interface
 
 **It was cleared on December 29, 2026 to be built again from the start.** What's
-left is the frame: the spinning ball and title, the four tabs, the light switch, the
-bell with the notifications, and the login, which the Player Dashboard shows until you log in. What the bell opens
-is plain text until it gets a design. Every other page is blank.
+left is the frame: the spinning ball and title, the four tabs, the light switch and
+the bell with the notifications. The Player Dashboard shows the login until you log in,
+and then a button to log out. What the bell opens is plain text until it gets a
+design. Every other page is blank.
 Nothing under the hood changed: the ratings, the engine, the league, the
 camps, the saves and every function in `js/data.js` are as they were.
 
@@ -138,6 +139,7 @@ js/taps.js           tapping twice doesn't zoom the page on a phone
 js/router.js         reads the # address and draws that page
 js/pages/blank.js    every page that's blank for now: its name, title and tab
 js/pages/login.js    the login
+js/pages/me.js       the Player Dashboard: only the log out button so far
 tools/calibrate.js   checks the overall against the ladder (node tools/calibrate.js)
 tools/economy-sim.js plays out whole careers to check the economy (node tools/economy-sim.js)
 tools/build-check.js checks that skill prices by height are balanced, and the six's schools and heights (node tools/build-check.js)
