@@ -100,6 +100,10 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; }
+/* the scrollbar's space is always kept, so a page too short to scroll is laid
+   out exactly like a long one and nothing jumps when you change tabs */
+html { scrollbar-gutter: stable; color-scheme: dark; background-color: var(--desk); }
+@supports not (scrollbar-gutter: stable) { html { overflow-y: scroll; } }   /* Safari before 18.2 */
 body {
   min-height: 100vh;
   background-color: var(--desk);
