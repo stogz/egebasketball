@@ -191,44 +191,30 @@ ul.plain, ol.plain { list-style: none; margin: 0; padding: 0; }
 .site-header { position: relative; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .site-side { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 
-/* the tab bar (js/tabs.js): on a PC three icons share a pill and the person
-   has a circle beside it; on a phone (section 22) it's one bar at the bottom
-   of the screen. The highlight is one piece that slides between them. */
+/* the tab bar (js/tabs.js): one rounded bar with the four icons, up by the
+   bell on a PC, at the bottom of the screen on a phone (section 22). The
+   highlight is one piece that slides between them. */
 .tabbar {
-  --tab-w: 72px; --tab-h: 52px; --dot: 60px; --gap-dot: 18px;   /* 8 px between the pill and the circle */
-  position: relative; flex: none; isolation: isolate;
-  display: grid; grid-template-columns: repeat(3, var(--tab-w)) calc(var(--gap-dot) + var(--tab-h)); align-items: center;
-  padding: 0 4px; height: var(--dot);
+  --tab-w: clamp(56px, 8vw, 72px); --tab-h: 52px;   /* slimmer on a small window, so LOG IN still fits */
+  position: relative; flex: none; isolation: isolate; box-sizing: border-box;
+  margin-left: auto;             /* over to the right, beside the bell */
+  display: grid; grid-template-columns: repeat(4, var(--tab-w)); align-items: center;
+  height: 60px; padding: 0 2px;
+  background: var(--panel); border: 2px solid var(--bevel-hi); border-radius: 22px; box-shadow: 0 4px 0 #000000, inset 0 2px 0 rgba(255, 255, 255, .06);
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
-.tabbar::before, .tabbar::after {   /* the pill and the circle */
-  content: ""; position: absolute; z-index: -2; top: 0; height: var(--dot);
-  background: var(--panel); border: 2px solid var(--bevel-hi); box-shadow: 0 4px 0 #000000, inset 0 2px 0 rgba(255, 255, 255, .06);
-}
-.tabbar::before { left: 0; width: calc(var(--tab-w) * 3 + 8px); border-radius: 22px; }
-.tabbar::after { right: 0; width: var(--dot); border-radius: 50%; }
 .tabbar__tab { position: relative; display: flex; align-items: center; justify-content: center; height: var(--tab-h); border-radius: 18px; color: var(--ink-dim); cursor: pointer; transition: color .15s; }
-.tabbar__tab:last-of-type { margin-left: var(--gap-dot); width: var(--tab-h); border-radius: 50%; }
 .tabbar__tab:hover { color: #ffffff; }
 .tabbar__tab.is-lit { color: var(--orange-ink); }
 .tabbar__tab .icon { width: 30px; height: 30px; pointer-events: none; }
 .tabbar__thumb {
-  position: absolute; z-index: -1; left: 0; top: 4px; height: var(--tab-h);
-  background: var(--yellow); border-radius: 18px; box-shadow: inset 0 -3px 0 rgba(122, 46, 0, .35), inset 0 2px 0 rgba(255, 255, 255, .55);
-  transition: transform .22s cubic-bezier(.3, 1.3, .5, 1), width .15s, border-radius .15s;
+  position: absolute; z-index: -1; left: 0; top: 2px; height: var(--tab-h);
+  background: var(--orange); border-radius: 18px; box-shadow: inset 0 -3px 0 rgba(122, 46, 0, .45), inset 0 2px 0 rgba(255, 255, 255, .35);
+  transition: transform .22s cubic-bezier(.3, 1.3, .5, 1), width .15s;
 }
-.tabbar__thumb--me { border-radius: 50%; }
 .tabbar.is-still .tabbar__thumb { transition: none; }
-.tabbar.is-dragged .tabbar__thumb { transition: width .15s, border-radius .15s; }
+.tabbar.is-dragged .tabbar__thumb { transition: width .15s; }
 .tabbar.is-dragged, .tabbar.is-dragged .tabbar__tab { cursor: grabbing; }
-.tabbar__tab::after {            /* the tab's name: under it on a PC, over it while a thumb is down */
-  content: attr(data-label); position: absolute; z-index: 1; left: 50%; top: calc(100% + 12px); transform: translateX(-50%);
-  padding: 3px 8px; background: #000000; border: 1px solid var(--bevel-hi); color: var(--yellow);
-  font-family: var(--font-pixel); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
-  opacity: 0; pointer-events: none; transition: opacity .12s;
-}
-@media (hover: hover) { .tabbar:not(.is-held) .tabbar__tab:hover::after { opacity: 1; } }
-.tabbar__tab:focus-visible::after, .tabbar.is-held .tabbar__tab.is-lit::after { opacity: 1; }
 
 /* the pages inside the tab you're on */
 .sections { display: flex; gap: 4px 6px; flex-wrap: wrap; border-bottom: 2px solid var(--panel-line); }
@@ -740,7 +726,7 @@ img.icon { image-rendering: pixelated; }
 
 @media (prefers-reduced-motion: reduce) {
   .ticker > span { animation: none; padding-left: 0; }
-  .tabbar__thumb, .tabbar__tab, .tabbar__tab::after { transition: none; }
+  .tabbar__thumb, .tabbar__tab { transition: none; }
   .tier::before { animation: none; display: none; }
   .drawer__pick:hover .sticker { transform: none; }
 }
@@ -1416,22 +1402,16 @@ a.taskbar__tray:hover { text-decoration: underline; }
      page ends far enough up that nothing hides behind it */
   .page { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
   .tabbar {
-    --bar: 64px; --tab-h: 54px;
+    --tab-h: 54px;
     position: fixed; z-index: 35; left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom));
-    max-width: 440px; margin: 0 auto; height: var(--bar); padding: 5px;
+    max-width: 440px; margin: 0 auto; height: 64px; padding: 0 3px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: rgba(11, 17, 36, .96); box-shadow: 0 6px 20px rgba(0, 0, 0, .7), inset 0 2px 0 rgba(255, 255, 255, .06);
   }
-  .tabbar::before { width: 100%; height: 100%; border-radius: 22px; background: rgba(11, 17, 36, .96); box-shadow: 0 6px 20px rgba(0, 0, 0, .7), inset 0 2px 0 rgba(255, 255, 255, .06); }
-  .tabbar::after { display: none; }
-  .tabbar__tab:last-of-type { margin-left: 0; width: auto; border-radius: 18px; }
-  .tabbar__thumb { top: 5px; }
-  .tabbar__thumb--me { border-radius: 18px; }
-  /* a thumb is down: the highlight swells and says where it is */
+  .tabbar__thumb { top: 3px; }
+  /* a thumb is down: the highlight swells */
   .tabbar__thumb::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; transition: inset .15s; }
-  .tabbar.is-held .tabbar__thumb::before { inset: -5px -4px; box-shadow: 0 0 18px rgba(255, 210, 58, .45); }
-  .tabbar__tab::after { top: auto; bottom: calc(100% + 16px); padding: 5px 10px; font-size: 12px; }
-  .tabbar__tab:first-of-type::after { left: 0; transform: none; }
-  .tabbar__tab:last-of-type::after { left: auto; right: 0; transform: none; }
+  .tabbar.is-held .tabbar__thumb::before { inset: -5px -4px; box-shadow: 0 0 18px rgba(255, 122, 26, .5); }
   .drawer { padding-bottom: calc(3px + env(safe-area-inset-bottom)); }
 
   .sections { flex-wrap: nowrap; gap: 0; margin: 0 -8px; padding: 0 4px; overflow-x: auto; scrollbar-width: none; position: relative; }
