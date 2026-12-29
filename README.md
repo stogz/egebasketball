@@ -2,8 +2,8 @@
 created by Sam Stogsdill
 
 Six careers, simulated one week at a time. A static site in plain HTML, CSS and
-JavaScript (no build step), in a 90s look: Win95 windows, a JRPG menu and a dark
-dashboard. Open `index.html` through any static server (or GitHub Pages).
+JavaScript (no build step). Open `index.html` through any static server (or
+GitHub Pages).
 
 ## Publishing
 
@@ -12,58 +12,57 @@ push to `main`. It needs Settings > Pages > Source set to **GitHub Actions**
 (once). To redeploy by hand: Actions > "Deploy site to GitHub Pages" > Run
 workflow.
 
-## Pages
+## The interface
 
-It's one page, like EGE Football: everything lives in `index.html`, and the
-part after `#` picks what you see. Changing tabs swaps the view without
-reloading the site, and back/forward work.
+**It was cleared on December 29, 2026 to be built again from the start.** What's
+left is the frame: the spinning ball and title, the four tabs, the bell with the
+notifications, and a bare login the bell links to. Every other page is blank.
+Nothing under the hood changed: the ratings, the engine, the league, the
+camps, the saves and every function in `js/data.js` are as they were.
 
-| Address | What it shows |
-| --- | --- |
-| `#home` (or nothing) | Home: the six with their overalls, news, recent scores, leaders, and the six's records (the top of the standings once they're in the NBA) |
-| `#me`, `#me/schedule`, `#me/sponsors`, `#me/career` | Your Player Dashboard (log in first): what's waiting on you, your next games, your overall, your Rep and how it's going; then your schedule with boosters and hot streaks, your sponsors, and your career (signing a college, declaring for the draft, your game log and contract) |
-| `#league` | Goes to the League tab's first page: the scores until 1997-98, then the standings |
-| `#players`, `#players/stew` | All six with season stats; the part after `/` filters |
-| `#teams` | East and West standings, with a list and arrows for other seasons (`#teams/97` is 1996-97), a line under the last playoff spot, and that season's playoff bracket. While the six are in high school it's greyed out for everyone but the admin, who sees 1997-98 before opening night; it opens by itself when the league's date gets there (`#team/...` too) |
-| `#team/lal98` | One team in one season (`lal98` is the 1997-98 Lakers, `chi97` the 1996-97 Bulls; `#team/lal` is this season), with a list and arrows to go through its seasons back to 1996-97, through every move and new name (`chh02`, `noh03`, `nop14`): record, conference place, win %, offensive and defensive rating; the starting five and the depth chart under it; every player's overall, positions, age, starts and stats, sorted by any column (per game or totals; regular season, playoffs or both); everyone's salary for six seasons, with a meter that's full at the salary cap and marked at the salary floor. A click on any player opens his card in a pop-up: headshot, overall, facts, stats by season, contract, his team's last five games and all 45 ratings. Under the last player in the stats the admin (nobody else) has a plus for signing a free agent |
-| `#stogsdill` | A player's public card (any player's id): ratings, career, game log with each game's grade and pay, contract and XP salary, sponsors, hot streaks. Nothing is decided here; your own card links to your dashboard |
-| `#timeline` | Where the site is on the timeline and the preview switcher (`#timeline/preview`), the six's road season by season (`/road`), any season's calendar (`/calendar`), the drafts with the lottery (`/draft`), the NBA season by season (`/eras`) |
-| `#camps` | The five summer training camps after the junior year: what each pays in XP, Rep and hot streaks, signing up (your own), how your week went, and where the six went |
-| `#rankings`, `#rankings/six`, `#rankings/class` | The real high-school class of 1997 with the six in it: your rank in the nation, your state and at your position, stars, what your state rank pays, the players to pass next (your own), and the whole list by state and position |
-| `#shop`, `#shop/boosters`, `#shop/training` | Progression, on the dashboard: rating points, boosters, offseason training, all in XP (log in first) |
-| `#cards` | Open packs with cash, browse your collection (log in first) |
-| `#login`, `#login/shop` | Pick yourself, then your password; goes to your dashboard after, or to the page after `/` |
-| `#ratings`, `#ratings/overall` … | How ratings work: the 25–99 scale, overall, all 45 attributes, archetypes, a lineup check, team identities, XP & cash (`#ratings/xp`), the front-office AI (`#ratings/ai`), Rep (`#ratings/rep`), hot streaks (`#ratings/streaks`), the summer camps (`#ratings/camps`) |
-| `#scores`, `#scores/3` | The season's published scores, two weeks at a time, and the playoff bracket |
-| `#game/1999-0004` | One game: the score by quarter, both box scores and the play-by-play |
-| `#live/1999-0098` | A LIVE: the game played out in real time, for everyone at once (`/test` lets the admin watch any game at up to 60x) |
-| `#sim` | The admin's sim: play the next two weeks, look them over, play a game again, publish, copy the Discord post, test boosters and LIVES |
+**The old interface** is commit [`000a14b`](https://github.com/stogz/egebasketball/tree/000a14be983fdb7642f769d7b69c7431d10b79ad). To see
+how a page did something, or bring a part of it back:
 
-Each view is a `<template id="view-NAME">` in `index.html` and a script in
-`js/pages/` that registers it with `EGE.view()`. `js/router.js` draws it.
+```
+git show 000a14b:js/pages/shop.js        one page's script
+git show 000a14b:index.html              its <template id="view-shop">
+git show 000a14b:css/style.css           its styles
+```
 
-### The four tabs
+The sections below still say what the old pages showed (`#sim`, `#admin`,
+`#camps` ...). The rules in them hold; the buttons are gone until those pages are
+rebuilt. Until then nobody can buy ratings or boosters, sign up for a camp, open packs,
+play or publish weeks, or use the admin portal from the site.
 
-`js/tabs.js` draws the tab bar: at the bottom of the screen on a phone, in the
-header on a computer. Click or tap a tab, or press and drag along the bar; the
-tab under your thumb opens when you let go. A mouse has to pull a few pixels
-before a click turns into a drag. The row under the header lists the tab's pages
-(`sectionsOf` in the same file).
+**Pages.** It's one page, like EGE Football: the part after `#` picks what you
+see, and changing it swaps the page without reloading the site. All the old
+addresses work, light up their tab and show a blank page.
 
 | Tab | Its pages |
 | --- | --- |
-| Home | `#home` |
+| Home | `#home` (or nothing) |
 | Cards | `#cards` |
-| League | Scores, Standings, Players, Class of 1997, Timeline; for the admin also Admin, Sim and Office |
-| Player Dashboard | Overview, Progression, Schedule, Sponsors, Camps, Career, How it works |
+| League | `#league`, `#scores`, `#game/<id>`, `#live/<id>`, `#teams/98`, `#team/lal98`, `#players`, `#stogsdill` (any player's id), `#rankings`, `#timeline`, and the admin's `#admin`, `#sim`, `#office` |
+| Player Dashboard | `#me` (`#dashboard` too), `#me/schedule`, `#me/sponsors`, `#me/career`, `#shop`, `#camps`, `#ratings`, `#login` |
 
-A view says which tab and page it belongs to when it registers:
-`EGE.view('shop', { tab: 'me', section: 'progression', ... })`.
+**To build a page**, give it a script in `js/pages/` that calls `EGE.view()`, a
+`<template id="view-NAME">` in `index.html` if it wants one, and take its line out of
+`js/pages/blank.js` (which shows how). The standings and team pages stay the
+admin's until 1997-98: ask `EGE.shell.teamsLocked()`.
+
+**The scrollbar's space is always kept** (`scrollbar-gutter` at the top of
+`css/style.css`), so a short page is laid out exactly like a long one and nothing
+moves when you change tabs.
+
+**The tab bar** (`js/tabs.js`) is at the bottom of the screen on a phone, in the
+header on a computer. Click or tap a tab, or press and drag along the bar; the
+tab under your thumb opens when you let go. A mouse has to pull a few pixels
+before a click turns into a drag.
 
 ## Files
 
 ```
-css/style.css        the whole look (tokens, components, layout)
+css/style.css        the frame: logo, tab bar, bell, login
 fonts/               FF Gothic One Two Condensed, display font, ALL CAPS only
 img/                 the spinning logo ball (+ a still frame for reduced motion)
 img/logos/           team logos, <nickname><first season>.svg: pistons2005.svg is Detroit
@@ -117,13 +116,11 @@ js/draft.js          the lottery and draft order, a prospect's stock, the draft 
 js/sample-data.js    SAMPLE players, scores and schedule (made-up numbers)
 js/data.js           the data layer every page goes through
 js/auth.js           who is logged in
-js/shell.js          bell, log in button, ticker and footer shared by every view
-js/tabs.js           the four tabs: the bar you tap or drag, each tab's pages, your strip
-js/player-parts.js   a player's career, log, contract, sponsors, streaks and schedule, for his card and your dashboard
-js/bracket.js        the playoff bracket, drawn (the Teams page)
-js/player-card.js    a player's card in a pop-up (anything with data-player opens it)
-js/router.js         reads the # address and draws that view
-js/pages/*.js        one script per view
+js/shell.js          who's logged in and the bell, shared by every page
+js/tabs.js           the four tabs: the bar you tap or drag
+js/router.js         reads the # address and draws that page
+js/pages/blank.js    every page that's blank for now: its name, title and tab
+js/pages/login.js    the login
 tools/calibrate.js   checks the overall against the ladder (node tools/calibrate.js)
 tools/economy-sim.js plays out whole careers to check the economy (node tools/economy-sim.js)
 tools/build-check.js checks that skill prices by height are balanced, and the six's schools and heights (node tools/build-check.js)
@@ -374,7 +371,7 @@ the NBA set them, no three nights running, off on Christmas Eve and the
 All-Star break. Then the playoffs: 16 teams, best-of-5 first rounds until
 2003, home court 2-2-1-1-1 (2-3-2 in the Finals through 2013).
 
-**The bracket** under the standings (`js/bracket.js`, from `data.bracket(year)`)
+**The bracket** under the standings (drawn by the old `js/bracket.js`, from `data.bracket(year)`)
 is little windows on the site's dark desk: every series with the games each
 team won, the champion's road in yellow. Until the playoffs start
 it's a preview of who would meet if the season ended today: a team is gray
@@ -621,7 +618,7 @@ The site is live on **Neon** (project `summer-frost-55284735`, branch `productio
 - **Saves**: each player's XP, cash, purchases, boosters, sponsors, cards, streaks
   and camps are one row in `saves`, read by everyone and written only by that
   player, through the `save_player` function (it checks who you are and refuses
-  a save made from a stale copy). The footer light shows SAVING / SAVED / NOT SAVED.
+  a save made from a stale copy). If a save fails, the bell opens and says why.
 - **The sim**: each published season is a row in `league_state` (`sim:1999`, with the
   free agents the admin signed), read by everyone; the two weeks waiting on the admin are `sim-preview`, which only
   admins can read. Only admins (`players.is_admin`, Sam to start) see `#sim` and
@@ -635,7 +632,7 @@ every season, so the past is blank too) and 5,000 XP, enough to buy up to about 
 $1,500 cash, and no boosters, cards or streaks. The site starts on the junior year
 of high school.
 
-**The admin portal** (`#admin`, footer link, admins only): edit any player's XP,
+**The admin portal** (`#admin`, admins only): edit any player's XP,
 cash, Rep (an adjustment added on top of what the games earn), boosters and all 45
 ratings; give everyone XP or cash; reset a player or everyone to the blank slate;
 free a forgotten login (his Neon Auth user is deleted, his save stays); set the
@@ -673,8 +670,8 @@ Neon Auth > Settings > trusted domains.
 
 **Sample mode**: add `?demo` to the address to use the old sample data in this
 browser only (`?live` switches back). The site also falls back to it, with a note
-on the login page, if Neon can't be reached. "Reset sample data" in the footer
-clears it. The tools in `tools/` always run in sample mode.
+on the login page, if Neon can't be reached. `EGE.data.resetDemo()` in the
+browser's console clears it. The tools in `tools/` always run in sample mode.
 
 **Still to do**: purchases are worked out in the browser and the whole save is
 sent, so the server checks *who* saves but not *what* they bought. Each function in

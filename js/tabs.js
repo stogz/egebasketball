@@ -1,26 +1,23 @@
 /* ==========================================================================
-   EGE in the NBA: the four tabs, and the pages inside each
+   EGE in the NBA: the four tabs
 
-     Home               #home     overalls, recent scores, news
-     Cards              #cards    packs and your collection
-     League             #league   standings, team pages, scores, players
-     Player Dashboard   #me       everything you decide for your player
+     Home               #home
+     Cards              #cards
+     League             #league
+     Player Dashboard   #me
 
    The tab bar sits at the bottom of the screen on a phone and in the header
    on a PC. Tap an icon, or hold it and drag along the bar: the highlight
    follows your thumb (or the mouse) and the tab you let go on opens.
 
-   Under the header, the tab you're on lists its pages (sectionsOf below).
-   A view says where it belongs when it registers:
-     EGE.view('scores', { title: 'Scores', tab: 'league', section: 'scores', mount: ... })
+   A page says which tab it belongs to when it registers:
+     EGE.view('scores', { title: 'Scores', tab: 'league' })
    ========================================================================== */
 
 (function () {
   'use strict';
 
   var EGE = window.EGE;
-  var ui = EGE.ui;
-  var T = EGE.timeline;
 
   var TABS = [
     { key: 'home', href: '#home', label: 'Home' },
@@ -28,45 +25,6 @@
     { key: 'league', href: '#league', label: 'League' },
     { key: 'me', href: '#me', label: 'Player Dashboard' }
   ];
-
-  /* before the six reach the NBA the League tab opens on their own results */
-  function leagueFront() { return EGE.config.year < T.nbaFirst && !EGE.data.testing() ? 'scores' : 'teams'; }
-
-  /* a tab's pages, in order. off: greyed out, with the reason */
-  function sectionsOf(tab) {
-    var me = EGE.shell.ctx.me;
-    var admin = EGE.auth.isAdmin();
-    var year = EGE.config.year;
-    var out = [];
-    if (tab === 'league') {
-      var locked = EGE.shell.teamsLocked();
-      out = [
-        { key: 'scores', href: '#scores', label: 'Scores' },
-        { key: 'standings', href: '#teams', label: 'Standings', off: locked ? EGE.shell.teamsOpen() : '' },
-        { key: 'players', href: '#players', label: 'Players' }
-      ];
-      if (leagueFront() === 'teams') { out.splice(0, 2, out[1], out[0]); }
-      if (year < T.classOf) { out.push({ key: 'rankings', href: '#rankings', label: 'Class of ' + T.classOf }); }
-      out.push({ key: 'timeline', href: '#timeline', label: 'Timeline' });
-      if (admin) {
-        out.push({ key: 'admin', href: '#admin', label: 'Admin' });
-        if (year >= T.nbaFirst) { out.push({ key: 'sim', href: '#sim', label: 'Sim' }); }
-        out.push({ key: 'office', href: '#office', label: 'Office' });
-      }
-    }
-    if (tab === 'me') {
-      out = me ? [
-        { key: 'overview', href: '#me', label: 'Overview' },
-        { key: 'progression', href: '#shop', label: 'Progression' },
-        { key: 'schedule', href: '#me/schedule', label: 'Schedule' },
-        { key: 'sponsors', href: '#me/sponsors', label: 'Sponsors' }
-      ] : [{ key: 'login', href: '#login/me', label: 'Log in' }];
-      if (year < T.classOf) { out.push({ key: 'camps', href: '#camps', label: 'Camps' }); }
-      if (me) { out.push({ key: 'career', href: '#me/career', label: 'Career' }); }
-      out.push({ key: 'help', href: '#ratings', label: 'How it works' });
-    }
-    return out;
-  }
 
   /* --- the bar ------------------------------------------------------------ */
 
@@ -183,50 +141,14 @@
   }
   new ResizeObserver(function () { if (!hold) { still(function () { light(linkOf(current)); }); } }).observe(bar);
 
-  /* --- you, and the tab's pages --------------------------------------------- */
-
-  var pages = document.querySelector('.sections');
-  var strip = document.querySelector('.you');
-
-  /* who you are and what you have to spend: on the two tabs that spend it */
-  function drawYou() {
-    var ctx = EGE.shell.ctx;
-    var show = !!ctx.me && (current === 'me' || current === 'cards');
-    strip.hidden = !show;
-    if (!show) { strip.innerHTML = ''; return; }
-    var p = ctx.player;
-    strip.innerHTML = ui.tier(p.ovr, 'sm', false) +
-      '<a class="you__who" href="#me"><b>' + ui.esc(p.name) + '</b><span>' + ui.esc(p.teamShort) + ' · ' + ui.esc(p.experience) + '</span></a>' +
-      '<span class="you__purse"><span class="you__has you__has--xp" title="XP: buys ratings, boosters and training">' + EGE.icon('xp') + '<span data-xp>' + EGE.economy.fmtXp(ctx.wallet.xp) + '</span></span>' +
-      '<span class="you__has you__has--cash" title="Cash: buys card packs">' + EGE.icon('cash') + '<span data-cash>' + EGE.economy.fmtCash(ctx.wallet.cash) + '</span></span></span>' +
-      '<button class="btn btn--icon" type="button" data-signout aria-label="Log out" title="Log out">' + EGE.icon('log-out') + '</button>';
-  }
-
-  function drawSections(section) {
-    var list = sectionsOf(current);
-    pages.hidden = !list.length;
-    pages.setAttribute('aria-label', current ? linkOf(current).getAttribute('aria-label') + ' pages' : 'Pages');
-    pages.innerHTML = list.map(function (s) {
-      return '<a class="sections__link" ' + (s.off ? 'role="link" aria-disabled="true" title="' + ui.esc(s.off) + '"' : 'href="' + s.href + '"') +
-        (s.key === section ? ' aria-current="page"' : '') + '>' + ui.esc(s.label) + '</a>';
-    }).join('');
-    /* on a phone the row scrolls: bring the page you're on into it */
-    var on = pages.querySelector('[aria-current]');
-    if (on) { pages.scrollLeft = on.offsetLeft - (pages.clientWidth - on.offsetWidth) / 2; }
-  }
-
   EGE.tabs = {
-    leagueFront: leagueFront,
-    /* a page was drawn (js/router.js): its tab lights up, its pages show */
-    mark: function (tab, section) {
+    /* a page was drawn (js/router.js): its tab lights up */
+    mark: function (tab) {
       var first = current === null;
       current = tab;
       var link = linkOf(tab);
       links.forEach(function (a) { if (a === link) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); } });
       if (first) { still(function () { light(link); }); } else if (!hold) { light(link); }
-      drawYou();
-      drawSections(section);
-    },
-    drawYou: drawYou
+    }
   };
 }());
