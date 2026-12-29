@@ -52,13 +52,22 @@
 
 <template id="view-login">
   <form class="login" id="login" novalidate>
-    <h1>Log in</h1>
-    <label>Player <select id="who" required></select></label>
-    <label><span id="pw-label">Password</span> <input type="password" id="pw" autocomplete="current-password" required></label>
-    <label id="pw2-wrap" hidden>Type it again <input type="password" id="pw2" autocomplete="new-password"></label>
-    <p id="pw-note" hidden></p>
-    <p id="pw-error" role="alert"></p>
-    <button class="btn" type="submit" id="pw-go">Log in</button>
+    <h1 class="sr-only">Log in</h1>
+    <div class="login__row">
+      <label class="login__label" for="login-who">Player</label>
+      <select class="login__box" id="login-who" data-who><option value="">Select</option></select>
+    </div>
+    <p class="login__say" data-say role="status"></p>
+    <div class="login__row" data-pw-row hidden>
+      <label class="login__label" for="login-pw" data-pw-label>Password</label>
+      <div class="login__secret"><input class="login__box" type="password" id="login-pw" data-pw maxlength="128"><button type="button" data-eye></button></div>
+    </div>
+    <div class="login__row" data-again-row hidden>
+      <label class="login__label" for="login-again">Confirm password</label>
+      <div class="login__secret"><input class="login__box" type="password" id="login-again" data-again maxlength="128" autocomplete="new-password"><button type="button" data-eye></button></div>
+    </div>
+    <p class="login__error" data-error role="alert"></p>
+    <button class="login__go" type="submit" data-go hidden>Log in</button>
   </form>
 </template>
 

@@ -16,7 +16,8 @@ workflow.
 
 **It was cleared on December 29, 2026 to be built again from the start.** What's
 left is the frame: the spinning ball and title, the four tabs, the light switch, the
-bell with the notifications, and a bare login the bell links to. Every other page is blank.
+bell with the notifications, and the login, which the Player Dashboard shows until you log in. What the bell opens
+is plain text until it gets a design. Every other page is blank.
 Nothing under the hood changed: the ratings, the engine, the league, the
 camps, the saves and every function in `js/data.js` are as they were.
 
@@ -43,7 +44,7 @@ addresses work, light up their tab and show a blank page.
 | Home | `#home` (or nothing) |
 | Cards | `#cards` |
 | League | `#league`, `#scores`, `#game/<id>`, `#live/<id>`, `#teams/98`, `#team/lal98`, `#players`, `#stogsdill` (any player's id), `#rankings`, `#timeline`, and the admin's `#admin`, `#sim`, `#office` |
-| Player Dashboard | `#me` (`#dashboard` too), `#me/schedule`, `#me/sponsors`, `#me/career`, `#shop`, `#camps`, `#ratings`, `#login` |
+| Player Dashboard | `#me` (`#dashboard` too), `#me/schedule`, `#me/sponsors`, `#me/career`, `#shop`, `#camps`, `#ratings` (`#login` goes to `#me`) |
 
 **To build a page**, give it a script in `js/pages/` that calls `EGE.view()`, a
 `<template id="view-NAME">` in `index.html` if it wants one, and take its line out of
@@ -78,7 +79,8 @@ img/headshots/       drop <player id>.png here (3:4) and the player card uses it
                      js/real-data.js; no picture there: his initials)
 icons/*.svg          one-colour pixel icons, 12x12 (the four tabs 15x15); js/icons.js inlines them
 js/config.js         settings and the Neon URLs
-js/neon.js           Neon Auth logins, reading and saving rows (neon/schema.sql)
+js/neon.js           logins, reading and saving rows (neon/schema.sql)
+neon/functions/login the login server: a password only works once an email says it's you
 js/rng.js            seeded random numbers (sample data, sample identities)
 js/timeline.js       the calendar 1995-96 to 2018-19 (high school, college, NBA),
                      era rules, lockouts, lottery odds, draft deadlines, each
@@ -616,12 +618,20 @@ plays a sample senior year with streaks lit.
 
 The site is live on **Neon** (project `summer-frost-55284735`, branch `production`):
 
-- **Logins** are Neon Auth (Better Auth), called with `fetch` from `js/neon.js`.
-  You still pick yourself and type a password (8+ characters); behind the scenes
-  each of the six is a Neon Auth user with a made-up email, `<id>@ege-nba.invalid`,
-  that nobody sees and nothing is ever sent to. The first password set for a
-  player claims him. To free a player (forgotten password), an admin deletes his
-  Neon Auth user and sets `players.user_id` to null.
+- **Logins** are Neon Auth (Better Auth). You pick yourself and type a password
+  (8+ characters). The first time you save one, an email with a link goes to you,
+  and the password works once that link is opened, so nobody can take your player.
+  - The six's emails are in `private.player_emails`, which the site can't read, and
+    never in this repo (it's public). The browser only talks to a small server, the
+    Neon Function in `neon/functions/login`, which looks the email up, signs up or in
+    with Neon Auth and hands back the session token `js/neon.js` keeps.
+  - The link ends on the site with a one-time key (`?player=hatch&key=...`). Only the
+    newest link counts, for a day. One email a minute, ten a day; 20 wrong passwords
+    lock a player for 15 minutes. The rules are the `private.login_*` functions at
+    the end of `neon/schema.sql`.
+  - Forgotten password: the admin frees the player (`ege_release`; his save stays) and
+    he saves a new one by email.
+  - `#me`, `#shop` and `#camps` show the login (`js/pages/login.js`) until you log in.
 - **Saves**: each player's XP, cash, purchases, boosters, sponsors, cards, streaks
   and camps are one row in `saves`, read by everyone and written only by that
   player, through the `save_player` function (it checks who you are and refuses
@@ -671,9 +681,20 @@ can read. Publishing a week on `#admin` or `#sim` sends the post straight from y
 browser, and the last 40 posts are kept with whether they went out, so one that
 didn't can be sent again.
 
-**Setting it up** (once): run `neon/schema.sql` in the Neon SQL editor on the
-`production` branch, and add the site's address (`https://stogz.github.io`) under
-Neon Auth > Settings > trusted domains.
+**Setting it up** (once):
+
+1. Run `neon/schema.sql` in the Neon SQL editor on the `production` branch.
+2. Put the six's emails in, there and nowhere else:
+   `insert into private.player_emails (player_id, email) values ('hatch', '...'), ...;`
+3. Deploy the login server: `neon functions deploy login --src neon/functions/login/index.mjs`,
+   and put its URL in `js/config.js` (`neonLoginUrl`). It needs no settings.
+4. Add the site's address (`https://stogz.github.io`) under Neon Auth > Settings >
+   trusted domains, and name the application EGE '99 (it's in the emails).
+
+Neon's own sender can only send links worded as a password reset, and only a few at
+a time. To send "verify your email" from an address of your own: Settings > Better
+Auth > Custom SMTP provider (Gmail works, with an app password), set verification to
+links, then deploy the function again with `--config-var EMAIL=verify`.
 
 **Sample mode**: add `?demo` to the address to use the old sample data in this
 browser only (`?live` switches back). The site also falls back to it, with a note

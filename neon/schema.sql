@@ -2,12 +2,12 @@
 -- EGE in the NBA: the Neon database (project summer-frost-55284735)
 -- Run this whole file in the Neon SQL editor (it can run again safely).
 --
--- Accounts are Neon Auth (Better Auth). Each of the six logs in with a
--- made-up email, <player id>@ege-nba.invalid (the site never shows it and
--- nothing is ever emailed), so the login stays "pick yourself, then type
--- your password". The first person to set a password for a player claims
--- him; an admin frees a player again by deleting the Neon Auth user and
--- setting players.user_id to null.
+-- Accounts are Neon Auth (Better Auth). You pick yourself, then type your
+-- password. The first time, you set one and a link goes to your email: the
+-- password only works once that link is opened. The six's emails are in
+-- private.player_emails, which the site can't read, and never in this repo
+-- (version 3, at the end of this file). An admin frees a player again with
+-- ege_release.
 --
 -- The site reads with the Data API (PostgREST). Nobody writes a table
 -- directly: every write goes through a function below, which checks who
@@ -92,20 +92,6 @@ revoke all on public.players, public.saves, public.league_state from anonymous, 
 grant select (id, name, is_admin, claimed_at) on public.players to anonymous, authenticated;
 grant select on public.saves, public.league_state to anonymous, authenticated;
 
--- --- claim a player: right after signing up as <id>@ege-nba.invalid ------
-create or replace function public.claim_player(p_id text) returns text
-language plpgsql security definer set search_path = public as $$
-declare
-  v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
-begin
-  if auth.uid() is null then raise exception 'Log in first.'; end if;
-  if v_email <> p_id || '@ege-nba.invalid' then raise exception 'That login isn''t %.', p_id; end if;
-  update public.players set user_id = auth.uid(), claimed_at = now()
-   where id = p_id and (user_id is null or user_id = auth.uid());
-  if not found then raise exception 'Someone already claimed %.', p_id; end if;
-  return p_id;
-end $$;
-
 -- --- save your own player ---------------------------------------------------
 -- p_version is the version you loaded (0 if you had none). Returns the new
 -- version, or raises 'stale' if you saved from another tab or device since.
@@ -180,15 +166,14 @@ language plpgsql security definer set search_path = public, neon_auth as $$
 begin
   if not public.is_admin() then raise exception 'Admins only.'; end if;
   if p_id = public.me() then raise exception 'Not your own login.'; end if;
-  delete from neon_auth."user" where lower(email) = p_id || '@ege-nba.invalid';
-  update public.players set user_id = null, claimed_at = null where id = p_id;
+  perform private.login_free(p_id);
   return p_id;
 end $$;
 
-revoke all on function public.claim_player(text), public.save_player(jsonb, integer),
+revoke all on function public.save_player(jsonb, integer),
   public.save_league(text, jsonb, integer), public.admin_save_player(text, jsonb, integer),
   public.admin_release_player(text) from public, anonymous;
-grant execute on function public.claim_player(text), public.save_player(jsonb, integer),
+grant execute on function public.save_player(jsonb, integer),
   public.save_league(text, jsonb, integer), public.admin_save_player(text, jsonb, integer),
   public.admin_release_player(text) to authenticated;
 grant execute on function public.me(), public.is_admin() to anonymous, authenticated;
@@ -260,7 +245,7 @@ begin
     'me', v_me,
     'admin', v_admin,
     'players', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'admin', p.is_admin,
-        'claimed', p.claimed_at is not null) order by p.id), '[]'::jsonb) from public.players p),
+        'claimed', p.claimed_at is not null, 'login', private.login_who(p.id) ->> 'state') order by p.id), '[]'::jsonb) from public.players p),
     'saves', (select coalesce(jsonb_object_agg(s.player_id, case when v_hs ->> s.player_id = s.version::text
         then jsonb_build_object('v', s.version) else jsonb_build_object('v', s.version, 'state', s.state) end), '{}'::jsonb)
       from public.saves s),
@@ -382,30 +367,6 @@ begin
 end $$;
 
 -- right after signing up (or in) as <id>@ege-nba.invalid
-create or replace function public.ege_claim(p_session text, p_id text) returns jsonb
-language plpgsql security definer set search_path = public, neon_auth as $$
-declare
-  v_uid uuid := public.ege_user(p_session);
-  v_email text;
-begin
-  if v_uid is null then return jsonb_build_object('error', 'session'); end if;
-  select lower(u.email) into v_email from neon_auth."user" u where u.id = v_uid;
-  if v_email is distinct from (p_id || '@ege-nba.invalid') then
-    return jsonb_build_object('error', 'bad', 'message', 'That login isn''t ' || coalesce(p_id, 'that player') || '.');
-  end if;
-  -- yours already, free, or held by a login that no longer exists
-  update public.players p
-     set claimed_at = case when p.user_id = v_uid then coalesce(p.claimed_at, now()) else now() end,
-         user_id = v_uid
-   where p.id = p_id
-     and (p.user_id is null or p.user_id = v_uid
-          or not exists (select 1 from neon_auth."user" u where u.id = p.user_id));
-  if not found then
-    return jsonb_build_object('error', 'bad', 'message', 'Someone already set a password for ' || p_id || '. Ask the admin to free the login.');
-  end if;
-  return jsonb_build_object('ok', true, 'me', p_id);
-end $$;
-
 -- the admin frees a player's login (forgotten password): his Neon Auth
 -- user (and its sessions) go, his save stays, the next password claims him
 create or replace function public.ege_release(p_session text, p_id text) returns jsonb
@@ -423,8 +384,7 @@ begin
   if not exists (select 1 from public.players p where p.id = p_id) then
     return jsonb_build_object('error', 'bad', 'message', 'No player ' || coalesce(p_id, '') || '.');
   end if;
-  delete from neon_auth."user" where lower(email) = p_id || '@ege-nba.invalid';
-  update public.players set user_id = null, claimed_at = null where id = p_id;
+  perform private.login_free(p_id);
   return jsonb_build_object('ok', true);
 end $$;
 
@@ -438,9 +398,195 @@ end $$;
 
 revoke all on function public.ege_user(text) from public, anonymous, authenticated;
 revoke all on function public.ege_sync(text, jsonb), public.ege_commit(text, jsonb, text),
-  public.ege_claim(text, text), public.ege_release(text, text), public.ege_sign_out(text) from public;
+  public.ege_release(text, text), public.ege_sign_out(text) from public;
 grant execute on function public.ege_sync(text, jsonb), public.ege_commit(text, jsonb, text),
-  public.ege_claim(text, text), public.ege_release(text, text), public.ege_sign_out(text) to anonymous, authenticated;
+  public.ege_release(text, text), public.ege_sign_out(text) to anonymous, authenticated;
+
+-- ==========================================================================
+-- Version 3 (2026-12-29): a password only works once your email says it's you
+--
+-- The browser never learns anyone's email. It talks to a small server, the
+-- Neon Function in neon/functions/login, which looks the email up here:
+--
+--   set a password   private.login_start clears any earlier try, the function
+--                    signs the player up with Neon Auth and has it email him
+--                    a link. The link ends on the site with a one-time key
+--                    that is only ever in that email
+--   open the link    the site hands the key back, and private.login_open
+--                    notes that this login really is his
+--   log in           the function signs in with Neon Auth, ege_claim ties
+--                    that login to the player, and the site gets the
+--                    session token
+--
+-- The private schema isn't served by the Data API and only the owner (the
+-- function's own connection) may use it. Put the six in once, by hand:
+--   insert into private.player_emails (player_id, email) values ('hatch', '...');
+-- ==========================================================================
+
+create schema if not exists private;
+revoke all on schema private from public, anonymous, authenticated;
+
+create table if not exists private.player_emails (
+  player_id  text primary key references public.players (id),
+  email      text not null unique check (email = lower(email) and email like '_%@_%'),
+  key_hash   text,          -- sha256 of the key in the newest email
+  key_at     timestamptz,
+  proven     uuid           -- the Neon Auth user whose link was opened
+);
+
+-- emails sent and wrong passwords, so neither can be hammered
+create table if not exists private.login_log (
+  id         bigint generated always as identity primary key,
+  player_id  text not null references public.players (id),
+  kind       text not null check (kind in ('email', 'wrong')),
+  at         timestamptz not null default now()
+);
+create index if not exists login_log_recent on private.login_log (player_id, kind, at);
+
+-- where a player's login stands: 'new' (no password), 'sent' (a password,
+-- but its link hasn't been opened) or 'ready'. Someone who claimed his player
+-- before version 3 is ready, with the login he has.
+create or replace function private.login_who(p_id text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('id', p.id, 'name', p.name, 'email', coalesce(mine.email, e.email),
+    'state', case when mine.id is not null or u.id = e.proven then 'ready'
+                  when u.id is not null and e.key_hash is not null then 'sent'
+                  else 'new' end)
+  from public.players p
+  left join neon_auth."user" mine on mine.id = p.user_id
+  left join private.player_emails e on e.player_id = p.id
+  left join neon_auth."user" u on lower(u.email) = e.email
+  where p.id = p_id
+$$;
+
+-- before a sign-up: may this player set a password right now? If so, his
+-- earlier try goes, so only the newest password and the newest link count
+create or replace function private.login_start(p_id text, p_key_hash text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v jsonb;
+  v_last timestamptz;
+  v_today integer;
+begin
+  perform 1 from public.players p where p.id = p_id for update;
+  v := private.login_who(p_id);
+  if v is null then return jsonb_build_object('error', 'bad', 'message', 'Pick yourself first.'); end if;
+  if v ->> 'state' = 'ready' then
+    return jsonb_build_object('error', 'taken', 'message', (v ->> 'name') || ' already has a password. Log in with it.');
+  end if;
+  if v ->> 'email' is null then
+    return jsonb_build_object('error', 'bad', 'message', 'There''s no email on file for ' || (v ->> 'name') || '. Ask the admin.');
+  end if;
+  delete from private.login_log l where l.at < now() - interval '30 days';
+  select max(l.at), count(*) into v_last, v_today from private.login_log l
+   where l.player_id = p_id and l.kind = 'email' and l.at > now() - interval '1 day';
+  if v_last > now() - interval '1 minute' then
+    return jsonb_build_object('error', 'wait', 'message', 'An email just went out. Give it a minute, then try again.');
+  end if;
+  if v_today >= 10 then
+    return jsonb_build_object('error', 'wait', 'message', 'Too many emails today. Try again tomorrow.');
+  end if;
+  delete from neon_auth."user" u where lower(u.email) = v ->> 'email';
+  update private.player_emails e set key_hash = p_key_hash, key_at = now(), proven = null where e.player_id = p_id;
+  insert into private.login_log (player_id, kind) values (p_id, 'email');
+  return v || jsonb_build_object('ok', true);
+end $$;
+
+-- the email didn't go out: as if that try never happened
+create or replace function private.login_undo(p_id text, p_key_hash text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update private.player_emails e set key_hash = null, key_at = null
+   where e.player_id = p_id and e.key_hash = p_key_hash and e.proven is null;
+  if not found then return; end if;
+  delete from neon_auth."user" u using private.player_emails e
+   where e.player_id = p_id and lower(u.email) = e.email
+     and not exists (select 1 from public.players p where p.user_id = u.id);
+  delete from private.login_log where id = (select max(l.id) from private.login_log l where l.player_id = p_id and l.kind = 'email');
+end $$;
+
+-- the link was opened: the login made for that key is really his. Opening
+-- it twice is fine; a link from an older email, or a day old, isn't
+create or replace function private.login_open(p_id text, p_key_hash text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  update private.player_emails e
+     set proven = (select u.id from neon_auth."user" u where lower(u.email) = e.email)
+   where e.player_id = p_id and e.key_hash = p_key_hash
+     and (e.proven is not null or e.key_at > now() - interval '1 day');
+  if not found then
+    return jsonb_build_object('error', 'old', 'message', 'That link is old. Use the newest email, or set your password again to get a new one.');
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- before a login: who it is, unless there were too many wrong passwords
+create or replace function private.login_try(p_id text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v jsonb := private.login_who(p_id);
+begin
+  if v is null then return jsonb_build_object('error', 'bad', 'message', 'Pick yourself first.'); end if;
+  if v ->> 'state' = 'new' then
+    return jsonb_build_object('error', 'new', 'message', (v ->> 'name') || ' has no password yet. Set one first.');
+  end if;
+  if v ->> 'state' = 'sent' then
+    return jsonb_build_object('error', 'sent', 'message', 'Open the link in the email first. Then this password works.');
+  end if;
+  if (select count(*) from private.login_log l where l.player_id = p_id and l.kind = 'wrong' and l.at > now() - interval '15 minutes') >= 20 then
+    return jsonb_build_object('error', 'wait', 'message', 'Too many wrong passwords. Try again in 15 minutes.');
+  end if;
+  return v || jsonb_build_object('ok', true);
+end $$;
+
+create or replace function private.login_wrong(p_id text) returns void
+language sql security definer set search_path = '' as $$
+  insert into private.login_log (player_id, kind) values (p_id, 'wrong')
+$$;
+
+-- a player's logins, gone (his save stays): the made-up email from before
+-- version 3, his real one, and whichever one has him
+create or replace function private.login_free(p_id text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from neon_auth."user" u
+   where lower(u.email) = p_id || '@ege-nba.invalid'
+      or lower(u.email) = (select e.email from private.player_emails e where e.player_id = p_id)
+      or u.id = (select p.user_id from public.players p where p.id = p_id);
+  update private.player_emails set key_hash = null, key_at = null, proven = null where player_id = p_id;
+  update public.players set user_id = null, claimed_at = null where id = p_id;
+end $$;
+
+revoke all on all tables in schema private from public, anonymous, authenticated;
+revoke all on all functions in schema private from public, anonymous, authenticated;
+
+-- a player is yours if he already was, or if you opened his link
+create or replace function public.ege_claim(p_session text, p_id text) returns jsonb
+language plpgsql security definer set search_path = public, neon_auth as $$
+declare
+  v_uid uuid := public.ege_user(p_session);
+begin
+  if v_uid is null then return jsonb_build_object('error', 'session'); end if;
+  if exists (select 1 from public.players p where p.id = p_id and p.user_id = v_uid) then
+    return jsonb_build_object('ok', true, 'me', p_id);
+  end if;
+  if not exists (select 1 from private.player_emails e where e.player_id = p_id and e.proven = v_uid) then
+    return jsonb_build_object('error', 'bad', 'message', 'That login isn''t ' || coalesce(p_id, 'that player') || '.');
+  end if;
+  -- free, or held by a login that no longer exists
+  update public.players p set claimed_at = now(), user_id = v_uid
+   where p.id = p_id
+     and (p.user_id is null or not exists (select 1 from neon_auth."user" u where u.id = p.user_id));
+  if not found then
+    return jsonb_build_object('error', 'bad', 'message', 'Someone already has ' || p_id || '. Ask the admin to free the login.');
+  end if;
+  return jsonb_build_object('ok', true, 'me', p_id);
+end $$;
+
+revoke all on function public.ege_claim(text, text) from public;
+grant execute on function public.ege_claim(text, text) to anonymous, authenticated;
+
+-- the login before version 2 claimed players with this
+drop function if exists public.claim_player(text);
 
 -- the Data API picks up new functions
 notify pgrst, 'reload schema';

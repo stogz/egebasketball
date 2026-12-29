@@ -2,7 +2,7 @@
    EGE '99: site stylesheet
    The interface was cleared on 2026-12-29 to be built again (README, "The
    interface"). What's here is the frame every page sits in: the logo, the
-   tab bar, the light switch, the bell and its pop-up, and a bare login.
+   tab bar, the light switch and the bell, and the login.
 
    Files this sheet expects, relative to css/:
      ../fonts/ffgothic-onetwo-condensed.woff2   display font, ALL CAPS only
@@ -143,38 +143,45 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   background: var(--ink); color: var(--on); box-shadow: 0 0 0 2px var(--bg);
   font-size: 12px; line-height: 1;
 }
-.bell__pop {
-  position: absolute; right: var(--inset); top: calc(100% + 10px); z-index: 30;
-  width: 380px; max-width: calc(100vw - 32px);
-  background: var(--bg); border: 2px solid var(--ink);
-}
-.titlebar { padding: 6px 10px; background: var(--ink); color: var(--on); font-family: var(--font-pixel); font-size: 13px; font-weight: 700; letter-spacing: 1px; }
-.bell__list { list-style: none; margin: 0; padding: 0; }
-.bell__actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
-.bell__actions > * { flex: 1 1 100px; }
-.notif { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 15px; }
-.notif--new { background: var(--tint); }
-.notif--new .icon { color: var(--accent); }      /* orange until you've read it */
-.notif--trouble { color: var(--accent-ink); }
-.notif__text { flex: 1; }
-.notif__time { font-size: 12px; color: var(--dim); }
-
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 18px;
-  border: 2px solid var(--ink); background: var(--bg); color: var(--ink); text-decoration: none; cursor: pointer;
-}
-.btn:hover { background: var(--ink); color: var(--on); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
+/* what it opens has no design yet: plain text, on the page's colour so it can
+   be read over whatever is under it */
+.bell__pop { position: absolute; right: var(--inset); top: calc(100% + 10px); z-index: 30; width: 380px; max-width: calc(100vw - 32px); background: var(--bg); }
+.bell__pop ul { margin: 0; padding: 0; list-style: none; }
+.bell__pop button { padding: 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; cursor: pointer; }
 
 /* 7  Login ------------------------------------------------------------------ */
 
-/* only enough to use it; it gets its look with the rest */
-.login { display: grid; gap: var(--gap); max-width: 320px; }
-.login h1, .login p { margin: 0; font-size: inherit; }
-.login label { display: grid; gap: 4px; }
-.login input, .login select { min-height: var(--tap); padding: 0 10px; border: 2px solid var(--ink); border-radius: 0; background-color: var(--bg); color: var(--ink); }
-#pw-error:empty { display: none; }
-#pw-error { color: var(--accent-ink); }
+.login { display: grid; gap: 18px; width: 100%; max-width: 400px; margin: 40px auto 0; }
+.login__row { display: grid; gap: 6px; }
+.login__label { color: var(--accent-ink); font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+.login__box {
+  width: 100%; height: 52px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 0;
+  background-color: var(--bg); color: var(--ink); font-size: 18px;
+}
+select.login__box {
+  appearance: none; -webkit-appearance: none; padding-right: 44px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+  /* the arrow: two diagonal strokes that meet, in the text's colour */
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(-45deg, transparent 50%, var(--ink) 50%);
+  background-size: 8px 8px; background-position: right 22px center, right 14px center; background-repeat: no-repeat;
+}
+select.login__box:disabled { opacity: 1; }
+.login__say, .login__error { margin: 0; }
+.login__say:empty, .login__error:empty { display: none; }
+.login__error { color: var(--accent-ink); }
+.login__secret { position: relative; }
+.login__secret .login__box { padding-right: 56px; }
+.login__secret button {
+  position: absolute; right: 2px; top: 2px; bottom: 2px; width: 48px; padding: 0; border: 0; background: none; color: var(--ink);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.login__secret button:hover, .login__secret button[aria-pressed="true"] { color: var(--accent); }
+.login__go {
+  height: 54px; margin: 0 4px 4px 0; border: 2px solid var(--ink); border-radius: 0;
+  background: var(--accent); color: var(--on); box-shadow: 4px 4px 0 var(--ink);
+  font-size: 18px; font-weight: 700; letter-spacing: 1px; cursor: pointer;
+}
+.login__go:active { transform: translate(4px, 4px); box-shadow: none; }
+.login__go:disabled { opacity: .55; cursor: default; }
 
 /* 8  Small screens ------------------------------------------------------------
    Up to 700 px wide: 14 px text, 36 px buttons, 8 px gaps, and the tabs in a
@@ -206,9 +213,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
   .theme { margin-left: auto; }           /* the tabs aren't up here to push it over */
   .bell__pop { width: 340px; max-width: calc(100vw - 16px); }
-  .titlebar { padding: 5px 8px; font-size: 11px; }
-  .notif { gap: 8px; padding: 8px 10px; font-size: 14px; }
-  .btn { padding: 0 12px; font-size: 14px; }
+  .login { margin-top: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
