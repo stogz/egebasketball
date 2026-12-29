@@ -66,6 +66,8 @@
    out exactly like a long one and nothing jumps when you change tabs */
 html { scrollbar-gutter: stable; background-color: var(--bg); }
 @supports not (scrollbar-gutter: stable) { html { overflow-y: scroll; } }   /* Safari before 18.2 */
+/* tapping twice doesn't zoom in, anywhere (js/taps.js helps). Pinching still does */
+html { touch-action: manipulation; }
 html, body { margin: 0; }
 body {
   min-height: 100vh; padding: 16px;

@@ -57,6 +57,13 @@ green and orange in the light. They're the variables at the top of `css/style.cs
 follows the computer or phone until you use the sun or moon by the bell
 (`js/theme.js`), then this browser remembers your pick.
 
+**On an iPhone** the page has a strip of its own colour along the top
+(`.top-edge`), because from iOS 26 a site opened from the home screen gets a blur
+there unless something fixed has a solid background. Keep it on top of everything.
+
+**Fonts**: FF Gothic for the logo and orange labels (caps only), Silkscreen for
+buttons and menus, Share Tech Mono for sentences and what you type.
+
 **The scrollbar's space is always kept** (`scrollbar-gutter` at the top of
 `css/style.css`), so a short page is laid out exactly like a long one and nothing
 moves when you change tabs.
@@ -127,6 +134,7 @@ js/auth.js           who is logged in
 js/shell.js          who's logged in and the bell, shared by every page
 js/tabs.js           the four tabs: the bar you tap or drag
 js/theme.js          light and dark
+js/taps.js           tapping twice doesn't zoom the page on a phone
 js/router.js         reads the # address and draws that page
 js/pages/blank.js    every page that's blank for now: its name, title and tab
 js/pages/login.js    the login
