@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EGE in the NBA: the router
+   EGE '99: the router
    One page. The part after # says what to show, and changing it swaps the
    page without reloading the site: #home (or nothing), #cards, #league, #me,
    and the pages inside each tab (js/pages/blank.js lists them all).
@@ -21,7 +21,7 @@
   'use strict';
 
   var EGE = window.EGE;
-  var SITE = 'EGE in the NBA';
+  var SITE = 'EGE \'99';
   var outlet = document.getElementById('view');
   var running = null;
   var now = { name: 'home', arg: '' };

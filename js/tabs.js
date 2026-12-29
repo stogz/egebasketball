@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EGE in the NBA: the four tabs
+   EGE '99: the four tabs
 
      Home               #home
      Cards              #cards

@@ -3,9 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>EGE in the NBA</title>
+<title>EGE '99</title>
 <meta name="description" content="Six careers, simulated from high school to the NBA.">
-<meta name="theme-color" content="#050a1f">
+<meta name="theme-color" content="#000000">
+<!-- light or dark, before anything is drawn (js/theme.js has the switch): what you
+     picked last time, or else what your computer or phone is set to -->
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('ege.theme'); } catch (e) { /* nothing saved */ }
+  if (t !== 'light' && t !== 'dark') { t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#ffffff' : '#000000';
+}());
+</script>
 <link rel="stylesheet" href="css/style.css?v=dev">
 <link rel="icon" type="image/png" href="img/ball-still.png">
 </head>
@@ -13,13 +24,14 @@
 <div class="container">
 
 <!-- js/tabs.js fills the tab bar (at the bottom of the screen on a phone),
-     js/shell.js the bell -->
+     js/theme.js the light and dark switch, js/shell.js the bell -->
 <header class="site-header">
-  <a class="logo" href="#home" aria-label="EGE in the NBA, home">
+  <a class="logo" href="#home" aria-label="EGE '99, home">
     <picture><source srcset="img/ball-still.png" media="(prefers-reduced-motion: reduce)"><img class="logo__ball" src="img/ball-spin.gif" alt="" width="72" height="72"></picture>
-    <span class="logo__text"><span class="logo__block">EGE</span><span class="logo__tag">IN THE NBA</span></span>
+    <span class="logo__ege">EGE</span><span class="logo__99">’99</span>
   </a>
   <nav class="tabbar" aria-label="Main"></nav>
+  <button class="theme" type="button"></button>
   <div class="site-side"></div>
 </header>
 
@@ -46,7 +58,7 @@
     <label id="pw2-wrap" hidden>Type it again <input type="password" id="pw2" autocomplete="new-password"></label>
     <p id="pw-note" hidden></p>
     <p id="pw-error" role="alert"></p>
-    <button type="submit" id="pw-go">Log in</button>
+    <button class="btn" type="submit" id="pw-go">Log in</button>
   </form>
 </template>
 
@@ -86,6 +98,7 @@
 <script src="js/discord.js?v=dev"></script>
 <script src="js/auth.js?v=dev"></script>
 <!-- what you see -->
+<script src="js/theme.js?v=dev"></script>
 <script src="js/shell.js?v=dev"></script>
 <script src="js/tabs.js?v=dev"></script>
 <script src="js/pages/blank.js?v=dev"></script>

@@ -1,4 +1,4 @@
-# EGE in the NBA
+# EGE '99
 created by Sam Stogsdill
 
 Six careers, simulated one week at a time. A static site in plain HTML, CSS and
@@ -15,8 +15,8 @@ workflow.
 ## The interface
 
 **It was cleared on December 29, 2026 to be built again from the start.** What's
-left is the frame: the spinning ball and title, the four tabs, the bell with the
-notifications, and a bare login the bell links to. Every other page is blank.
+left is the frame: the spinning ball and title, the four tabs, the light switch, the
+bell with the notifications, and a bare login the bell links to. Every other page is blank.
 Nothing under the hood changed: the ratings, the engine, the league, the
 camps, the saves and every function in `js/data.js` are as they were.
 
@@ -50,6 +50,12 @@ addresses work, light up their tab and show a blank page.
 `js/pages/blank.js` (which shows how). The standings and team pages stay the
 admin's until 1997-98: ask `EGE.shell.teamsLocked()`.
 
+**Light and dark.** Three colours each: black, green and orange in the dark; white,
+green and orange in the light. They're the variables at the top of `css/style.css`
+(`--bg`, `--ink`, `--accent` ...); build pages with those and both modes work. The site
+follows the computer or phone until you use the sun or moon by the bell
+(`js/theme.js`), then this browser remembers your pick.
+
 **The scrollbar's space is always kept** (`scrollbar-gutter` at the top of
 `css/style.css`), so a short page is laid out exactly like a long one and nothing
 moves when you change tabs.
@@ -62,7 +68,7 @@ before a click turns into a drag.
 ## Files
 
 ```
-css/style.css        the frame: logo, tab bar, bell, login
+css/style.css        the colours of both modes, and the frame: logo, tab bar, bell, login
 fonts/               FF Gothic One Two Condensed, display font, ALL CAPS only
 img/                 the spinning logo ball (+ a still frame for reduced motion)
 img/logos/           team logos, <nickname><first season>.svg: pistons2005.svg is Detroit
@@ -118,6 +124,7 @@ js/data.js           the data layer every page goes through
 js/auth.js           who is logged in
 js/shell.js          who's logged in and the bell, shared by every page
 js/tabs.js           the four tabs: the bar you tap or drag
+js/theme.js          light and dark
 js/router.js         reads the # address and draws that page
 js/pages/blank.js    every page that's blank for now: its name, title and tab
 js/pages/login.js    the login

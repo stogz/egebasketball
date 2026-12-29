@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EGE in the NBA: the pages, all blank
+   EGE '99: the pages, all blank
    The interface was cleared on 2026-12-29 to be built again from the start
    (README, "The interface"). Every address still works: it lights up its tab
    and shows an empty page.

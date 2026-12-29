@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EGE in the NBA: what every page shares
+   EGE '99: what every page shares
    Who is logged in, and the bell with the notifications, built once and
    again when you log in or out. The four tabs are js/tabs.js; js/router.js
    draws the page you're on into <main id="view">.
@@ -40,8 +40,8 @@
       '<span class="bell__badge" aria-hidden="true" hidden></span></summary>' +
       '<section class="bell__pop" aria-label="Notifications"><div class="titlebar" data-bell-title>NOTIFY.EXE</div>' +
       '<ul class="bell__list" data-bell-list></ul>' +
-      '<div class="bell__actions"><button class="btn-95" type="button" data-bell-read>Mark all read</button>' +
-        (me ? '<button class="btn-95" type="button" data-signout>Log out</button>' : '<a class="btn-95" href="#login">Log in</a>') +
+      '<div class="bell__actions"><button class="btn" type="button" data-bell-read>Mark all read</button>' +
+        (me ? '<button class="btn" type="button" data-signout>Log out</button>' : '<a class="btn" href="#login">Log in</a>') +
       '</div></section></details>';
   }
 

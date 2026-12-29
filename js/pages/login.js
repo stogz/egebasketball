@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EGE in the NBA: Log in, bare. Pick yourself and type your password (twice
+   EGE '99: Log in, bare. Pick yourself and type your password (twice
    the first time, to set it). The way here is the bell. #login/shop goes on
    to that page after.
    ========================================================================== */
