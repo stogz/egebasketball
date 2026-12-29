@@ -21,6 +21,8 @@
 <link rel="icon" type="image/png" href="img/ball-still.png">
 </head>
 <body>
+<!-- keeps an iPhone from blurring the top of the page (css/style.css, section 8) -->
+<div class="top-edge" aria-hidden="true"></div>
 <div class="container">
 
 <!-- js/tabs.js fills the tab bar (at the bottom of the screen on a phone),
@@ -53,10 +55,7 @@
 <template id="view-login">
   <form class="login" id="login" novalidate>
     <h1 class="sr-only">Log in</h1>
-    <div class="login__row">
-      <label class="login__label" for="login-who">Player</label>
-      <select class="login__box" id="login-who" data-who><option value="">Select</option></select>
-    </div>
+    <select class="login__box" id="login-who" aria-label="Player" data-who><option value="">Select</option></select>
     <p class="login__say" data-say role="status"></p>
     <div class="login__row" data-pw-row hidden>
       <label class="login__label" for="login-pw" data-pw-label>Password</label>
@@ -110,6 +109,7 @@
 <script src="js/theme.js?v=dev"></script>
 <script src="js/shell.js?v=dev"></script>
 <script src="js/tabs.js?v=dev"></script>
+<script src="js/taps.js?v=dev"></script>
 <script src="js/pages/blank.js?v=dev"></script>
 <script src="js/pages/login.js?v=dev"></script>
 <script src="js/router.js?v=dev"></script>
