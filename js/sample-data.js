@@ -27,7 +27,7 @@
       stats: { gp: 39, min: 29.5, pts: 21.4, reb: 4.1, ast: 7.2, stl: 1.3, blk: 0.2, fg: 46.1, tp: 38.4, ts: 57.2 } },
     { id: 'clark', color: 'yellow', born: 1979, first: 'Cooper', last: 'Clark', from: 'Santa Monica, CA', height: 76, base: 76, lean: 'SG', trend: 0,
       stats: { gp: 40, min: 27.8, pts: 14.2, reb: 3.0, ast: 5.6, stl: 1.1, blk: 0.1, fg: 43.5, tp: 39.9, ts: 56.4 } },
-    { id: 'hatch', color: 'purple', born: 1979, first: 'Paxon', last: 'Hatch', from: 'Seattle, WA', height: null, base: 72, lean: 'PF', trend: 2,
+    { id: 'hatch', color: 'purple', born: 1979, first: 'Paxon', last: 'Hatch', from: 'Seattle, WA', height: 82, base: 72, lean: 'PF', trend: 2,
       stats: { gp: 36, min: 21.4, pts: 9.6, reb: 7.4, ast: 1.2, stl: 0.4, blk: 1.4, fg: 55.0, tp: 0, ts: 57.0 } },
     { id: 'vitel', color: 'pink', born: 1979, first: 'Isaac', last: 'Vitel', from: 'Bloomington, IL', height: 77, base: 79, lean: 'SF', trend: -1, injury: 'OUT 2 WKS · ANKLE',
       stats: { gp: 33, min: 30.1, pts: 18.3, reb: 5.5, ast: 2.7, stl: 1.4, blk: 0.5, fg: 47.0, tp: 35.1, ts: 55.8 } }

@@ -204,7 +204,7 @@ function boot(preview) {
   var D = b.EGE.data;
   var SCH = b.EGE.schools;
   var want = { stogsdill: ['7-0', 'Chicago, IL', 'IL'], stewart: ['6-1', 'Willits, CA', 'CA'], parr: ['6-5', 'Wilmington, NC', 'NC'], clark: ['6-4', 'Santa Monica, CA', 'CA'],
-    hatch: ['TBD', 'Seattle, WA', 'WA'], vitel: ['6-5', 'Bloomington, IL', 'IL'] };
+    hatch: ['6-10', 'Seattle, WA', 'WA'], vitel: ['6-5', 'Bloomington, IL', 'IL'] };
   var list = await D.listPlayers();
   list.forEach(function (p) {
     var s = SCH.highSchoolOf(p.id);
