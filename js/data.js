@@ -126,6 +126,23 @@
     if (id === N.me) { save(state); } else { N.adminSavePlayer(id, state.users[id]); }
   }
   function saveAs(state, id) { saveUser(state, id); return ok(true); }
+  /* one training session (buyPlan): +3, then the d12 */
+  function trainOnce(u, attr) {
+    u.training += 1;
+    u.bumps[attr.key] = (u.bumps[attr.key] || 0) + X.TRAINING_GAIN;
+    var roll = 1 + Math.floor(Math.random() * 12);
+    var downside = '';
+    if (roll === 1) {
+      u.bumps[attr.key] -= X.TRAINING_GAIN;
+      downside = 'Overtrained: ' + attr.label + ' −' + X.TRAINING_GAIN;
+    } else if (roll <= 3) {
+      var pick = A.list[Math.floor(Math.random() * A.list.length)];
+      u.bumps[pick.key] = (u.bumps[pick.key] || 0) - 1;
+      downside = 'Sore: ' + pick.label + ' −1';
+    }
+    log(u, 'training', attr.label + ' +' + X.TRAINING_GAIN + ' · rolled ' + roll, downside || 'Clean roll', downside ? 'bad' : 'good');
+    return { label: attr.label, roll: roll, downside: downside };
+  }
   /* the admin portal's changes (data.admin) */
   function adminUpdate(id, changes) {
     var p = find(id);
@@ -1575,6 +1592,18 @@
     teamsYear: function () { return testing() ? EGE.testLeague.year() : Math.max(CFG.year, T.nbaFirst); },
     testing: testing,
 
+    /* everyone in the NBA (before 1997-98: as that season starts), for
+       "Shades of..." on Progression (js/shades.js) */
+    listNba: function () {
+      var out = [];
+      leagueAt(data.teamsYear(), 0).forEach(function (t) {
+        t.roster.forEach(function (p) {
+          if (p.real) { out.push({ id: p.id, name: p.name, team: t.full || t.name, pos: p.pos, ovr: p.ovr, nbaId: p.nbaId, ratings: p.ratings, height: p.height }); }
+        });
+      });
+      return ok(out);
+    },
+
     /* the seasons the team pages can show, first to last: from 1996-97, the
        real one before the sim (js/season-1996.js); id: only this team's */
     teamSeasons: function (id) {
@@ -1750,28 +1779,60 @@
         trainingPrice: X.trainingCost(u.training) });
     },
 
-    /* Neon: POST /rpc/buy_rating { attribute, steps } -> checks XP server-side
-       (the price depends on the player's height: js/economy.js, builds) */
-    buyRating: function (userId, key, steps) {
+    /* Everything on the Progression page is bought at once (Sam, 2026-12-30:
+       plan it, then lock it in): all of it or, if the XP isn't there, none.
+         points    { rating: how many points }, at that height's prices (js/economy.js, builds)
+         training  { athletics rating: how many sessions }: +3 each, and the price doubles
+                   every session. Then a d12: 1 = overtrained (the 3 back off), 2-3 = sore
+                   (-1 to a random rating), 4-12 = clean
+         boosters  { kind: how many }
+       Neon: POST /rpc/buy_plan -> checks the XP and rolls the dice in Postgres */
+    buyPlan: function (userId, plan) {
       return change(function () {
         var state = load();
         var u = user(state, userId);
         var p = find(userId);
-        var attr = A.list.filter(function (a) { return a.key === key; })[0];
-        if (!attr) { return fail('Unknown rating'); }
-        if (attr.trainingOnly) { return fail(attr.label + ' only goes up through training.'); }
         var before = ratingsFor(p, state);
-        var cost = X.costFor(before[key], steps, X.skillFactor(key, p.height));
-        if (!isFinite(cost)) { return fail(attr.label + ' is maxed out.'); }
-        if (cost > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(cost) + '.'); }
-        var ovrBefore = A.overall(before);
-        u.xp -= cost;
-        u.bumps[key] = (u.bumps[key] || 0) + steps;
-        log(u, 'points', attr.label + ' +' + steps, X.fmtXp(cost));
+        var sum = data.planCost(plan, before, p.height, u.training);
+        if (!sum.total) { return fail('There\'s nothing in your plan.'); }
+        if (!isFinite(sum.total)) { return fail('Something in your plan can\'t be bought.'); }
+        if (sum.total > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(sum.total) + '.'); }
+        u.xp -= sum.total;
+        Object.keys(plan.points || {}).forEach(function (key) {
+          u.bumps[key] = (u.bumps[key] || 0) + plan.points[key];
+          log(u, 'points', A.byKey[key].label + ' +' + plan.points[key], X.fmtXp(sum.points[key]));
+        });
+        Object.keys(plan.boosters || {}).forEach(function (kind) {
+          var b = BOOSTERS[kind];
+          u.boosters[kind] = (u.boosters[kind] || 0) + plan.boosters[kind];
+          log(u, 'booster', plan.boosters[kind] + ' × ' + b.name + ' (' + b.mult + ')', X.fmtXp(b.price * plan.boosters[kind]));
+        });
+        var rolls = [];
+        Object.keys(plan.training || {}).forEach(function (key) {
+          for (var i = 0; i < plan.training[key]; i += 1) { rolls.push(trainOnce(u, A.byKey[key])); }
+        });
         save(state);
-        var after = ratingsFor(p, state);
-        return ok({ cost: cost, rating: after[key], ovrBefore: ovrBefore, ovr: A.overall(after), xp: u.xp });
+        return ok({ cost: sum.total, xp: u.xp, rolls: rolls, ovrBefore: A.overall(before), ovr: A.overall(ratingsFor(p, state)) });
       }, MINE);
+    },
+    /* what a plan costs: { total, points: { rating: xp } }. Infinity: it can't be bought */
+    planCost: function (plan, ratings, height, trained) {
+      var out = { total: 0, points: {} };
+      var each = function (what, fn) {
+        Object.keys(what || {}).forEach(function (k) { out.total += what[k] > 0 && what[k] % 1 === 0 ? fn(k, what[k]) : Infinity; });
+      };
+      each(plan.points, function (key, n) {
+        var a = A.byKey[key];
+        out.points[key] = a && !a.trainingOnly ? X.costFor(ratings[key], n, X.skillFactor(key, height)) : Infinity;
+        return out.points[key];
+      });
+      each(plan.boosters, function (kind, n) { return BOOSTERS[kind] ? BOOSTERS[kind].price * n : Infinity; });
+      each(plan.training, function (key, n) {
+        var xp = 0;
+        for (var i = 0; i < n; i += 1) { xp += X.trainingCost(trained); trained += 1; }
+        return A.byKey[key] && A.byKey[key].trainingOnly ? xp : Infinity;
+      });
+      return out;
     },
 
     /* Neon: GET /hot_streaks?player_id=eq.<me>
@@ -1834,57 +1895,6 @@
         log(u, 'streak', ST.label(s), '+' + t.plus + ' for ' + t.games + ' games, from game ' + next.n, 'good');
         save(state);
         return ok(litStatus(l, next));
-      }, MINE);
-    },
-
-    /* Neon: POST /rpc/buy_booster { kind } -> boosters are the one thing
-       outside attributes that XP buys (Sam, 2026-12-15) */
-    buyBooster: function (userId, kind) {
-      return change(function () {
-        var state = load();
-        var u = user(state, userId);
-        var b = BOOSTERS[kind];
-        if (!b) { return fail('Unknown booster'); }
-        if (b.price > u.xp) { return fail('Not enough XP. That costs ' + X.fmtXp(b.price) + '.'); }
-        u.xp -= b.price;
-        u.boosters[kind] = (u.boosters[kind] || 0) + 1;
-        log(u, 'booster', b.name + ' (' + b.mult + ')', X.fmtXp(b.price));
-        save(state);
-        return ok({ xp: u.xp, count: u.boosters[kind] });
-      }, MINE);
-    },
-
-    /* Neon: POST /rpc/train { attribute } -> the roll must happen in Postgres
-       SAMPLE RULES: +3 to one Athletics rating, price doubles each time, then a
-       d12: 1 = overtrained (-3 back off the same rating), 2-3 = sore (-1 to a
-       random rating), 4-12 = clean. */
-    train: function (userId, key) {
-      return change(function () {
-        var state = load();
-        var u = user(state, userId);
-        var p = find(userId);
-        var attr = A.list.filter(function (a) { return a.key === key; })[0];
-        if (!attr || !attr.trainingOnly) { return fail('Training works on Athletics ratings only.'); }
-        var price = X.trainingCost(u.training);
-        if (price > u.xp) { return fail('Not enough XP. Training costs ' + X.fmtXp(price) + '.'); }
-        var ovrBefore = A.overall(ratingsFor(p, state));
-        u.xp -= price;
-        u.training += 1;
-        u.bumps[key] = (u.bumps[key] || 0) + X.TRAINING_GAIN;
-        var roll = 1 + Math.floor(Math.random() * 12);
-        var downside = '';
-        if (roll === 1) {
-          u.bumps[key] -= 3;
-          downside = 'Overtrained: ' + attr.label + ' −3';
-        } else if (roll <= 3) {
-          var pick = A.list[Math.floor(Math.random() * A.list.length)];
-          u.bumps[pick.key] = (u.bumps[pick.key] || 0) - 1;
-          downside = 'Sore: ' + pick.label + ' −1';
-        }
-        log(u, 'training', attr.label + ' +' + X.TRAINING_GAIN + ' · rolled ' + roll, downside || 'Clean roll', downside ? 'bad' : 'good');
-        save(state);
-        return ok({ roll: roll, downside: downside, price: price, xp: u.xp,
-          ovrBefore: ovrBefore, ovr: A.overall(ratingsFor(p, state)), nextPrice: X.trainingCost(u.training) });
       }, MINE);
     },
 

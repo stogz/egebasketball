@@ -297,7 +297,7 @@ console.log('\nIN THE DATA LAYER (sample, Stogsdill)');
   var saved = JSON.parse(buy.store['ege.demo.v2'] || '{"users":{}}');
   saved.users.stogsdill.xp = 50000;
   buy.store['ege.demo.v2'] = JSON.stringify(saved);
-  for (var k = 0; k < key.length; k += 1) { await buy.EGE.data.buyRating('stogsdill', key[k], 4); }
+  for (var k = 0; k < key.length; k += 1) { await buy.EGE.data.buyPlan('stogsdill', { points: { [key[k]]: 4 } }); }
   await buy.EGE.data.signUpCamp('stogsdill', 'regional');
   var plain = boot('hs-summer', bu);
   await plain.EGE.data.signUpCamp('stogsdill', 'regional');

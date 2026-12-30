@@ -249,9 +249,8 @@
     if (POSITIONS.indexOf(pos) === -1) { pos = bestPosition(ratings); }
     return curve(rawAt(ratings, pos));
   }
-  /* the overall before it's rounded (and before the floor of 25): at one
-     position, or at the best one */
-  function exact(ratings, pos) { return unrounded(rawAt(ratings, pos || bestPosition(ratings))); }
+  /* the overall before it's rounded (and before the floor of 25), at one position */
+  function exact(ratings, pos) { return unrounded(rawAt(ratings, pos)); }
 
   function groupAverage(ratings, groupKey) {
     var g = GROUPS.filter(function (x) { return x.key === groupKey; })[0];

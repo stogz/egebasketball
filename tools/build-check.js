@@ -219,7 +219,7 @@ function boot(preview) {
     for (var key of ['three', 'dreb', 'vision']) {
       var p = await D.getPlayer(list[i].id);
       var due = X.costFor(p.ratings[key], 1, X.skillFactor(key, p.inches));
-      var got = await D.buyRating(p.id, key, 1);
+      var got = await D.buyPlan(p.id, { points: { [key]: 1 } });
       if (got.cost !== due) { wrong.push(p.last + ' ' + key + ' ' + got.cost + ', due ' + due); }
     }
   }
