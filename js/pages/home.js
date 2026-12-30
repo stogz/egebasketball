@@ -1,15 +1,12 @@
 /* ==========================================================================
    EGE '99: Home
-   A widget for each of the six, best overall first, and what's going on:
-   the latest scores, what's up next, the performance of the week, everyone's
-   averages and the news.
+   A widget for each of the six, best overall first, the performance of the
+   week under them, and everyone's averages and the news beside them.
 
-   MOCK: every number but Up Next's is made up (js/sample-data.js), logged in
-   or not, because the real season has no games yet. For the real ones:
+   MOCK: every number is made up (js/sample-data.js), logged in or not,
+   because the real season has no games yet. For the real ones:
    EGE.data.listPlayers() has the same names with ovr and stats (no TS% yet),
    and EGE.data.highSchool() every published week's games.
-   Up Next is real: the league's date and calendar (js/timeline.js) and each
-   player's own schedule.
    ========================================================================== */
 
 (function () {
@@ -42,17 +39,6 @@
     }).join('') + '</tr>';
   }
 
-  /* --- latest scores ------------------------------------------------------------ */
-
-  function result(g) {
-    return g.box ? '<span class="chip chip--' + (g.result === 'W' ? 'won">W' : 'lost">L') + '</span> ' + esc(g.score) : '<span class="lost">DNP</span>';
-  }
-  function scoreRow(p) {
-    var g = S.scores.filter(function (s) { return s.player === p.id; })[0];
-    return '<li>' + dot(p) + '<div class="rows__main">' + esc(p.last) + '<span class="rows__sub">' + esc(g.line) + '</span></div>' +
-      '<div class="rows__end">' + result(g) + '<span class="rows__sub">' + esc(g.opp) + '</span></div></li>';
-  }
-
   /* --- the performance of the week: the best Game Score ------------------------- */
 
   function best() {
@@ -62,8 +48,9 @@
   function bestHtml(g, p) {
     var b = g.box;
     var stats = [['PTS', b.pts], ['REB', b.oreb + b.dreb], ['AST', b.ast], ['STL', b.stl], ['BLK', b.blk]].filter(function (s) { return s[1]; });
-    return '<p class="best__who">' + esc(p.first + ' ' + p.last) + '</p>' +
-      '<p class="best__game">' + result(g) + ' <span class="dim">' + esc(g.opp + ' · ' + b.fgm + ' of ' + b.fga + ' shooting') + '</span></p>' +
+    return '<div><p class="best__who">' + esc(p.first + ' ' + p.last) + '</p>' +
+      '<p class="best__game"><span class="chip chip--' + (g.result === 'W' ? 'won' : 'lost') + '">' + g.result + '</span> ' + esc(g.score) +
+      ' <span class="dim">' + esc(g.opp) + '</span></p><p class="best__game dim">' + b.fgm + ' of ' + b.fga + ' shooting</p></div>' +
       '<dl class="best__stats">' + stats.map(function (s) { return '<div><dt>' + s[0] + '</dt><dd>' + s[1] + '</dd></div>'; }).join('') + '</dl>';
   }
 
@@ -73,24 +60,7 @@
     return '<li data-color="' + n.color + '">' + EGE.icon(n.icon) + '<div class="rows__main">' + esc(n.text) + '<span class="rows__sub">' + esc(n.time) + '</span></div></li>';
   }
 
-  /* --- up next: the next big date, then everyone's next game ------------------------- */
-
-  function nextDate() {
-    var T = EGE.timeline;
-    var now = EGE.config.date;
-    var e = T.calendar(EGE.config.year).concat(T.calendar(EGE.config.year + 1)).filter(function (x) { return x.date >= now; })[0];
-    if (!e) { return ''; }
-    var days = T.daysBetween(now, e.date);
-    return '<div class="next"><p class="next__days">' + (days ? days + '<span>' + (days === 1 ? 'day' : 'days') + '</span>' : 'Today') + '</p>' +
-      '<div><p>' + esc(e.label) + '</p><p class="dim">' + esc(T.fmt(e.date)) + '</p></div></div>';
-  }
-  function nextRow(p, player) {
-    var g = player.schedule.filter(function (x) { return !x.played; })[0];
-    var at = !g ? 'No games left' : (g.opp === 'TBD' ? 'Opponent TBD' : (g.home ? 'vs ' : '@ ') + g.opp);
-    return '<li>' + dot(p) + '<div class="rows__main">' + esc(p.last) + '</div><div class="rows__end">' + esc(at) + '</div></li>';
-  }
-
-  EGE.view('home', { title: '', tab: 'home', mount: function (ctx, arg, signal) {
+  EGE.view('home', { title: '', tab: 'home', mount: function () {
     var $ = function (name) { return document.querySelector('[data-' + name + ']'); };
     var six = S.players.slice().sort(function (a, b) { return b.base - a.base; });
     var fill = function (name, html) { $(name).innerHTML = html; };
@@ -98,18 +68,11 @@
     fill('six', six.map(playerWidget).join(''));
     EGE.widgets.build($('six'));
     fill('averages', six.map(averagesRow).join(''));
-    fill('scores', six.map(scoreRow).join(''));
     fill('news', S.news.map(newsRow).join(''));
 
     var top = best();
     var star = byId(top.player);
     $('best').closest('.widget').setAttribute('data-color', star.color);
     fill('best', bestHtml(top, star));
-
-    fill('next-date', nextDate());
-    Promise.all(six.map(function (p) { return EGE.data.getPlayer(p.id); })).then(function (players) {
-      if (signal.aborted) { return; }
-      fill('next-games', players.map(function (player, i) { return nextRow(six[i], player); }).join(''));
-    });
   } });
 }());

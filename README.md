@@ -56,10 +56,8 @@ remembers which ones you minimized. Write only the inside, and the header goes o
 ```
 
 **Home** (`js/pages/home.js`) has a widget for each of the six, best overall first, then
-Latest scores, Up next, Performance of the week (the best Game Score), Averages and News.
-All but Up next show MOCK numbers from `js/sample-data.js` (it says so on the page) until
-the real season has games. Up next is real: the league's next big date, counted down
-from its own date, and everyone's next game.
+Performance of the week (the best Game Score), Averages and News. The numbers are MOCK
+ones from `js/sample-data.js` (it says so on the page) until the real season has games.
 
 **To build a page**, give it a script in `js/pages/` that calls `EGE.view()`, a
 `<template id="view-NAME">` in `index.html` if it wants one, and take its line out of
@@ -162,7 +160,7 @@ js/theme.js          light and dark
 js/taps.js           tapping twice doesn't zoom the page on a phone
 js/router.js         reads the # address and draws that page
 js/widgets.js        the header on every widget, and minimizing it
-js/pages/home.js     Home: the six best first, scores, what's next, news (mostly MOCK)
+js/pages/home.js     Home: the six best first, the performance of the week, averages, news (MOCK)
 js/pages/blank.js    every page that's blank for now: its name, title and tab
 js/pages/login.js    the login
 js/pages/me.js       the Player Dashboard: only the log out button so far
