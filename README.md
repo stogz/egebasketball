@@ -15,10 +15,10 @@ workflow.
 ## The interface
 
 **It was cleared on December 29, 2026 to be built again from the start.** What's
-left is the frame: the spinning ball and title, the four tabs, the light switch and
-the bell with the notifications. The Player Dashboard shows the login until you log in,
-and then a button to log out. What the bell opens is plain text until it gets a
-design. Every other page is blank.
+left is the frame: the spinning ball and title, the four tabs, the light switch and,
+while you're logged in, the bell with your notifications. The Player Dashboard shows
+the login until you log in, and then a button to log out. What the bell opens is plain
+text until it gets a design. Every other page is blank.
 Nothing under the hood changed: the ratings, the engine, the league, the
 camps, the saves and every function in `js/data.js` are as they were.
 
@@ -57,6 +57,11 @@ green and orange in the light. They're the variables at the top of `css/style.cs
 (`--bg`, `--ink`, `--accent` ...); build pages with those and both modes work. The site
 follows the computer or phone until you use the sun or moon by the bell
 (`js/theme.js`), then this browser remembers your pick.
+
+**Starting up.** The frame never waits for the database, which sleeps when nobody's on
+and can take seconds to wake: your tab lights up and the bell is there at once. After
+2.5 seconds the page starts from the copy of the saves in this browser, and the
+database's answer goes in when it comes (`boot()` in `js/neon.js`).
 
 **On an iPhone** the page has a strip of its own colour along the top
 (`.top-edge`), because from iOS 26 a site opened from the home screen gets a blur

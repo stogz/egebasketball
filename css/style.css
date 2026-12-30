@@ -88,7 +88,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 .container { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap); }
 .site-header { position: relative; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
-.site-side { flex: none; display: flex; min-width: var(--tap); min-height: var(--tap); }   /* the bell's place, before it's there */
+/* the bell's place: only while you're logged in (js/shell.js) */
+.site-side { display: none; }
+:root[data-in] .site-side { flex: none; display: flex; min-width: var(--tap); min-height: var(--tap); }
 #view:focus { outline: none; }
 /* the big orange button: log in, save password, log out */
 .btn {
@@ -135,8 +137,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 /* 6  The light switch and the bell --------------------------------------------- */
 
-/* two bare icons, big enough to tap. The bell's own edge, not its tap area's,
-   lines up with the edge of the page */
+/* two bare icons, big enough to tap. While you're logged out there's no bell,
+   and the switch and the tabs move over into its place */
 .theme, .bell > summary {
   position: relative; flex: none; display: flex; align-items: center; justify-content: center;
   width: var(--tap); height: var(--tap); padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer;
@@ -144,7 +146,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .theme { color: var(--ink); }
 .theme:hover { color: var(--accent); }
-.bell { --inset: calc((var(--tap) - 24px) / 2); position: relative; flex: none; margin-right: calc(-1 * var(--inset)); }
+.bell { --inset: calc((var(--tap) - 24px) / 2); position: relative; flex: none; }
 .bell > summary { list-style: none; }
 .bell > summary::-webkit-details-marker { display: none; }
 .bell__badge {

@@ -115,7 +115,7 @@
       link = null;
       if (!back) {
         show();
-        if (EGE.neon && EGE.neon.error) { $('error').textContent = 'The database couldn\'t be reached, so this is sample data.'; }
+        $('error').textContent = EGE.shell.takeNotice() || (EGE.neon && EGE.neon.error ? 'The database couldn\'t be reached, so this is sample data.' : '');
         return;
       }
       who.value = back.player;
