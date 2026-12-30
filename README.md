@@ -17,8 +17,8 @@ workflow.
 **It was cleared on December 29, 2026 to be built again from the start.** What's
 left is the frame: the spinning ball and title, the four tabs, the light switch and,
 while you're logged in, the bell with your notifications. The Player Dashboard shows
-the login until you log in, and then a button to log out. What the bell opens is plain
-text until it gets a design. Home has its first widgets. Every other page is blank.
+the login until you log in, and then its tabs. What the bell opens is plain
+text until it gets a design. Home and the Player Dashboard have widgets. Every other page is blank.
 Nothing under the hood changed: the ratings, the engine, the league, the
 camps, the saves and every function in `js/data.js` are as they were.
 
@@ -33,8 +33,9 @@ git show 000a14b:css/style.css           its styles
 
 The sections below still say what the old pages showed (`#sim`, `#admin`,
 `#camps` ...). The rules in them hold; the buttons are gone until those pages are
-rebuilt. Until then nobody can buy ratings or boosters, sign up for a camp, open packs,
-play or publish weeks, or use the admin portal from the site.
+rebuilt. Until then nobody can sign up for a camp, pick a college, declare for the draft,
+open packs, play or publish weeks, or use the admin portal from the site. Ratings, training,
+boosters and sponsors are back, on the Player Dashboard.
 
 **Pages.** It's one page, like EGE Football: the part after `#` picks what you
 see, and changing it swaps the page without reloading the site. All the old
@@ -45,7 +46,7 @@ addresses work, light up their tab and show a blank page.
 | Home | `#home` (or nothing) |
 | Cards | `#cards` |
 | League | `#league`, `#scores`, `#game/<id>`, `#live/<id>`, `#teams/98`, `#team/lal98`, `#players`, `#stogsdill` (any player's id), `#rankings`, `#timeline`, and the admin's `#admin`, `#sim`, `#office` |
-| Player Dashboard | `#me` (`#dashboard` too), `#me/schedule`, `#me/sponsors`, `#me/career`, `#shop`, `#camps`, `#ratings` (`#login` goes to `#me`) |
+| Player Dashboard | `#me` (Stats; `#dashboard` and `#login` too), `#me/progression` (`#shop` too), `#me/contracts`, and still blank: `#camps`, `#ratings` |
 
 **Every page is made of widgets** (`js/widgets.js`): a header with an icon, a title and
 a button that minimizes it or opens it again, over whatever is in it. This browser
@@ -62,6 +63,19 @@ nothing yet.
 **Home** (`js/pages/home.js`) has a widget for each of the six, best overall first, then
 Performance of the week (the best Game Score), Averages and News. The numbers are MOCK
 ones from `js/sample-data.js` (it says so on the page) until the real season has games.
+
+**The Player Dashboard** (`js/pages/me.js`) has tabs of its own, each in a file:
+
+- **Stats** (`me-stats.js`): season averages, and every game, with a place to put a booster on
+  the ones to come.
+- **Progression** (`me-progression.js`): a shop like EGE Football's. How much XP your next
+  overall takes, the three boosters, and a widget in its own colour for each of the seven
+  skill groups, with +1, +2 and +4 on every rating. Athletics is trained, not bought.
+  "6 points for +1 OVR" is worked out for your build, by `pointGain` in `js/economy.js`.
+- **Contracts** (`me-contracts.js`): sponsorships to sign or pass on, the decisions coming up
+  (college, the draft, free agency) and your contracts. The decisions are only listed so far.
+
+To add a tab, write a file like those and give it a line in `TABS` in `me.js`.
 
 **To build a page**, give it a script in `js/pages/` that calls `EGE.view()`, a
 `<template id="view-NAME">` in `index.html` if it wants one, and take its line out of

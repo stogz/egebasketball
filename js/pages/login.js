@@ -1,6 +1,6 @@
 /* ==========================================================================
    EGE '99: the login
-   What your own pages (#me, #shop, #camps) show until you log in. Pick
+   What your own pages (#me, #camps) show until you log in. Pick
    yourself; then it's your password, or two boxes to save one if you have
    none yet. Saving one sends you an email, and the password works once its
    link is opened. That link comes back here as ?player=<id>&key=<key>.

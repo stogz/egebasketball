@@ -212,10 +212,11 @@
     return RAW_AVG * parts.avg + (1 - RAW_AVG) * parts.best;
   }
 
-  function curve(raw) {
+  function unrounded(raw) {
     var over = Math.max(0, raw - CURVE_KNEE);
-    return clampRating(raw + CURVE_SHIFT + CURVE_BEND * over * over);
+    return raw + CURVE_SHIFT + CURVE_BEND * over * over;
   }
+  function curve(raw) { return clampRating(unrounded(raw)); }
 
   function overallByPosition(ratings) {
     var out = {};
@@ -248,6 +249,9 @@
     if (POSITIONS.indexOf(pos) === -1) { pos = bestPosition(ratings); }
     return curve(rawAt(ratings, pos));
   }
+  /* the overall before it's rounded (and before the floor of 25): at one
+     position, or at the best one */
+  function exact(ratings, pos) { return unrounded(rawAt(ratings, pos || bestPosition(ratings))); }
 
   function groupAverage(ratings, groupKey) {
     var g = GROUPS.filter(function (x) { return x.key === groupKey; })[0];
@@ -354,6 +358,7 @@
     raw: rawAt,
     rawParts: rawParts,
     overall: overall,
+    exact: exact,
     overallByPosition: overallByPosition,
     bestPosition: bestPosition,
     secondPosition: secondPosition,

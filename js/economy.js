@@ -94,6 +94,47 @@
     return total;
   }
 
+  /* --- the next overall ------------------------------------------------------
+     What n points in a rating add to the overall (at one position, or at the
+     best, which they can change), and how far a player is from his next one:
+     { ovr, next, progress 0 to 1, share, xp }. The xp buys the best point for
+     its price, one after another, until the overall rounds up (EGE Football's
+     shop does the same). A beginner's overall is held up at the floor of 25,
+     so his first one is a long way: from where every rating is 25. `share` is
+     how much of the way 1.0 of overall is. */
+  function pointGain(ratings, key, n, pos) {
+    var up = Object.assign({}, ratings);
+    up[key] = Math.min(A.max, up[key] + n);
+    return Math.max(0, A.exact(up, pos) - A.exact(ratings, pos));
+  }
+  function nextOverall(ratings, height) {
+    var pos = A.bestPosition(ratings);
+    var ovr = A.overall(ratings);
+    if (ovr >= A.max) { return { ovr: ovr, next: null, progress: 1, xp: 0 }; }
+    var now = Object.assign({}, ratings);
+    var skills = A.list.filter(function (a) { return !a.trainingOnly && a.weight[pos]; });
+    var xp = 0;
+    for (var i = 0; i < 600 && A.overall(now) <= ovr; i += 1) {
+      var best = null;
+      skills.forEach(function (a) {
+        var cost = pointCost(now[a.key], skillFactor(a.key, height));
+        var worth = isFinite(cost) ? pointGain(now, a.key, 1, pos) / cost : 0;
+        if (worth > 0 && (!best || worth > best.worth)) { best = { key: a.key, cost: cost, worth: worth }; }
+      });
+      if (!best) { xp = null; break; }
+      now[best.key] += 1;
+      xp += best.cost;
+    }
+    var from = ovr - 0.5;
+    if (ovr === A.min) {
+      var none = {};
+      A.list.forEach(function (a) { none[a.key] = A.min; });
+      from = Math.min(from, A.exact(none, pos));
+    }
+    var way = ovr + 0.5 - from;
+    return { ovr: ovr, next: ovr + 1, progress: Math.max(0, Math.min(1, (A.exact(ratings, pos) - from) / way)), share: 1 / way, xp: xp };
+  }
+
   /* --- builds: what height does to the price of a skill ---------------------------
      Sam (2026-12-27): builds have to be balanced. A guard picks up shooting
      more easily (not for free: every point is still bought), and has a much
@@ -165,7 +206,7 @@
   }
 
   /* --- boosters (the exception: bought with XP) ----------------------------------
-     Stuck on an upcoming game from your schedule (#me/schedule), five a season. They
+     Stuck on an upcoming game from your schedule (#me), five a season. They
      don't promise anything, they heavily raise the odds of a good game
      (Website.md, Simulation): in the sim, `odds` of the time the game lands
      in the booster's `band` of grades (z, see gamePay below), otherwise it's
@@ -557,6 +598,8 @@
     packPrices: PACK_PRICES,
     pointCost: pointCost,
     costFor: costFor,
+    pointGain: pointGain,
+    nextOverall: nextOverall,
     builds: BUILDS,
     buildFactor: buildFactor,
     skillFactor: skillFactor,
