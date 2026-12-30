@@ -37,7 +37,6 @@
     ['sim', 'Sim', 'league'],
     ['office', 'League office', 'league'],
 
-    ['shop', 'Progression', 'me', true],
     ['camps', 'Summer camps', 'me', true],
     ['ratings', 'How it works', 'me']
   ].forEach(function (p) {

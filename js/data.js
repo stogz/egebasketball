@@ -1257,7 +1257,7 @@
       if (!entrants.length) { continue; }
       var res = draftFor(dy, entrants);
       entrants.forEach(function (e) {
-        var row = res.filter(function (x) { return x.player === e; })[0];
+        var row = res.filter(function (x) { return x.player.id === e.id; })[0];   /* by id: a saved draft (draftCache) has the same six, made earlier */
         if (row) { out[e.six].drafted = { year: dy, pick: row.pick, round: row.round, team: row.team }; } else { out[e.six].undrafted = dy; }
       });
     }

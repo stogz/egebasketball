@@ -7,6 +7,7 @@
      #scores/3      the page "scores", with "3" for it to use
      #stogsdill     anything that isn't a page is a player's id
      #dashboard     the same as #me, and so is #login
+     #shop          the same as #me/progression
 
    Your own pages (own: true) show the login instead until you log in, and
    then themselves.
@@ -36,6 +37,7 @@
     var name = decodeURIComponent(parts[0] || 'home').toLowerCase();
     var arg = decodeURIComponent(parts.slice(1).join('/'));
     if (name === 'dashboard' || name === 'login') { return { name: 'me', arg: '' }; }
+    if (name === 'shop') { return { name: 'me', arg: 'progression' }; }
     /* anything that isn't a page is a player id: #stogsdill */
     if (!EGE.views[name] || name === 'player') { return { name: 'player', arg: name }; }
     return { name: name, arg: arg };
