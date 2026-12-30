@@ -55,9 +55,13 @@ remembers which ones you minimized. Write only the inside, and the header goes o
 <section class="widget" data-widget="home-averages" data-icon="stats" data-title="Averages"> ... </section>
 ```
 
-**Home** has a widget for each of the six, best overall first, and one with everyone's
-points, rebounds, assists and true shooting. Its numbers are MOCK ones from
-`js/sample-data.js` (it says so on the page) until the real season has games.
+`data-share="Sam Stogsdill"` adds a share button beside the minimize one, as on the
+six's widgets on Home. It's there for later, to open that player's dashboard, and does
+nothing yet.
+
+**Home** (`js/pages/home.js`) has a widget for each of the six, best overall first, then
+Performance of the week (the best Game Score), Averages and News. The numbers are MOCK
+ones from `js/sample-data.js` (it says so on the page) until the real season has games.
 
 **To build a page**, give it a script in `js/pages/` that calls `EGE.view()`, a
 `<template id="view-NAME">` in `index.html` if it wants one, and take its line out of
@@ -66,7 +70,8 @@ admin's until 1997-98: ask `EGE.shell.teamsLocked()`.
 
 **Colours, light and dark.** Midnight blue in the dark, pale blue and white in the light.
 Blue is the site's own colour (`--main`) and orange is what's on or what to press
-(`--accent`). For telling things apart there are seven more: put `data-color="pink"` (or
+(`--accent`). The icons at the top are blue; the bell turns orange when something in it is
+unread. For telling things apart there are seven more: put `data-color="pink"` (or
 blue, cyan, purple, red, orange, yellow) on a widget, or on anything else, and it takes
 that colour. Each of the six has his own, `color` in `js/sample-data.js`. They're all
 variables at the top of `css/style.css`; build pages with those and both modes work. The
@@ -103,8 +108,9 @@ fonts/               FF Gothic One Two Condensed, display font, ALL CAPS only
 img/                 the spinning logo ball (+ a still frame for reduced motion)
 img/logos/           team logos, <nickname><first season>.svg: pistons2005.svg is Detroit
                      from 2005-06 until pistons2017.svg takes over
-img/headshots/       drop <player id>.png here (3:4) and the player card uses it (the real
-                     players' headshots load from cdn.nba.com, by the nba.com id in
+img/headshots/       the six, <player id>.webp, 600x440 with a clear background. They're in
+                     football jerseys for now: put the real ones here under the same names
+                     (the real players' load from cdn.nba.com, by the nba.com id in
                      js/real-data.js; no picture there: his initials)
 icons/*.svg          one-colour pixel icons, 12x12 (the four tabs 15x15); js/icons.js inlines them
 js/config.js         settings and the Neon URLs
@@ -159,7 +165,7 @@ js/theme.js          light and dark
 js/taps.js           tapping twice doesn't zoom the page on a phone
 js/router.js         reads the # address and draws that page
 js/widgets.js        the header on every widget, and minimizing it
-js/pages/home.js     Home: the six best first, and their averages (MOCK numbers)
+js/pages/home.js     Home: the six best first, the performance of the week, averages, news (MOCK)
 js/pages/blank.js    every page that's blank for now: its name, title and tab
 js/pages/login.js    the login
 js/pages/me.js       the Player Dashboard: only the log out button so far
@@ -480,11 +486,11 @@ only its game, the playoffs, boosters and LIVES.
 
 **The six picked their own schools** (`js/schools.js`): Paxon at Rainier
 Beach in Seattle, Isaac at Bloomington in Illinois, Cooper at Santa Monica
-(Samohi), Jaykeb at Willits in California. Andrew asked for Carolina and left
-the school open, which became Laney in Wilmington, Michael Jordan's high
-school. Sam hasn't picked yet, so that one is `undecided`: no city, no state
-and opponents TBD. Their hometowns and heights are in
-`js/sample-data.js` (`from`, `height` in inches, null while undecided).
+(Samohi), Jaykeb at Willits in California, Sam at Morgan Park in Chicago, and
+Andrew at Mount Zion in Durham, North Carolina, Tracy McGrady's school. One who
+hasn't picked goes on `undecided`: no city, no state and opponents TBD. Their
+hometowns and heights are in `js/sample-data.js` (`from`, `height` in inches,
+null while undecided).
 
 A program is a level of competition (`js/highschool.js`):
 a national power, a state power, a big-school program, an average program

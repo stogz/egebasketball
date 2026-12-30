@@ -20,17 +20,17 @@
   var EGE = window.EGE;
 
   var TABS = [
-    { key: 'home', color: 'blue', href: '#home', label: 'Home' },
-    { key: 'cards', color: 'pink', href: '#cards', label: 'Cards' },
-    { key: 'league', color: 'yellow', href: '#league', label: 'League' },
-    { key: 'me', color: 'cyan', href: '#me', label: 'Player Dashboard' }
+    { key: 'home', href: '#home', label: 'Home' },
+    { key: 'cards', href: '#cards', label: 'Cards' },
+    { key: 'league', href: '#league', label: 'League' },
+    { key: 'me', href: '#me', label: 'Player Dashboard' }
   ];
 
   /* --- the bar ------------------------------------------------------------ */
 
   var bar = document.querySelector('.tabbar');
   bar.innerHTML = '<span class="tabbar__thumb" aria-hidden="true"></span>' + TABS.map(function (t) {
-    return '<a class="tabbar__tab" href="' + t.href + '" data-tab="' + t.key + '" data-color="' + t.color + '" aria-label="' + t.label + '" draggable="false">' +
+    return '<a class="tabbar__tab" href="' + t.href + '" data-tab="' + t.key + '" aria-label="' + t.label + '" draggable="false">' +
       EGE.icon('tab-' + t.key, 30) + '</a>';
   }).join('');
   var thumb = bar.firstChild;

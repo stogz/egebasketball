@@ -11,6 +11,9 @@
    data-icon     one from js/icons.js
    data-color    blue, cyan, purple, pink, red, orange or yellow (css/style.css,
                  section 1). Leave it out and it's blue
+   data-share    whose Player Dashboard the share button by the minimize one
+                 will open: a player's name. It does nothing yet, because
+                 nobody else's dashboard is built. Leave it out: no button
 
    js/router.js puts the headers on a page's template. A page that adds
    widgets later calls EGE.widgets.build(box) on what it added.
@@ -41,9 +44,21 @@
     var head = document.createElement('header');
     head.className = 'widget__head';
     head.innerHTML = EGE.icon(box.getAttribute('data-icon')) +
-      '<h2 class="widget__title"></h2><button class="widget__btn" type="button"><span></span></button>';
+      '<h2 class="widget__title"></h2><button class="widget__btn widget__fold" type="button"><span></span></button>';
     head.querySelector('h2').textContent = title;
-    var button = head.querySelector('button');
+    var button = head.querySelector('.widget__fold');
+
+    var who = box.getAttribute('data-share');
+    if (who) {
+      var share = document.createElement('button');
+      share.type = 'button';
+      share.className = 'widget__btn widget__share';
+      share.innerHTML = '<span>' + EGE.icon('share', 12) + '</span>';
+      share.setAttribute('aria-label', who + '\'s Player Dashboard (coming later)');
+      share.setAttribute('aria-disabled', 'true');
+      share.title = 'Player Dashboard, coming later';
+      button.before(share);
+    }
 
     function show(open) {
       body.hidden = !open;

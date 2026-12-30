@@ -194,7 +194,7 @@ function boot(preview) {
   } }, Math: Math, Date: Date, JSON: JSON, Promise: Promise, console: console };
   vm.createContext(box);
   ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js',
-    'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/draft.js',
+    'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/class-1997.js', 'js/draft.js',
     'js/real-data.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js',
     'js/sample-data.js', 'js/data.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), box, { filename: f }); });
   return { EGE: box.window.EGE, store: store };
@@ -203,15 +203,16 @@ function boot(preview) {
   var b = boot('hs-junior');
   var D = b.EGE.data;
   var SCH = b.EGE.schools;
-  var want = { stogsdill: ['7-0', 'TBD', ''], stewart: ['6-1', 'Willits, CA', 'CA'], parr: ['6-5', 'Wilmington, NC', 'NC'], clark: ['6-4', 'Santa Monica, CA', 'CA'],
-    hatch: ['TBD', 'Seattle, WA', 'WA'], vitel: ['6-5', 'Bloomington, IL', 'IL'] };
+  var want = { stogsdill: ['7-0', 'Chicago, IL', 'IL'], stewart: ['6-1', 'Willits, CA', 'CA'], parr: ['6-5', 'Wilmington, NC', 'NC'], clark: ['6-4', 'Santa Monica, CA', 'CA'],
+    hatch: ['6-10', 'Seattle, WA', 'WA'], vitel: ['6-5', 'Bloomington, IL', 'IL'] };
   var list = await D.listPlayers();
   list.forEach(function (p) {
     var s = SCH.highSchoolOf(p.id);
     var w = want[p.id];
     check(p.name + ': ' + p.height + ', from ' + p.from + ', ' + s.name, p.height === w[0] && p.from === w[1] && s.state === w[2] && s.opponents.length === 16);
   });
-  check('Only Stogsdill\'s school is undecided', list.filter(function (p) { return SCH.highSchoolOf(p.id).undecided; }).map(function (p) { return p.id; }).join() === 'stogsdill');
+  check('Everyone has picked a school', !list.some(function (p) { return SCH.highSchoolOf(p.id).undecided; }));
+  check('Andrew goes to school with Tracy McGrady', b.EGE.class1997.players.some(function (r) { return r[0] === 'Tracy McGrady' && r[3] === SCH.highSchoolOf('parr').name; }));
   /* the same point for each of them */
   var wrong = [];
   for (var i = 0; i < list.length; i += 1) {
