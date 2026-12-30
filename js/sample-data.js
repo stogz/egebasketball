@@ -37,14 +37,29 @@
      players), records after `games` games */
   var games = 40;
 
-  /* this week's results for the six */
+  /* this week's results for the six. box is what EGE.economy.gameScore()
+     reads, to pick the performance of the week */
   var scores = [
-    { player: 'stogsdill', result: 'W', score: '112–104', line: '24 PTS · 13 REB · 3 BLK' },
-    { player: 'stewart', result: 'W', score: '118–99', line: '27 PTS · 8 REB' },
-    { player: 'parr', result: 'L', score: '101–109', line: '21 PTS · 7 AST · 4 3PM' },
-    { player: 'clark', result: 'W', score: '97–95', line: '12 PTS · 6 AST · GAME WINNER' },
-    { player: 'hatch', result: 'L', score: '88–103', line: '8 PTS · 9 REB' },
-    { player: 'vitel', result: '—', score: 'DNP', line: 'OUT · ANKLE' }
+    { player: 'stogsdill', result: 'W', score: '112–104', opp: 'vs Utah', line: '24 PTS · 13 REB · 3 BLK',
+      box: { pts: 24, fgm: 10, fga: 15, ftm: 4, fta: 6, oreb: 4, dreb: 9, ast: 1, stl: 0, blk: 3, tov: 2, pf: 3 } },
+    { player: 'stewart', result: 'W', score: '118–99', opp: 'vs Miami', line: '27 PTS · 8 REB · 4 AST',
+      box: { pts: 27, fgm: 10, fga: 19, ftm: 4, fta: 5, oreb: 1, dreb: 7, ast: 4, stl: 1, blk: 0, tov: 4, pf: 2 } },
+    { player: 'parr', result: 'L', score: '101–109', opp: '@ Chicago', line: '21 PTS · 7 AST · 4 3PM',
+      box: { pts: 21, fgm: 8, fga: 18, ftm: 1, fta: 2, oreb: 0, dreb: 3, ast: 7, stl: 1, blk: 0, tov: 3, pf: 2 } },
+    { player: 'clark', result: 'W', score: '97–95', opp: '@ Boston', line: '12 PTS · 6 AST · GAME WINNER',
+      box: { pts: 12, fgm: 5, fga: 12, ftm: 0, fta: 0, oreb: 0, dreb: 2, ast: 6, stl: 1, blk: 0, tov: 1, pf: 1 } },
+    { player: 'hatch', result: 'L', score: '88–103', opp: 'vs Orlando', line: '8 PTS · 9 REB',
+      box: { pts: 8, fgm: 4, fga: 7, ftm: 0, fta: 0, oreb: 3, dreb: 6, ast: 1, stl: 0, blk: 1, tov: 1, pf: 4 } },
+    { player: 'vitel', result: '—', score: 'DNP', opp: '@ Denver', line: 'OUT · ANKLE', box: null }
+  ];
+
+  /* the league's headlines, newest first */
+  var news = [
+    { icon: 'league', color: 'yellow', text: 'Clark hits the game winner in Boston.', time: '2 hours ago' },
+    { icon: 'injury', color: 'red', text: 'Vitel is out 2 weeks with his ankle.', time: '2 hours ago' },
+    { icon: 'hot-streak', color: 'orange', text: 'Stogsdill beats Utah with 24 and 13.', time: '3 hours ago' },
+    { icon: 'training', color: 'pink', text: 'Stewart climbs to 81 overall.', time: '1 day ago' },
+    { icon: 'schedule', color: 'cyan', text: 'The trade deadline is 3 weeks away.', time: '2 days ago' }
   ];
 
   var ticker = [
@@ -75,6 +90,7 @@
     players: players,
     games: games,
     scores: scores,
+    news: news,
     ticker: ticker,
     notifications: notifications,
     opponents: opponents,

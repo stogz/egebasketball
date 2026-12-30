@@ -53,6 +53,7 @@
       var badge = side.querySelector('.bell__badge');
       badge.textContent = unread;
       badge.hidden = unread === 0;
+      side.querySelector('.bell').classList.toggle('has-new', unread > 0);      /* orange; blue without */
       side.querySelector('.bell > summary').setAttribute('aria-label', 'Notifications, ' + unread + ' new');
       side.querySelector('[data-bell-list]').innerHTML =
         (notice ? '<li role="alert">' + ui.esc(notice) + '</li>' : '') +

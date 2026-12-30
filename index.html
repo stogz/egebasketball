@@ -61,15 +61,28 @@
 <template id="view-home">
   <h1 class="sr-only">Home</h1>
   <div class="home">
-    <div class="home__six" data-six></div>
+    <div class="stack">
+      <div class="pair" data-six></div>
+      <div class="pair">
+        <section class="widget" data-widget="home-scores" data-icon="scores" data-title="Latest scores"><ul class="rows" data-scores></ul></section>
+        <section class="widget" data-widget="home-next" data-icon="schedule" data-title="Up next">
+          <div data-next-date></div>
+          <ul class="rows" data-next-games></ul>
+        </section>
+      </div>
+    </div>
+    <div class="stack">
+    <section class="widget" data-widget="home-best" data-icon="league" data-title="Performance of the week"><div data-best></div></section>
     <section class="widget" data-widget="home-averages" data-icon="stats" data-title="Averages">
       <table class="stats">
         <thead><tr><th scope="col">Player</th><th scope="col">PPG</th><th scope="col">RPG</th><th scope="col">APG</th><th scope="col">TS%</th></tr></thead>
         <tbody data-averages></tbody>
       </table>
-      <p class="note">Mock numbers on this page for now.</p>
     </section>
+    <section class="widget" data-widget="home-news" data-icon="media" data-title="News"><ul class="rows" data-news></ul></section>
+    </div>
   </div>
+  <p class="note">Mock numbers on this page for now. Only Up Next is real.</p>
 </template>
 
 <template id="view-login">

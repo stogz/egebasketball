@@ -55,9 +55,11 @@ remembers which ones you minimized. Write only the inside, and the header goes o
 <section class="widget" data-widget="home-averages" data-icon="stats" data-title="Averages"> ... </section>
 ```
 
-**Home** has a widget for each of the six, best overall first, and one with everyone's
-points, rebounds, assists and true shooting. Its numbers are MOCK ones from
-`js/sample-data.js` (it says so on the page) until the real season has games.
+**Home** (`js/pages/home.js`) has a widget for each of the six, best overall first, then
+Latest scores, Up next, Performance of the week (the best Game Score), Averages and News.
+All but Up next show MOCK numbers from `js/sample-data.js` (it says so on the page) until
+the real season has games. Up next is real: the league's next big date, counted down
+from its own date, and everyone's next game.
 
 **To build a page**, give it a script in `js/pages/` that calls `EGE.view()`, a
 `<template id="view-NAME">` in `index.html` if it wants one, and take its line out of
@@ -66,7 +68,8 @@ admin's until 1997-98: ask `EGE.shell.teamsLocked()`.
 
 **Colours, light and dark.** Midnight blue in the dark, pale blue and white in the light.
 Blue is the site's own colour (`--main`) and orange is what's on or what to press
-(`--accent`). For telling things apart there are seven more: put `data-color="pink"` (or
+(`--accent`). The icons at the top are blue; the bell turns orange when something in it is
+unread. For telling things apart there are seven more: put `data-color="pink"` (or
 blue, cyan, purple, red, orange, yellow) on a widget, or on anything else, and it takes
 that colour. Each of the six has his own, `color` in `js/sample-data.js`. They're all
 variables at the top of `css/style.css`; build pages with those and both modes work. The
@@ -159,7 +162,7 @@ js/theme.js          light and dark
 js/taps.js           tapping twice doesn't zoom the page on a phone
 js/router.js         reads the # address and draws that page
 js/widgets.js        the header on every widget, and minimizing it
-js/pages/home.js     Home: the six best first, and their averages (MOCK numbers)
+js/pages/home.js     Home: the six best first, scores, what's next, news (mostly MOCK)
 js/pages/blank.js    every page that's blank for now: its name, title and tab
 js/pages/login.js    the login
 js/pages/me.js       the Player Dashboard: only the log out button so far
