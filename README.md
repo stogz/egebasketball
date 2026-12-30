@@ -104,8 +104,9 @@ fonts/               FF Gothic One Two Condensed, display font, ALL CAPS only
 img/                 the spinning logo ball (+ a still frame for reduced motion)
 img/logos/           team logos, <nickname><first season>.svg: pistons2005.svg is Detroit
                      from 2005-06 until pistons2017.svg takes over
-img/headshots/       drop <player id>.png here (3:4) and the player card uses it (the real
-                     players' headshots load from cdn.nba.com, by the nba.com id in
+img/headshots/       the six, <player id>.webp, 600x440 with a clear background. They're in
+                     football jerseys for now: put the real ones here under the same names
+                     (the real players' load from cdn.nba.com, by the nba.com id in
                      js/real-data.js; no picture there: his initials)
 icons/*.svg          one-colour pixel icons, 12x12 (the four tabs 15x15); js/icons.js inlines them
 js/config.js         settings and the Neon URLs
