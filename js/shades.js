@@ -5,7 +5,7 @@
    like a 90 is. So each rating is measured against what's normal for a
    player that good, and two players are alike when they stand out in the
    same skills. Height counts too: the same skills at 6-1 and at 7-0 aren't
-   the same player.
+   the same player. Nothing else does: not your overall, and not his.
 
      var find = EGE.shades(players);     players: data.listNba()
      find(ratings, inches)               the closest three, best first:
@@ -24,7 +24,6 @@
   var KEYS = A.list.map(function (a) { return a.key; });
   var FROM = 80;             /* the lowest overall in it */
   var INCH = 0.04;           /* what an inch of difference takes off */
-  var FAME = 0.006;          /* what a point of overall adds: of two alike, the better player */
 
   function mean(list) { return list.reduce(function (s, n) { return s + n; }, 0) / list.length; }
   function inches(label) { var m = /^(\d)-(\d+)$/.exec(label || ''); return m ? m[1] * 12 + Number(m[2]) : null; }
@@ -59,7 +58,7 @@
       return pool.map(function (p) {
         var alike = v.reduce(function (s, n, i) { return s + n * p.v[i]; }, 0) / (long * p.size);
         var off = height && p.height ? Math.abs(height - p.height) * INCH : 0;
-        return { p: p, alike: alike, score: alike - off + (p.ovr - FROM) * FAME };
+        return { p: p, alike: alike, score: alike - off };
       }).sort(function (a, b) { return b.score - a.score; }).filter(function (m) {
         /* a great who's still playing is in it twice */
         if (seen[m.p.id]) { return false; }

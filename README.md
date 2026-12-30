@@ -77,7 +77,7 @@ ones from `js/sample-data.js` (it says so on the page) until the real season has
   At the bottom, **Shades of...** is the player the planned build resembles (`js/shades.js`):
   out of the NBA's players from 80 overall up and 18 all-time greats in their best seasons
   (`js/legends.js`, made by `tools/build-legends.js`). It compares what you stand out in and
-  your height, not how good you are.
+  your height. How good you are, or he is, doesn't matter.
 - **Contracts** (`me-contracts.js`): sponsorships to sign or pass on, the decisions coming up
   (college, the draft, free agency) and your contracts. The decisions are only listed so far.
 
