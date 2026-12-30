@@ -70,15 +70,7 @@
       data.markNotificationsRead(me).then(function () { return fillBell(side, me); }, function (err) { tell(err.message); });
     });
     var out = side.querySelector('[data-signout]');
-    if (out) {
-      out.addEventListener('click', function () {
-        out.disabled = true;
-        /* live: js/neon.js tells everyone (onAuth below redraws) */
-        EGE.auth.signOut().then(function () {
-          if (!(EGE.neon && EGE.neon.live)) { return refresh().then(function () { EGE.router.go(); }); }
-        }).catch(function (err) { out.disabled = false; tell(err.message); });
-      });
-    }
+    if (out) { out.addEventListener('click', function () { logOut(out); }); }
     /* close the pop-up on a click elsewhere, on Escape, or on a link in it */
     document.addEventListener('click', function (e) {
       if (bell.open && (!bell.contains(e.target) || e.target.closest('.bell__pop a'))) { bell.open = false; }
@@ -86,6 +78,16 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && bell.open) { bell.open = false; bell.querySelector('summary').focus(); }
     }, on);
+  }
+
+  /* what every log out button does: the session is deleted, and the page is
+     drawn again (your own pages turn back into the login) */
+  function logOut(button) {
+    button.disabled = true;
+    /* live: js/neon.js tells everyone (onAuth below redraws) */
+    EGE.auth.signOut().then(function () {
+      if (!(EGE.neon && EGE.neon.live)) { return refresh().then(function () { EGE.router.go(); }); }
+    }).catch(function (err) { button.disabled = false; tell(err.message); });
   }
 
   function closeBell() {
@@ -170,6 +172,7 @@
     ctx: ctx,
     refresh: refresh,
     closeBell: closeBell,
+    logOut: logOut,
     tell: tell,
     teamsLocked: teamsLocked,
     teamsOpen: teamsOpen

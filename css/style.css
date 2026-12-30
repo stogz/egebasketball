@@ -2,7 +2,7 @@
    EGE '99: site stylesheet
    The interface was cleared on 2026-12-29 to be built again (README, "The
    interface"). What's here is the frame every page sits in: the logo, the
-   tab bar, the light switch and the bell, and the login.
+   tab bar, the light switch and the bell, the login and the log out button.
 
    Files this sheet expects, relative to css/:
      ../fonts/ffgothic-onetwo-condensed.woff2   display font, ALL CAPS only
@@ -11,7 +11,7 @@
    Sections
      1  Fonts and colours     5  The tab bar
      2  Base                  6  The light switch and the bell
-     3  The page's frame      7  Login
+     3  The page's frame      7  Login, Player Dashboard
      4  Logo                  8  Small screens (last, so it wins)
    ========================================================================== */
 
@@ -90,6 +90,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .site-header { position: relative; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .site-side { flex: none; display: flex; min-width: var(--tap); min-height: var(--tap); }   /* the bell's place, before it's there */
 #view:focus { outline: none; }
+/* the big orange button: log in, save password, log out */
+.btn {
+  height: 54px; margin: 0 4px 4px 0; border: 2px solid var(--ink); border-radius: 0;
+  background: var(--accent); color: var(--on); box-shadow: 4px 4px 0 var(--ink);
+  font-family: var(--font-pixel); font-size: 18px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+}
+.btn:active { transform: translate(4px, 4px); box-shadow: none; }
+.btn:disabled { opacity: .55; cursor: default; }
 
 /* 4  Logo ------------------------------------------------------------------- */
 
@@ -152,9 +160,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .bell__pop ul { margin: 0; padding: 0; list-style: none; }
 .bell__pop button { padding: 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; cursor: pointer; }
 
-/* 7  Login ------------------------------------------------------------------ */
+/* 7  Login and the Player Dashboard ------------------------------------------ */
 
-.login { display: grid; gap: 18px; width: 100%; max-width: 400px; margin: 40px auto 0; }
+.login, .dash { display: grid; gap: 18px; width: 100%; max-width: 400px; margin: 40px auto 0; }
 .login__row { display: grid; gap: 6px; }
 .login__label { color: var(--accent-ink); font-family: var(--font-display); font-size: 20px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; }
 .login__box {
@@ -178,13 +186,6 @@ select.login__box:disabled { opacity: 1; }
   display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .login__secret button:hover, .login__secret button[aria-pressed="true"] { color: var(--accent); }
-.login__go {
-  height: 54px; margin: 0 4px 4px 0; border: 2px solid var(--ink); border-radius: 0;
-  background: var(--accent); color: var(--on); box-shadow: 4px 4px 0 var(--ink);
-  font-family: var(--font-pixel); font-size: 18px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
-}
-.login__go:active { transform: translate(4px, 4px); box-shadow: none; }
-.login__go:disabled { opacity: .55; cursor: default; }
 
 /* 8  Small screens ------------------------------------------------------------
    Up to 700 px wide: 14 px text, 36 px buttons, 8 px gaps, and the tabs in a
@@ -223,7 +224,7 @@ select.login__box:disabled { opacity: 1; }
 
   .theme { margin-left: auto; }           /* the tabs aren't up here to push it over */
   .bell__pop { width: 340px; max-width: calc(100vw - 16px); }
-  .login { margin-top: 20px; }
+  .login, .dash { margin-top: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

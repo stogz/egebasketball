@@ -66,8 +66,15 @@
       <div class="login__secret"><input class="login__box" type="password" id="login-again" data-again maxlength="128" autocomplete="new-password"><button type="button" data-eye></button></div>
     </div>
     <p class="login__error" data-error role="alert"></p>
-    <button class="login__go" type="submit" data-go hidden>Log in</button>
+    <button class="btn" type="submit" data-go hidden>Log in</button>
   </form>
+</template>
+
+<template id="view-me">
+  <div class="dash">
+    <h1 class="sr-only">Player Dashboard</h1>
+    <button class="btn" type="button" data-logout>Log out</button>
+  </div>
 </template>
 
 <!-- under the hood: ratings, the league, the engine, camps, saves -->
@@ -112,6 +119,7 @@
 <script src="js/taps.js?v=dev"></script>
 <script src="js/pages/blank.js?v=dev"></script>
 <script src="js/pages/login.js?v=dev"></script>
+<script src="js/pages/me.js?v=dev"></script>
 <script src="js/router.js?v=dev"></script>
 </body>
 </html>

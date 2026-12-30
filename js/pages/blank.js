@@ -38,7 +38,6 @@
     ['sim', 'Sim', 'league'],
     ['office', 'League office', 'league'],
 
-    ['me', 'Player Dashboard', 'me', true],         /* #me/schedule, #me/sponsors, #me/career */
     ['shop', 'Progression', 'me', true],
     ['camps', 'Summer camps', 'me', true],
     ['ratings', 'How it works', 'me']
