@@ -4,7 +4,7 @@
 
    Real players, real schools, checked against pages from or about the
    season (SOURCES). A player is under the state of the school he finished
-   at: Odom ended up in Connecticut, McGrady at Mt. Zion in Durham, N.C.
+   at: Odom ended up in Connecticut, McGrady at Mount Zion in Durham, N.C.
    Juniors on the 1997 teams (JaRon Rush, Korleone Young, Corey Maggette,
    Ronald Curry, Mike Miller, Jeff Boschee) are the class of 1998, so
    they're not here. The sources say G/F/C: the split into five positions
@@ -40,7 +40,7 @@
 
   var PLAYERS = [
     /* national honors */
-    ['Tracy McGrady', 'SF', 80, 'Mt. Zion Christian Academy', 'Durham', 'NC', '', { mcd: 1, parade: 1, usa: 1, poy: 2, si: 23 }],
+    ['Tracy McGrady', 'SF', 80, 'Mount Zion Christian Academy', 'Durham', 'NC', '', { mcd: 1, parade: 1, usa: 1, poy: 2, si: 23 }],
     ['Lamar Odom', 'SF', 82, 'St. Thomas Aquinas', 'New Britain', 'CT', 'Rhode Island', { mcd: 1, parade: 1, usa: 1, poy: 1, si: 4 }],
     ['Shane Battier', 'SF', 80, 'Detroit Country Day', 'Beverly Hills', 'MI', 'Duke', { mcd: 1, parade: 1, poy: 1, summit: 1, si: 3, state: 2 }],
     ['Baron Davis', 'PG', 74, 'Crossroads', 'Santa Monica', 'CA', 'UCLA', { mcd: 1, parade: 1, usa: 1, poy: 1, summit: 1, si: 21, state: 1 }],
@@ -69,7 +69,7 @@
     ['William Avery', 'PG', 74, 'Oak Hill Academy', 'Mouth of Wilson', 'VA', 'Duke', { parade: 3, summit: 1 }],
     ['Kenny Brunner', 'PG', 71, 'Dominguez', 'Compton', 'CA', 'Georgetown', { parade: 3, si: 8 }],
     ['Chris Mihm', 'C', 85, 'Westlake', 'Austin', 'TX', 'Texas', { parade: 3 }],
-    ['Max Owens', 'SG', 77, 'Mt. Zion Christian Academy', 'Durham', 'NC', 'North Carolina', { parade: 3, si: 22 }],
+    ['Max Owens', 'SG', 77, 'Mount Zion Christian Academy', 'Durham', 'NC', 'North Carolina', { parade: 3, si: 22 }],
     ['Estaban Weaver', 'SG', 76, 'Independence', 'Columbus', 'OH', '', { parade: 3, si: 11 }],
     ['Terence Morris', 'PF', 81, 'Governor Thomas Johnson', 'Frederick', 'MD', 'Maryland', { parade: 4, si: 20 }],
     ['Edmund Saunders', 'PF', 80, 'Holy Cross', 'Waterbury', 'CT', 'Connecticut', { parade: 4, si: 14, state: 1 }],

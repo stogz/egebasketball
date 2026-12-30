@@ -55,6 +55,10 @@ remembers which ones you minimized. Write only the inside, and the header goes o
 <section class="widget" data-widget="home-averages" data-icon="stats" data-title="Averages"> ... </section>
 ```
 
+`data-share="Sam Stogsdill"` adds a share button beside the minimize one, as on the
+six's widgets on Home. It's there for later, to open that player's dashboard, and does
+nothing yet.
+
 **Home** (`js/pages/home.js`) has a widget for each of the six, best overall first, then
 Performance of the week (the best Game Score), Averages and News. The numbers are MOCK
 ones from `js/sample-data.js` (it says so on the page) until the real season has games.
@@ -482,11 +486,11 @@ only its game, the playoffs, boosters and LIVES.
 
 **The six picked their own schools** (`js/schools.js`): Paxon at Rainier
 Beach in Seattle, Isaac at Bloomington in Illinois, Cooper at Santa Monica
-(Samohi), Jaykeb at Willits in California. Andrew asked for Carolina and left
-the school open, which became Laney in Wilmington, Michael Jordan's high
-school. Sam hasn't picked yet, so that one is `undecided`: no city, no state
-and opponents TBD. Their hometowns and heights are in
-`js/sample-data.js` (`from`, `height` in inches, null while undecided).
+(Samohi), Jaykeb at Willits in California, Sam at Morgan Park in Chicago, and
+Andrew at Mount Zion in Durham, North Carolina, Tracy McGrady's school. One who
+hasn't picked goes on `undecided`: no city, no state and opponents TBD. Their
+hometowns and heights are in `js/sample-data.js` (`from`, `height` in inches,
+null while undecided).
 
 A program is a level of competition (`js/highschool.js`):
 a national power, a state power, a big-school program, an average program

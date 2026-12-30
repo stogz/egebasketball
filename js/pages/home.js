@@ -26,11 +26,11 @@
 
   function playerWidget(p, i) {
     var school = EGE.schools.highSchoolOf(p.id);
-    return '<section class="widget" data-widget="home-' + p.id + '" data-icon="players" data-color="' + p.color + '" data-title="' + (i + 1) + '. ' + esc(p.first + ' ' + p.last) + '">' +
+    return '<section class="widget" data-widget="home-' + p.id + '" data-icon="players" data-color="' + p.color + '" data-title="' + (i + 1) + '. ' + esc(p.first + ' ' + p.last) + '" data-share="' + esc(p.first + ' ' + p.last) + '">' +
       '<div class="six"><img class="six__shot" src="img/headshots/' + p.id + '.webp" alt="" width="600" height="440">' +
       '<p class="six__ovr"><span class="six__label">OVR</span>' + p.base + '</p>' +
       '<div class="six__about"><p>' + esc(height(p.height)) + '</p><p>' + esc(p.from || 'Hometown TBD') + '</p>' +
-      '<p class="dim">' + esc(school.undecided ? 'High school TBD' : school.short + ' High') + '</p>' +
+      '<p class="dim">' + esc(school.undecided ? 'High school TBD' : school.short + (/Academy$/.test(school.name) ? ' Academy' : ' High')) + '</p>' +
       (p.injury ? '<p class="lost">' + esc(p.injury) + '</p>' : '') + '</div></div></section>';
   }
 

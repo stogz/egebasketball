@@ -2,14 +2,16 @@
    EGE in the NBA: schools. The six's high schools, the college programs
    of 1996-97 that can recruit them, and how offers come in.
 
-   HIGH SCHOOLS are the six's own picks (Sam's form, 2026-12-27): Paxon at
-   Rainier Beach in Seattle, Isaac at Bloomington, Cooper at Santa Monica
-   (Samohi), Jaykeb at Willits. Andrew asked for Carolina without a school:
-   Claude picked Laney in Wilmington, the school of another tall guard,
-   Michael Jordan. Sam hasn't picked one: `undecided` (no city or state,
-   opponents TBD) until then, so nothing on the site guesses.
+   HIGH SCHOOLS are the six's own picks: Paxon at Rainier Beach in Seattle,
+   Isaac at Bloomington, Cooper at Santa Monica (Samohi), Jaykeb at Willits,
+   Sam at Morgan Park in Chicago, and Andrew at Mount Zion in Durham, N.C.,
+   with Tracy McGrady (who really came for his senior year, 1996-97).
+   `undecided` (no city or state, opponents TBD) is for one who hasn't
+   picked, so nothing on the site guesses; nobody is on it now.
    Each school's opponents are its league and its neighbors, the league
-   first; they're names on a schedule, not the real 1995-97 one.
+   first; they're names on a schedule, not the real 1995-97 one. Mount Zion
+   played all over the country: first schools it met or shared a tournament
+   with around then, then others of its kind.
 
    COLLEGES: Division I programs with their 1996-97 conference and a
    prestige from 1 to 5 (5: the blue bloods of the 90s, Kentucky, Duke,
@@ -42,10 +44,14 @@
       city: 'Santa Monica', state: 'CA', league: 'Ocean League', region: 'west',
       opponents: ['Beverly Hills', 'Inglewood', 'Morningside', 'Hawthorne', 'Culver City', 'Leuzinger', 'Venice', 'Palisades',
         'Westchester', 'University', 'Crossroads', 'St. Monica', 'Redondo Union', 'Mira Costa', 'Torrance', 'El Segundo'] },
-    laney: { id: 'laney', name: 'Emsley A. Laney High School', short: 'Laney', mascot: 'Buccaneers',
-      city: 'Wilmington', state: 'NC', league: 'Mideastern Conference', region: 'southeast',
-      opponents: ['New Hanover', 'Hoggard', 'South Brunswick', 'North Brunswick', 'West Brunswick', 'White Oak', 'Jacksonville', 'Kinston',
-        'Pender', 'Topsail', 'New Bern', 'Havelock', 'East Bladen', 'Whiteville', 'Goldsboro', 'Fayetteville Smith'] },
+    mountzion: { id: 'mountzion', name: 'Mount Zion Christian Academy', short: 'Mount Zion', mascot: 'Mighty Warriors',
+      city: 'Durham', state: 'NC', league: 'Independent', region: 'southeast',
+      opponents: ['Atlantic Shores Christian', 'Oak Hill Academy', 'Harvard-Westlake', 'Dominguez', 'Southern Lab', 'St. John\'s Prospect Hall', 'Laurinburg Institute', 'Fork Union',
+        'Hargrave Military', 'St. Frances Academy', 'Dudley', 'St. Anthony', 'La Salle Academy', 'Cedar Grove', 'Maine Central Institute', 'Victory Christian'] },
+    morganpark: { id: 'morganpark', name: 'Morgan Park High School', short: 'Morgan Park', mascot: 'Mustangs',
+      city: 'Chicago', state: 'IL', league: 'Chicago Public League', region: 'midwest',
+      opponents: ['Simeon', 'Carver', 'Bogan', 'Harlan', 'Chicago Vocational', 'Julian', 'Corliss', 'Fenger',
+        'Hirsch', 'South Shore', 'Kenwood', 'Dunbar', 'King', 'Westinghouse', 'Whitney Young', 'Farragut'] },
     willits: { id: 'willits', name: 'Willits High School', short: 'Willits', mascot: 'Wolverines',
       city: 'Willits', state: 'CA', league: 'North Central League I', region: 'west',
       opponents: ['Fort Bragg', 'Ukiah', 'Kelseyville', 'Clear Lake', 'Lower Lake', 'Middletown', 'Cloverdale', 'St. Helena',
@@ -56,7 +62,7 @@
   };
 
   /* which school each of the six goes to */
-  var SIX_SCHOOLS = { stogsdill: 'undecided', hatch: 'rainierbeach', vitel: 'bloomington', parr: 'laney', clark: 'santamonica', stewart: 'willits' };
+  var SIX_SCHOOLS = { stogsdill: 'morganpark', hatch: 'rainierbeach', vitel: 'bloomington', parr: 'mountzion', clark: 'santamonica', stewart: 'willits' };
 
   /* region by state, for who recruits where */
   var REGION = {

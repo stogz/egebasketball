@@ -752,8 +752,7 @@
   /* One game a school a week. A school is one team with all of its six on
      it, and when two of the six's schools are on each other's schedule the
      same week it's one game, so every one of the six in it has the same
-     score. (Today they're at six different schools that never meet, but
-     Sam hasn't picked one yet.) */
+     score. (Today they're at six different schools that never meet.) */
   function hsSchools() {
     var out = [];
     S.players.forEach(function (p) { var s = SCH.highSchoolOf(p.id); if (s && out.indexOf(s.id) < 0) { out.push(s.id); } });

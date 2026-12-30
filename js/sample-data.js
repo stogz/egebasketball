@@ -15,11 +15,11 @@
      position cares about come out higher). Not a real position: those stay
      TBD until the draft. born: the six graduate high school in 1997.
      color: his on the site, one of css/style.css section 1's.
-     from and height (inches): what each of them asked for (Sam's form,
-     2026-12-27); null is not decided yet, and shows as TBD. Height sets what
+     from and height (inches): what each of them asked for; null is not
+     decided yet, and shows as TBD. Height sets what
      each skill costs (js/economy.js, builds), and lean follows it. */
   var players = [
-    { id: 'stogsdill', color: 'orange', born: 1979, first: 'Sam', last: 'Stogsdill', from: null, height: 84, base: 74, lean: 'C', trend: 3,
+    { id: 'stogsdill', color: 'orange', born: 1979, first: 'Sam', last: 'Stogsdill', from: 'Chicago, IL', height: 84, base: 74, lean: 'C', trend: 3,
       stats: { gp: 38, min: 31.2, pts: 15.7, reb: 10.8, ast: 1.9, stl: 0.6, blk: 1.9, fg: 57.3, tp: 21.0, ts: 60.3 } },
     { id: 'stewart', color: 'red', born: 1979, first: 'Jaykeb', last: 'Stewart', from: 'Willits, CA', height: 73, base: 81, lean: 'PG', trend: 2,
       stats: { gp: 40, min: 34.0, pts: 24.9, reb: 6.3, ast: 3.8, stl: 1.6, blk: 0.7, fg: 48.8, tp: 36.2, ts: 57.9 } },

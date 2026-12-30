@@ -218,8 +218,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .widget__btn:active span { border-color: var(--ink) var(--line) var(--line) var(--ink); }
 .widget__btn:hover { color: var(--accent); }
 /* a minus; minimized, a plus */
-.widget__btn span::before, .widget__btn[aria-expanded="false"] span::after { content: ""; position: absolute; left: 4px; top: 9.5px; width: 14px; height: 3px; background: currentColor; }
-.widget__btn[aria-expanded="false"] span::after { transform: rotate(90deg); }
+.widget__fold span::before, .widget__fold[aria-expanded="false"] span::after { content: ""; position: absolute; left: 4px; top: 9.5px; width: 14px; height: 3px; background: currentColor; }
+.widget__fold[aria-expanded="false"] span::after { transform: rotate(90deg); }
+/* the share button (data-share) has an icon instead, and sits close to the other */
+.widget__share { justify-content: flex-end; margin-right: -10px; }
+.widget__share span { display: flex; align-items: center; justify-content: center; }
+.widget__share .icon { width: 12px; height: 12px; }
 .widget__body { padding: 12px; }
 .widget--narrow { max-width: 426px; margin: 40px auto 0; }
 .widget--narrow .widget__body { display: grid; padding: 16px 12px; }
@@ -352,7 +356,7 @@ select.login__box:disabled { opacity: 1; }
 
   .widget__title { font-size: 20px; }
   .widget__btn span { width: 24px; height: 24px; }
-  .widget__btn span::before, .widget__btn[aria-expanded="false"] span::after { left: 4px; top: 8.5px; width: 12px; }
+  .widget__fold span::before, .widget__fold[aria-expanded="false"] span::after { left: 4px; top: 8.5px; width: 12px; }
   .widget__body { padding: 10px; }
   .widget--narrow { margin-top: 12px; }
   .stats thead th { font-size: 12px; }
