@@ -9,6 +9,8 @@
    data-widget   its own name, so this browser remembers it was minimized.
                  Leave it out and the widget is open every time (the login)
    data-icon     one from js/icons.js
+   data-color    blue, cyan, purple, pink, red, orange or yellow (css/style.css,
+                 section 1). Leave it out and it's blue
 
    js/router.js puts the headers on a page's template. A page that adds
    widgets later calls EGE.widgets.build(box) on what it added.

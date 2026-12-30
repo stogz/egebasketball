@@ -20,15 +20,16 @@
   function playerWidget(p, i) {
     var last = EGE.sample.scores.filter(function (g) { return g.player === p.id; })[0];
     var out = last.score === 'DNP';
-    return '<section class="widget" data-widget="home-' + p.id + '" data-icon="players" data-title="' + (i + 1) + '. ' + esc(p.first + ' ' + p.last) + '">' +
+    return '<section class="widget" data-widget="home-' + p.id + '" data-icon="players" data-color="' + p.color + '" data-title="' + (i + 1) + '. ' + esc(p.first + ' ' + p.last) + '">' +
       '<div class="six"><p class="six__ovr"><span class="six__label">OVR</span>' + p.base + '</p>' +
       '<div><p>' + esc(height(p.height) + ' · ' + (p.from || 'Hometown TBD')) + '</p>' +
-      '<p class="six__last">' + esc(out ? last.line : 'Last game: ' + last.result + ' ' + last.score) + '</p>' +
+      '<p class="six__last">' + (out ? '<span class="lost">' + esc(last.line) + '</span>'
+        : 'Last game: <span class="' + (last.result === 'W' ? 'won' : 'lost') + '">' + last.result + '</span> ' + esc(last.score)) + '</p>' +
       (out ? '' : '<p class="six__last">' + esc(last.line) + '</p>') + '</div></div></section>';
   }
 
   function averagesRow(p) {
-    return '<tr><th scope="row">' + esc(p.last) + '</th>' + ['pts', 'reb', 'ast', 'ts'].map(function (k) {
+    return '<tr><th scope="row"><span class="dot" data-color="' + p.color + '"></span>' + esc(p.last) + '</th>' + ['pts', 'reb', 'ast', 'ts'].map(function (k) {
       return '<td>' + p.stats[k].toFixed(1) + '</td>';
     }).join('') + '</tr>';
   }

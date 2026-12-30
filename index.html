@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EGE '99</title>
 <meta name="description" content="Six careers, simulated from high school to the NBA.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#080d24">
 <!-- before anything is drawn. Light or dark (js/theme.js has the switch): what you
      picked last time, or else what your computer or phone is set to. And room for
      the bell if you were logged in (js/shell.js) -->
@@ -19,7 +19,7 @@
   if (was) { document.documentElement.setAttribute('data-in', ''); }
   if (t !== 'light' && t !== 'dark') { t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
   document.documentElement.setAttribute('data-theme', t);
-  document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#ffffff' : '#000000';
+  document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#e9f0ff' : '#080d24';
 }());
 </script>
 <link rel="stylesheet" href="css/style.css?v=dev">
@@ -74,7 +74,7 @@
 
 <template id="view-login">
   <h1 class="sr-only">Player Dashboard</h1>
-  <section class="widget widget--narrow" data-icon="log-in" data-title="Log in">
+  <section class="widget widget--narrow" data-icon="log-in" data-color="cyan" data-title="Log in">
   <form class="login" id="login" novalidate>
     <select class="login__box" id="login-who" aria-label="Player" data-who><option value="">Select</option></select>
     <p class="login__say" data-say role="status"></p>
@@ -94,7 +94,7 @@
 
 <template id="view-me">
   <h1 class="sr-only">Player Dashboard</h1>
-  <section class="widget widget--narrow" data-widget="me-account" data-icon="log-out" data-title="Account">
+  <section class="widget widget--narrow" data-widget="me-account" data-icon="log-out" data-color="cyan" data-title="Account">
     <button class="btn" type="button" data-logout>Log out</button>
   </section>
 </template>

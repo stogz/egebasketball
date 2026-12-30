@@ -64,9 +64,13 @@ points, rebounds, assists and true shooting. Its numbers are MOCK ones from
 `js/pages/blank.js` (which shows how). The standings and team pages stay the
 admin's until 1997-98: ask `EGE.shell.teamsLocked()`.
 
-**Light and dark.** Three colours each: black, green and orange in the dark; white,
-green and orange in the light. They're the variables at the top of `css/style.css`
-(`--bg`, `--ink`, `--accent` ...); build pages with those and both modes work. The site
+**Colours, light and dark.** Midnight blue in the dark, pale blue and white in the light.
+Blue is the site's own colour (`--main`) and orange is what's on or what to press
+(`--accent`). For telling things apart there are seven more: put `data-color="pink"` (or
+blue, cyan, purple, red, orange, yellow) on a widget, or on anything else, and it takes
+that colour. Each of the six has his own, `color` in `js/sample-data.js`. They're all
+variables at the top of `css/style.css`; build pages with those and both modes work. The
+page's own colour (`--bg`) is in `index.html` and `js/theme.js` too. The site
 follows the computer or phone until you use the sun or moon by the bell
 (`js/theme.js`), then this browser remembers your pick.
 

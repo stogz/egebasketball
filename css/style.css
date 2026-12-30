@@ -28,20 +28,33 @@
   font-display: swap;
 }
 
-/* Three colours each: black, green and orange in the dark; white, green and
-   orange in the light. <html data-theme> says which (index.html, js/theme.js).
-   Everything on the site takes its colours from here, so a page built with
-   these works in both. */
+/* Midnight blue in the dark, pale blue and white in the light. Blue is the
+   site's own colour and orange is what's on or what to press; the rest are for
+   telling things apart (below). <html data-theme> says which set (index.html,
+   js/theme.js). Everything on the site takes its colours from here, so a page
+   built with these works in both. */
 :root {
   color-scheme: dark;
-  --bg: #000000;
-  --ink: #39ff6a;             /* text, outlines, icons */
-  --dim: #1fb04a;             /* quieter text */
-  --line: #12692c;            /* thin rules */
-  --tint: #04170a;            /* a faint green, behind what's new or under the mouse */
+  --bg: #080d24;              /* the top of the page. index.html and js/theme.js have it too */
+  --bg-mid: #101a4c;          /* further down it turns bluer, then purple */
+  --bg-end: #24124a;
+  --panel: #0f1738;           /* widgets, the tab bar */
+  --ink: #eef2ff;             /* text */
+  --dim: #a3b1e0;             /* quieter text */
+  --line: #2f3f85;            /* thin rules */
+  --main: #4d8dff;            /* blue: outlines, buttons, '99 */
   --accent: #ff7a1a;          /* orange: what's on, what to press, the bell */
-  --accent-ink: #ff7a1a;      /* orange, for small text */
-  --on: #000000;              /* on top of orange or green */
+  --accent-ink: #ff9447;      /* orange, for small text */
+  --on: #080d24;              /* on top of orange */
+
+  /* each has a deep one, for what's behind it */
+  --blue: #5b9bff;    --blue-deep: #143a94;
+  --cyan: #34d8ff;    --cyan-deep: #075a80;
+  --purple: #b18aff;  --purple-deep: #482a9c;
+  --pink: #ff6ab8;    --pink-deep: #8a1c62;
+  --red: #ff6b6b;     --red-deep: #8c1f33;
+  --orange: #ff9447;  --orange-deep: #913f0c;
+  --yellow: #ffd23a;  --yellow-deep: #7d5a00;
 
   --font-body: "Share Tech Mono", ui-monospace, monospace;    /* sentences, and what you type */
   --font-pixel: "Silkscreen", ui-monospace, monospace;        /* buttons and menus */
@@ -52,22 +65,45 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #ffffff;
-  --ink: #006b2d;
-  --dim: #35774c;
-  --line: #9fd3b0;
-  --tint: #e9f7ee;
+  --bg: #e9f0ff;
+  --bg-mid: #dbe4ff;
+  --bg-end: #efe0ff;
+  --panel: #ffffff;
+  --ink: #131d4a;
+  --dim: #4f5d92;
+  --line: #b6c5f2;
+  --main: #1f5eff;
   --accent: #ef6300;
-  --accent-ink: #c24a00;
+  --accent-ink: #b84600;
   --on: #ffffff;
+
+  --blue: #1f5eff;    --blue-deep: #bcd2ff;
+  --cyan: #007a9c;    --cyan-deep: #aee9fa;
+  --purple: #7638e8;  --purple-deep: #dac8ff;
+  --pink: #cc1f78;    --pink-deep: #ffc6e2;
+  --red: #cf2438;     --red-deep: #ffc9cc;
+  --orange: #c24a00;  --orange-deep: #ffd3b0;
+  --yellow: #8f6300;  --yellow-deep: #ffe591;
 }
+/* data-color="pink" on anything: it and what's in it can use --c and --c-deep.
+   Blue unless it says otherwise. The six each have their own (js/sample-data.js) */
+:root, [data-color="blue"] { --c: var(--blue); --c-deep: var(--blue-deep); }
+[data-color="cyan"] { --c: var(--cyan); --c-deep: var(--cyan-deep); }
+[data-color="purple"] { --c: var(--purple); --c-deep: var(--purple-deep); }
+[data-color="pink"] { --c: var(--pink); --c-deep: var(--pink-deep); }
+[data-color="red"] { --c: var(--red); --c-deep: var(--red-deep); }
+[data-color="orange"] { --c: var(--orange); --c-deep: var(--orange-deep); }
+[data-color="yellow"] { --c: var(--yellow); --c-deep: var(--yellow-deep); }
 
 /* 2  Base ------------------------------------------------------------------ */
 
 *, *::before, *::after { box-sizing: border-box; }
 /* the scrollbar's space is always kept, so a page too short to scroll is laid
    out exactly like a long one and nothing jumps when you change tabs */
-html { scrollbar-gutter: stable; background-color: var(--bg); }
+html { scrollbar-gutter: stable; min-height: 100%; background-color: var(--bg); }
+/* the colour of the page. It fades out at the sides, because the space kept for
+   the scrollbar can only be one plain colour */
+html { background-image: linear-gradient(90deg, var(--bg), transparent 12%, transparent 88%, var(--bg)), linear-gradient(var(--bg) 60px, var(--bg-mid) 60%, var(--bg-end)); }
 @supports not (scrollbar-gutter: stable) { html { overflow-y: scroll; } }   /* Safari before 18.2 */
 /* tapping twice doesn't zoom in, anywhere (js/taps.js helps). Pinching still does */
 html { touch-action: manipulation; }
@@ -97,8 +133,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 #view:focus { outline: none; }
 /* the big orange button: log in, save password, log out */
 .btn {
-  height: 54px; margin: 0 4px 4px 0; border: 2px solid var(--ink); border-radius: 0;
-  background: var(--accent); color: var(--on); box-shadow: 4px 4px 0 var(--ink);
+  height: 54px; margin: 0 4px 4px 0; border: 2px solid var(--main); border-radius: 0;
+  background: var(--accent); color: var(--on); box-shadow: 4px 4px 0 var(--main);
   font-family: var(--font-pixel); font-size: 18px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
 }
 .btn:active { transform: translate(4px, 4px); box-shadow: none; }
@@ -109,7 +145,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .logo { flex: none; display: flex; align-items: center; gap: 12px; text-decoration: none; font-family: var(--font-display); font-size: 48px; line-height: 1; letter-spacing: 4px; text-transform: uppercase; }
 .logo__ball { flex: none; width: 72px; height: 72px; image-rendering: pixelated; }
 .logo__ege { padding: 0 9px 3px 13px; background: var(--accent); color: var(--on); }
-.logo__99 { padding-bottom: 3px; margin-left: -4px; color: var(--ink); }
+.logo__99 { padding-bottom: 3px; margin-left: -4px; color: var(--main); }
 
 /* 5  The tab bar ------------------------------------------------------------- */
 
@@ -122,11 +158,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   margin-left: auto;             /* over to the right, beside the bell */
   display: grid; grid-template-columns: repeat(4, var(--tab-w)); align-items: center;
   height: 60px; padding: 0 2px;
-  background: var(--bg); border: 2px solid var(--ink); border-radius: 22px;
+  background: var(--panel); border: 2px solid var(--main); border-radius: 22px;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
-.tabbar__tab { position: relative; display: flex; align-items: center; justify-content: center; height: var(--tab-h); border-radius: 18px; color: var(--ink); cursor: pointer; transition: color .15s; }
-.tabbar__tab:hover { color: var(--accent); }
+.tabbar__tab { position: relative; display: flex; align-items: center; justify-content: center; height: var(--tab-h); border-radius: 18px; color: var(--c); cursor: pointer; transition: color .15s; }
+.tabbar__tab:hover { color: var(--ink); }
 .tabbar__tab.is-lit { color: var(--on); }
 .tabbar__tab .icon { width: 30px; height: 30px; pointer-events: none; }
 .tabbar__thumb {
@@ -147,8 +183,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   width: var(--tap); height: var(--tap); padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.theme { color: var(--ink); }
-.theme:hover { color: var(--accent); }
+.theme { color: var(--yellow); }
+:root[data-theme="light"] .theme { color: var(--purple); }
+.theme:hover, :root[data-theme="light"] .theme:hover { color: var(--accent); }
 .bell { --inset: calc((var(--tap) - 24px) / 2); position: relative; flex: none; }
 .bell > summary { list-style: none; }
 .bell > summary::-webkit-details-marker { display: none; }
@@ -156,7 +193,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   position: absolute; top: calc(var(--inset) - 8px); right: calc(var(--inset) - 8px);     /* on the bell's shoulder */
   min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
-  background: var(--ink); color: var(--on); box-shadow: 0 0 0 2px var(--bg);
+  background: var(--red); color: var(--on); box-shadow: 0 0 0 2px var(--bg);
   font-size: 12px; line-height: 1;
 }
 /* what it opens has no design yet: plain text, on the page's colour so it can
@@ -169,13 +206,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 /* js/widgets.js: an icon, a title and a button to minimize it, over whatever is
    in it */
-.widget { min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
-.widget__head { display: flex; align-items: center; gap: 10px; min-height: var(--tap); padding-left: 10px; border-radius: 5px; background: linear-gradient(var(--tint), var(--bg)); }
-.widget__head .icon { color: var(--accent); }
+.widget { min-width: 0; border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 6px; background: var(--panel); }
+.widget__head { display: flex; align-items: center; gap: 10px; min-height: var(--tap); padding-left: 10px; border-radius: 4px 4px 0 0; background: linear-gradient(90deg, var(--c-deep), transparent 75%); }
+.widget__head:has(+ [hidden]) { border-radius: 4px; }
+.widget__head .icon { color: var(--c); }
 .widget__title { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 24px; font-weight: 400; line-height: 1.2; letter-spacing: 1px; text-transform: uppercase; }
 /* the button is the whole corner, so a thumb can hit it; what you see is the
    small square in it, lit from below */
-.widget__btn { flex: none; display: flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.widget__btn { flex: none; display: flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; background: none; color: var(--c); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .widget__btn span { position: relative; width: 26px; height: 26px; border: 2px solid; border-color: var(--line) var(--ink) var(--ink) var(--line); background: var(--bg); }
 .widget__btn:active span { border-color: var(--ink) var(--line) var(--line) var(--ink); }
 .widget__btn:hover { color: var(--accent); }
@@ -190,8 +228,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .stats th, .stats td { padding: 8px 0 8px 8px; text-align: right; font-weight: 400; }
 .stats th:first-child { padding-left: 0; text-align: left; }
-.stats thead th { padding-top: 0; color: var(--accent-ink); font-family: var(--font-pixel); font-size: 16px; }
+.stats thead th { padding-top: 0; color: var(--c); font-family: var(--font-pixel); font-size: 16px; }
 .stats tbody tr { border-top: 1px solid var(--line); }
+/* a square in a player's colour, before his name */
+.dot { display: inline-block; width: 10px; height: 10px; margin-right: 10px; background: var(--c); }
+.won { color: var(--blue); }
+.lost { color: var(--red); }
 .note { margin: 8px 0 0; color: var(--dim); font-size: 14px; }
 
 /* 8  Home ------------------------------------------------------------------------ */
@@ -201,8 +243,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .home__six { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
 .six { display: flex; align-items: center; gap: 16px; min-height: 4.4em; }
 .six p { margin: 0; }
-.six__ovr { flex: none; display: grid; justify-items: center; min-width: 52px; color: var(--ink); font-family: var(--font-display); font-size: 48px; line-height: 1; }
-.six__label { color: var(--accent-ink); font-size: 18px; letter-spacing: 1px; }
+.six__ovr { flex: none; display: grid; justify-items: center; min-width: 52px; color: var(--c); font-family: var(--font-display); font-size: 48px; line-height: 1; }
+.six__label { color: var(--dim); font-size: 18px; letter-spacing: 1px; }
 .six__last { color: var(--dim); }
 
 /* 9  Login and the Player Dashboard ------------------------------------------ */
@@ -211,23 +253,23 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .login__row { display: grid; gap: 6px; }
 .login__label { color: var(--accent-ink); font-family: var(--font-display); font-size: 20px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; }
 .login__box {
-  width: 100%; height: 52px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 0;
+  width: 100%; height: 52px; padding: 0 14px; border: 2px solid var(--main); border-radius: 0;
   background-color: var(--bg); color: var(--ink); font-size: 18px;
 }
 select.login__box {
   appearance: none; -webkit-appearance: none; padding-right: 44px; font-family: var(--font-pixel); letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
   /* the arrow: two diagonal strokes that meet, in the text's colour */
-  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(-45deg, transparent 50%, var(--ink) 50%);
+  background-image: linear-gradient(45deg, transparent 50%, var(--main) 50%), linear-gradient(-45deg, transparent 50%, var(--main) 50%);
   background-size: 8px 8px; background-position: right 22px center, right 14px center; background-repeat: no-repeat;
 }
 select.login__box:disabled { opacity: 1; }
 .login__say, .login__error { margin: 0; }
 .login__say:empty, .login__error:empty { display: none; }
-.login__error { color: var(--accent-ink); }
+.login__error { color: var(--red); }
 .login__secret { position: relative; }
 .login__secret .login__box { padding-right: 56px; }
 .login__secret button {
-  position: absolute; right: 2px; top: 2px; bottom: 2px; width: 48px; padding: 0; border: 0; background: none; color: var(--ink);
+  position: absolute; right: 2px; top: 2px; bottom: 2px; width: 48px; padding: 0; border: 0; background: none; color: var(--main);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .login__secret button:hover, .login__secret button[aria-pressed="true"] { color: var(--accent); }
@@ -242,6 +284,8 @@ select.login__box:disabled { opacity: 1; }
 
 @media (max-width: 700px) {
   :root { --gap: 8px; --tap: 36px; }
+  /* a phone's scrollbar takes no space, so the page's colour goes edge to edge */
+  html { background-image: linear-gradient(var(--bg) 60px, var(--bg-mid) 60%, var(--bg-end)); }
   /* the page ends far enough up that nothing hides behind the tab bar */
   body { padding: calc(12px + env(safe-area-inset-top)) 8px calc(92px + env(safe-area-inset-bottom)); font-size: 14px; line-height: 1.4; }
   input, select { font-size: 16px; }
