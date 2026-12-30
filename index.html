@@ -6,12 +6,17 @@
 <title>EGE '99</title>
 <meta name="description" content="Six careers, simulated from high school to the NBA.">
 <meta name="theme-color" content="#000000">
-<!-- light or dark, before anything is drawn (js/theme.js has the switch): what you
-     picked last time, or else what your computer or phone is set to -->
+<!-- before anything is drawn. Light or dark (js/theme.js has the switch): what you
+     picked last time, or else what your computer or phone is set to. And room for
+     the bell if you were logged in (js/shell.js) -->
 <script>
 (function () {
-  var t = null;
-  try { t = localStorage.getItem('ege.theme'); } catch (e) { /* nothing saved */ }
+  var t = null, was = null;
+  try {
+    t = localStorage.getItem('ege.theme');
+    was = localStorage.getItem('ege.neon.session') || localStorage.getItem('ege.session');
+  } catch (e) { /* nothing saved */ }
+  if (was) { document.documentElement.setAttribute('data-in', ''); }
   if (t !== 'light' && t !== 'dark') { t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
   document.documentElement.setAttribute('data-theme', t);
   document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#ffffff' : '#000000';

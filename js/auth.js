@@ -87,4 +87,7 @@
   Object.keys(sample).forEach(function (k) {
     EGE.auth[k] = function () { var impl = live() ? live_ : sample; return impl[k].apply(impl, arguments); };
   });
+  /* someone logged in on this browser before, as far as it knows: for the
+     bell, which is there before the database has answered */
+  EGE.auth.kept = function () { return N && N.wanted ? N.hasSession() : !!get(SESSION); };
 }());

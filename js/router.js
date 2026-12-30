@@ -80,14 +80,29 @@
     go: draw
   };
 
+  /* fn, but no longer than ms: something slow never holds up a page */
+  function within(ms, promise) {
+    return Promise.race([promise, new Promise(function (r) { setTimeout(r, ms); })]);
+  }
+  function lightTab() { EGE.tabs.mark(EGE.views[parse().name].tab); }
+
   /* live (js/neon.js): look for new saves or a new sim before drawing, at
      most every 20 seconds; if there are any, the bell again too */
+  var ready = false;
   function onHash() {
+    if (!ready) { lightTab(); return; }        /* starting up: the page comes in a moment */
     if (!EGE.neon || !EGE.neon.live) { draw(); return; }
-    EGE.neon.sync().then(function (changed) { return changed ? EGE.shell.refresh() : null; }).then(draw, draw);
+    within(1500, EGE.neon.sync().then(function (changed) { return changed ? EGE.shell.refresh() : null; })).then(draw, draw);
   }
-
   window.addEventListener('hashchange', onHash);
-  var boot = EGE.neon ? EGE.neon.boot() : Promise.resolve(false);
-  boot.then(function () { return EGE.testLeague.boot(); }).then(function () { return EGE.shell.refresh(); }).then(draw);
+
+  /* starting up. The tab is lit first, and the bell is there already
+     (js/shell.js), because the database can take a while to answer. Whatever
+     goes wrong on the way, the page is drawn. */
+  function oops(err) { if (window.console) { window.console.error(err); } }
+  lightTab();
+  (EGE.neon ? EGE.neon.boot() : Promise.resolve(false))
+    .then(function () { return within(4000, EGE.testLeague.boot()); }).then(null, oops)
+    .then(function () { return EGE.shell.refresh(); }).then(null, oops)
+    .then(function () { ready = true; draw(); });
 }());

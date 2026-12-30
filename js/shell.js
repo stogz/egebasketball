@@ -1,8 +1,8 @@
 /* ==========================================================================
    EGE '99: what every page shares
-   Who is logged in, and the bell with the notifications, built once and
-   again when you log in or out. The four tabs are js/tabs.js; js/router.js
-   draws the page you're on into <main id="view">.
+   Who is logged in, and the bell with your notifications, which is only
+   there while you are. The four tabs are js/tabs.js; js/router.js draws the
+   page you're on into <main id="view">.
 
    EGE.shell.ctx is what every page gets: { me, wallet, player, season },
    where me is the logged-in player's id or null.
@@ -32,18 +32,20 @@
   function teamsOpen() { return 'Opens with the ' + EGE.timeline.seasonLabel(EGE.timeline.nbaFirst) + ' season.'; }
 
   /* --- the bell -----------------------------------------------------------
-     What it opens is plain text for now: its design is still to come. */
+     Only while you're logged in: <html data-in> makes room for it
+     (css/style.css; index.html sets it first, so nothing jumps). What it
+     opens is plain text for now: its design is still to come. */
 
   var notice = '';             /* trouble to tell you about, over the list */
 
-  function bellHtml(me) {
+  function bellHtml(inside) {
     return '<details class="bell"><summary aria-label="Notifications">' + icon('bell') +
       '<span class="bell__badge" aria-hidden="true" hidden></span></summary>' +
-      '<section class="bell__pop" aria-label="Notifications"><ul data-bell-list></ul>' +
-      '<p><button type="button" data-bell-read>Mark all read</button> ' +
-        (me ? '<button type="button" data-signout>Log out</button>' : '<a href="#me">Log in</a>') +
-      '</p></section></details>';
+      '<section class="bell__pop" aria-label="Notifications">' + inside + '</section></details>';
   }
+  var BELL = '<ul data-bell-list></ul><p><button type="button" data-bell-read>Mark all read</button> ' +
+    '<button type="button" data-signout>Log out</button></p>';
+  function makeRoom(on) { document.documentElement.toggleAttribute('data-in', on); }
 
   function fillBell(side, me) {
     return data.listNotifications(me).then(function (list) {
@@ -61,7 +63,6 @@
   var wiring = null;           /* aborted when the bell is rebuilt */
 
   function wireBell(side, me) {
-    if (wiring) { wiring.abort(); }
     wiring = new AbortController();
     var on = { signal: wiring.signal };
     var bell = side.querySelector('.bell');
@@ -70,7 +71,7 @@
       data.markNotificationsRead(me).then(function () { return fillBell(side, me); }, function (err) { tell(err.message); });
     });
     var out = side.querySelector('[data-signout]');
-    if (out) { out.addEventListener('click', function () { logOut(out); }); }
+    out.addEventListener('click', function () { logOut(out); });
     /* close the pop-up on a click elsewhere, on Escape, or on a link in it */
     document.addEventListener('click', function (e) {
       if (bell.open && (!bell.contains(e.target) || e.target.closest('.bell__pop a'))) { bell.open = false; }
@@ -95,12 +96,18 @@
     if (bell) { bell.open = false; }
   }
 
-  /* something went wrong (a save, a login that ran out): the bell opens on it */
+  /* something went wrong (a save, a login that ran out): the bell opens on
+     it, or if you're logged out the login page says it (js/pages/login.js) */
   function tell(text) {
     var side = document.querySelector('.site-side');
     notice = text;
-    if (!built) { return; }
+    if (!built || !ctx.me) { return; }
     fillBell(side, ctx.me).then(function () { side.querySelector('.bell').open = true; });
+  }
+  function takeNotice() {
+    var text = notice;
+    notice = '';
+    return text;
   }
 
   /* --- start ------------------------------------------------------------ */
@@ -117,8 +124,8 @@
       notice = '';
       if (why === 'login') { return; }
       refresh().then(function () {
-        if (EGE.router) { EGE.router.go(); }
         if (why === 'expired') { tell('Your login ran out. Log in again to keep going.'); }
+        if (EGE.router) { EGE.router.go(); }
       });
     });
     /* new saves or a new week from somewhere else: the bell now; the page
@@ -152,12 +159,16 @@
       ctx.player = res[0][1];
       ctx.season = res[1];
       /* reading it while something new comes in: it stays open */
-      var open = built && ctx.me === me && !!side.querySelector('.bell[open]');
+      var open = (!built || ctx.me === me) && !!side.querySelector('.bell[open]');
       ctx.me = me;
-      side.innerHTML = bellHtml(me);
-      side.querySelector('.bell').open = open;
-      wireBell(side, me);
-      fillBell(side, me);
+      if (wiring) { wiring.abort(); }
+      makeRoom(!!me);
+      side.innerHTML = me ? bellHtml(BELL) : '';
+      if (me) {
+        side.querySelector('.bell').open = open;
+        wireBell(side, me);
+        fillBell(side, me);
+      }
       built = true;
       drawnOn = today();
       return ctx;
@@ -168,12 +179,17 @@
     });
   }
 
+  /* before anything has loaded: the bell is there if you were logged in */
+  makeRoom(EGE.auth.kept());
+  if (EGE.auth.kept()) { document.querySelector('.site-side').innerHTML = bellHtml('One moment.'); }
+
   EGE.shell = {
     ctx: ctx,
     refresh: refresh,
     closeBell: closeBell,
     logOut: logOut,
     tell: tell,
+    takeNotice: takeNotice,
     teamsLocked: teamsLocked,
     teamsOpen: teamsOpen
   };

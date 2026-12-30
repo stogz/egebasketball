@@ -15,7 +15,9 @@
    - boot() runs once before the first page is drawn: one ege_sync call
      returns who you are, the six's saves and the league rows. Rows are
      cached in this browser with their version, so a visit only downloads
-     what changed (the free plan has 5 GB a month of egress).
+     what changed (the free plan has 5 GB a month of egress). If the answer
+     takes long (the database sleeps when nobody's on), the site starts from
+     that copy and the answer goes in when it comes.
    - js/data.js and js/sim-data.js read that cache. A change goes through
      transact(fn): a fresh copy first, then every row fn touched is saved
      in one ege_commit call, all of them or none. If someone else saved one
@@ -49,6 +51,8 @@
     oldJwt: 'ege.neon.jwt'           /* the old login JWT (before version 2) */
   };
   var SYNC_EVERY = 20000;
+  var PATIENCE = 2500;       /* starting up: this long for the database, then the copy in this browser will do */
+  var HUNG = 12000;          /* no answer to a call after this long: there won't be one */
 
   function get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* private mode: this visit only */ } }
@@ -104,24 +108,40 @@
     } catch (e) { return null; }
   }
 
+  /* fetch that always ends. A phone can leave a call hanging for good, say
+     when the app was put away halfway, and everything after it would wait
+     forever. Answers { ok, status, text }; rejects if nothing came back. */
+  function call(url, opts, ms) {
+    var stop = new AbortController();
+    var timer = setTimeout(function () { stop.abort(); }, ms || HUNG);
+    opts.signal = stop.signal;
+    var p = window.fetch(url, opts).then(function (res) {
+      /* it's coming: a big one may take a while on a slow connection */
+      clearTimeout(timer);
+      timer = setTimeout(function () { stop.abort(); }, 60000);
+      return res.text().then(function (text) { return { ok: res.ok, status: res.status, text: text }; });
+    });
+    var done = function () { clearTimeout(timer); };
+    p.then(done, done);
+    return p;
+  }
+
   function authFetch(path, opts) {
     opts = opts || {};
-    return window.fetch(AUTH + path, {
+    return call(AUTH + path, {
       method: opts.method || 'GET',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (res) {
-      return res.text().then(function (text) {
-        var body = null;
-        try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
-        if (!res.ok) {
-          var err = new Error((body && (body.message || body.error)) || ('Neon Auth said ' + res.status + '.'));
-          err.status = res.status; err.code = body && body.code;
-          throw err;
-        }
-        return { body: body, headers: res.headers };
-      });
+      var body = null;
+      try { body = res.text ? JSON.parse(res.text) : null; } catch (e) { body = null; }
+      if (!res.ok) {
+        var err = new Error((body && (body.message || body.error)) || ('Neon Auth said ' + res.status + '.'));
+        err.status = res.status; err.code = body && body.code;
+        throw err;
+      }
+      return { body: body };
     }, function () {
       var err = new Error('Couldn\'t reach the login server. Check your connection and try again.');
       err.network = true;
@@ -160,30 +180,28 @@
      got that function yet) or err.status. */
   function rpc(name, args, retried) {
     return anonToken(false).then(function (t) {
-      return window.fetch(API + '/rpc/' + name, {
+      return call(API + '/rpc/' + name, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + t },
         body: JSON.stringify(args || {})
-      }).then(null, function () {
+      }, name === 'ege_commit' ? 60000 : HUNG).then(null, function () {      /* (a save can be a lot to send) */
         var err = new Error('Couldn\'t reach the database.');
         err.network = true;
         throw err;
       });
     }).then(function (res) {
-      return res.text().then(function (text) {
-        var body = null;
-        try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
-        if (res.ok) { return body; }
-        /* a token that ran out (or a clock that's off): a new one, once */
-        if (res.status === 401 && !retried) { anon.exp = 0; return rpc(name, args, true); }
-        var err = new Error((body && body.message) || ('The database said ' + res.status + '.'));
-        err.status = res.status;
-        err.code = body && body.code;
-        err.network = res.status >= 500 || res.status === 401 || res.status === 429;
-        err.missing = res.status === 404 || (body && body.code === 'PGRST202');
-        if (/^stale$/.test(err.message)) { err.stale = true; err.network = false; }
-        throw err;
-      });
+      var body = null;
+      try { body = res.text ? JSON.parse(res.text) : null; } catch (e) { body = res.text; }
+      if (res.ok) { return body; }
+      /* a token that ran out (or a clock that's off): a new one, once */
+      if (res.status === 401 && !retried) { anon.exp = 0; return rpc(name, args, true); }
+      var err = new Error((body && body.message) || ('The database said ' + res.status + '.'));
+      err.status = res.status;
+      err.code = body && body.code;
+      err.network = res.status >= 500 || res.status === 401 || res.status === 429;
+      err.missing = res.status === 404 || (body && body.code === 'PGRST202');
+      if (/^stale$/.test(err.message)) { err.stale = true; err.network = false; }
+      throw err;
     });
   }
 
@@ -315,14 +333,17 @@
         throw err;
       });
     }
-    return upgradeLogin().then(function () { return attempt(1); }).then(function () {
+    var answer = upgradeLogin().then(function () { return attempt(1); });
+    /* there's a copy here: nobody waits long for a slow database. When its
+       answer does come it goes in like any other news (syncNow) */
+    var first = !hadCopy ? answer : Promise.race([answer, wait(PATIENCE).then(function () { throw new Error('No answer yet.'); })]);
+    return first.then(function () {
       neon.live = true;
       told = neon.me + '|' + neon.admin;
       CFG.demo = false;
       if (EGE.neon.onBoot) { each(EGE.neon.onBoot, function (fn) { fn(); }); }
       return true;
     }, function (err) {
-      neon.error = err.message || String(err);
       if (window.console) { window.console.warn('EGE: Neon unreachable.', err); }
       if (hadCopy) {
         /* the copy in this browser, read-only until the database is back */
@@ -338,6 +359,7 @@
         setStatus('offline', 'Can\'t reach the database right now. This is the copy saved in this browser; nothing new will save until it\'s back.');
         return true;
       }
+      neon.error = err.message || String(err);
       neon.live = false;
       CFG.demo = true;
       return false;
@@ -585,12 +607,12 @@
      this browser doesn't have to. Problems reject with err.why, the server's
      word for what went wrong ('wrong', 'sent', 'old', 'wait' ...). */
   function loginCall(body) {
-    return window.fetch(CFG.neonLoginUrl, {
+    return call(CFG.neonLoginUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
-    }).then(function (res) {
-      return res.json().then(null, function () { return {}; });
+    }, 45000).then(function (res) {
+      try { return JSON.parse(res.text) || {}; } catch (e) { return {}; }
     }, function () {
       var err = new Error('Couldn\'t reach the login server. Check your connection and try again.');
       err.network = true;
@@ -602,6 +624,8 @@
       throw err;
     });
   }
+  /* a login is kept in this browser (the server may yet say it's over) */
+  neon.hasSession = function () { return !!session(); };
   /* where a player's login stands: 'new' (no password), 'sent' (saved one,
      the link in the email not opened yet) or 'ready' */
   neon.loginState = function (id) { return (neon.players[id] && neon.players[id].login) || 'new'; };
