@@ -31,7 +31,6 @@
   var GROUP = {};
   A.groups.forEach(function (g) { GROUP[g.key] = g; });
   var BOOSTERS = [['holo', 'pink'], ['gold', 'yellow'], ['silver', 'blue']];
-  var SHOTS = 'https://cdn.nba.com/headshots/nba/latest/260x190/';
 
   /* --- the plan: { points: { rating: n }, training: { rating: sessions }, boosters: { kind: n } } --- */
 
@@ -108,10 +107,9 @@
   function shades(list) {
     if (!list.length) { return '<p class="empty">Nobody yet. Put some XP into the skills you want to be known for and see who you start to look like.</p>'; }
     var top = list[0];
-    return '<div class="shades">' + (top.nbaId ? '<img class="shades__shot" src="' + SHOTS + top.nbaId + '.png" alt="" width="260" height="190">' : '') +
-      '<div class="shades__who"><p class="shades__name">' + esc(top.name) + '</p><p>' + esc(top.about) + '</p>' +
+    return '<p class="shades__name">' + esc(top.name) + '</p><p>' + esc(top.about) + '</p>' +
       '<p>' + Math.round(top.alike * 100) + '% alike' + (top.both.length ? '. You both stand out in: ' + top.both.join(', ') : '') + '</p>' +
-      '<p class="dim">Next closest: ' + list.slice(1).map(function (m) { return esc(m.name); }).join(' and ') + '</p></div></div>';
+      '<p class="dim">Next closest: ' + list.slice(1).map(function (m) { return esc(m.name); }).join(' and ') + '</p>';
   }
 
   /* the bar that follows you down the page while there's something in the plan */
@@ -128,7 +126,7 @@
       '<section class="widget" data-widget="shop-boosters" data-icon="booster" data-title="Boosters"><ul class="boosts" data-boosters></ul>' +
       '<p class="note">Stick one on a game to come, on your Stats tab. ' + EGE.config.boosterLimit + ' a season at most.</p></section></div>' +
       '<div class="pair">' + COLUMNS.map(function (list) { return '<div class="stack">' + list.map(groupWidget).join('') + '</div>'; }).join('') + '</div>' +
-      '<section class="widget" data-widget="shop-shades" data-icon="players" data-color="purple" data-title="Shades of..."><div data-shades></div></section>' +
+      '<section class="widget" data-widget="shop-shades" data-icon="players" data-color="purple" data-title="Shades of..."><div class="shades"><div class="shades__shot" data-shot></div><div class="shades__who"><div data-shades></div><p class="note" data-credit></p></div></div></section>' +
       '<div class="lock" data-bar hidden></div><p class="sr-only" data-say role="status"></p>';
     box.querySelector('[data-group="athletics"]').insertAdjacentHTML('beforebegin', '<p class="note">Not for sale: train it. The price doubles every time, and a 12-sided die is rolled when you lock in: ' +
       'on a 1 you lose the points again, on a 2 or 3 one of your other ratings drops by 1.</p>');
@@ -158,12 +156,43 @@
         ul.innerHTML = GROUP[ul.getAttribute('data-group')].items.map(function (a) { return skill(a, s); }).join('');
       });
       var list = find ? find(s.ratings, got.p.inches) : [];
-      if (find) { $('shades').innerHTML = shades(list); }
+      if (find) { $('shades').innerHTML = shades(list); picture(list[0]); }
       $('bar').hidden = !cost;
       $('bar').innerHTML = cost ? bar(s, list[0]) : '';
 
       var b = again && box.querySelector(again);
       if (b) { (b.disabled ? b.parentNode.querySelector('.buy:not([disabled])') || b : b).focus({ preventScroll: true }); }
+    }
+
+    /* his picture (js/shots.js), once he's been on top for a moment */
+    var shown = null, soon = 0;
+    function picture(p) {
+      if (shown === (p ? p.id : null)) { return; }
+      shown = p ? p.id : null;
+      $('shot').innerHTML = $('credit').innerHTML = '';
+      $('shot').hidden = !p;
+      window.clearTimeout(soon);
+      if (!p) { return; }
+      soon = window.setTimeout(function () {
+        EGE.shots.of(p).then(function (shot) {
+          if (signal.aborted || shown !== p.id) { return; }
+          var img = new Image();
+          img.alt = p.name;
+          var next = function () {
+            if (shot.src.length) { img.src = shot.src.shift(); } else if (shown === p.id) { $('shot').hidden = true; }
+          };
+          img.addEventListener('error', next);
+          img.addEventListener('load', function () {
+            if (shown !== p.id) { return; }
+            $('shot').replaceChildren(img);
+            if (shot.page && /thesportsdb/.test(img.src)) {
+              $('credit').innerHTML = 'Picture: <a href="' + esc(shot.page) + '" target="_blank" rel="noopener">TheSportsDB</a>' +
+                (shot.by ? '. ' + (shot.from ? '<a href="' + esc(shot.from) + '" target="_blank" rel="noopener">' + esc(shot.by) + '</a>' : esc(shot.by)) : '');
+            }
+          });
+          next();
+        });
+      }, 400);
     }
 
     function fetch() {
@@ -204,8 +233,6 @@
         }).finally(function () { busy = false; });
       }
     });
-    /* a headshot nba.com doesn't have */
-    box.addEventListener('error', function (e) { if (e.target.classList.contains('shades__shot')) { e.target.remove(); } }, true);
 
     fetch().then(function () { return data.listNba(); }).then(function (players) {
       if (signal.aborted) { return; }

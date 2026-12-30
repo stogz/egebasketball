@@ -9,7 +9,7 @@
 
      var find = EGE.shades(players);     players: data.listNba()
      find(ratings, inches)               the closest three, best first:
-        [{ name, about, nbaId, alike (0 to 1), both: ['Three-point', ...] }]
+        [{ id, name, about, born, nbaId, alike (0 to 1), both: ['Three-point', ...] }]
                                          none if the build has no shape yet
 
    Who's in it: the NBA's own players from 80 overall up (names you'd know),
@@ -42,7 +42,7 @@
     function size(v) { return Math.sqrt(v.reduce(function (s, n) { return s + n * n; }, 0)); }
 
     var pool = players.filter(function (p) { return p.ovr >= FROM; }).map(function (p) {
-      return { id: p.id, name: p.name, about: p.pos + ', ' + p.team, nbaId: p.nbaId, height: inches(p.height), ovr: p.ovr, ratings: p.ratings };
+      return { id: p.id, name: p.name, about: p.pos + ', ' + p.team, born: p.born, nbaId: p.nbaId, height: inches(p.height), ovr: p.ovr, ratings: p.ratings };
     }).concat(EGE.legends.map(function (l) {
       var r = {};
       KEYS.forEach(function (k, i) { r[k] = Number(l[6].substr(i * 2, 2)); });
@@ -67,7 +67,7 @@
       }).slice(0, 3).map(function (m) {
         var both = KEYS.map(function (k, i) { return { label: A.byKey[k].label, n: v[i] > 0 && m.p.v[i] > 0 ? v[i] * m.p.v[i] : 0 }; })
           .filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 3);
-        return { name: m.p.name, about: m.p.about, nbaId: m.p.nbaId, alike: Math.max(0, m.alike), both: both.map(function (x) { return x.label; }) };
+        return { id: m.p.id, name: m.p.name, about: m.p.about, born: m.p.born, nbaId: m.p.nbaId, alike: Math.max(0, m.alike), both: both.map(function (x) { return x.label; }) };
       });
     };
   };

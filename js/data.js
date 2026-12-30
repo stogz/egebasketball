@@ -1596,9 +1596,10 @@
        "Shades of..." on Progression (js/shades.js) */
     listNba: function () {
       var out = [];
-      leagueAt(data.teamsYear(), 0).forEach(function (t) {
+      var year = data.teamsYear();
+      leagueAt(year, 0).forEach(function (t) {
         t.roster.forEach(function (p) {
-          if (p.real) { out.push({ id: p.id, name: p.name, team: t.full || t.name, pos: p.pos, ovr: p.ovr, nbaId: p.nbaId, ratings: p.ratings, height: p.height }); }
+          if (p.real) { out.push({ id: p.id, name: p.name, team: t.full || t.name, pos: p.pos, ovr: p.ovr, nbaId: p.nbaId, ratings: p.ratings, height: p.height, born: year - p.age }); }
         });
       });
       return ok(out);
