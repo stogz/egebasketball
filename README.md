@@ -18,7 +18,7 @@ workflow.
 left is the frame: the spinning ball and title, the four tabs, the light switch and,
 while you're logged in, the bell with your notifications. The Player Dashboard shows
 the login until you log in, and then a button to log out. What the bell opens is plain
-text until it gets a design. Every other page is blank.
+text until it gets a design. Home has its first widgets. Every other page is blank.
 Nothing under the hood changed: the ratings, the engine, the league, the
 camps, the saves and every function in `js/data.js` are as they were.
 
@@ -47,6 +47,18 @@ addresses work, light up their tab and show a blank page.
 | League | `#league`, `#scores`, `#game/<id>`, `#live/<id>`, `#teams/98`, `#team/lal98`, `#players`, `#stogsdill` (any player's id), `#rankings`, `#timeline`, and the admin's `#admin`, `#sim`, `#office` |
 | Player Dashboard | `#me` (`#dashboard` too), `#me/schedule`, `#me/sponsors`, `#me/career`, `#shop`, `#camps`, `#ratings` (`#login` goes to `#me`) |
 
+**Every page is made of widgets** (`js/widgets.js`): a header with an icon, a title and
+a button that minimizes it or opens it again, over whatever is in it. This browser
+remembers which ones you minimized. Write only the inside, and the header goes on by itself:
+
+```
+<section class="widget" data-widget="home-averages" data-icon="stats" data-title="Averages"> ... </section>
+```
+
+**Home** has a widget for each of the six, best overall first, and one with everyone's
+points, rebounds, assists and true shooting. Its numbers are MOCK ones from
+`js/sample-data.js` (it says so on the page) until the real season has games.
+
 **To build a page**, give it a script in `js/pages/` that calls `EGE.view()`, a
 `<template id="view-NAME">` in `index.html` if it wants one, and take its line out of
 `js/pages/blank.js` (which shows how). The standings and team pages stay the
@@ -67,7 +79,7 @@ database's answer goes in when it comes (`boot()` in `js/neon.js`).
 (`.top-edge`), because from iOS 26 a site opened from the home screen gets a blur
 there unless something fixed has a solid background. Keep it on top of everything.
 
-**Fonts**: FF Gothic for the logo and orange labels (caps only), Silkscreen for
+**Fonts**: FF Gothic for the logo, widget titles and orange labels (caps only), Silkscreen for
 buttons and menus, Share Tech Mono for sentences and what you type.
 
 **The scrollbar's space is always kept** (`scrollbar-gutter` at the top of
@@ -82,7 +94,7 @@ before a click turns into a drag.
 ## Files
 
 ```
-css/style.css        the colours of both modes, and the frame: logo, tab bar, bell, login
+css/style.css        the colours of both modes, the frame (logo, tab bar, bell), widgets, Home, login
 fonts/               FF Gothic One Two Condensed, display font, ALL CAPS only
 img/                 the spinning logo ball (+ a still frame for reduced motion)
 img/logos/           team logos, <nickname><first season>.svg: pistons2005.svg is Detroit
@@ -142,6 +154,8 @@ js/tabs.js           the four tabs: the bar you tap or drag
 js/theme.js          light and dark
 js/taps.js           tapping twice doesn't zoom the page on a phone
 js/router.js         reads the # address and draws that page
+js/widgets.js        the header on every widget, and minimizing it
+js/pages/home.js     Home: the six best first, and their averages (MOCK numbers)
 js/pages/blank.js    every page that's blank for now: its name, title and tab
 js/pages/login.js    the login
 js/pages/me.js       the Player Dashboard: only the log out button so far

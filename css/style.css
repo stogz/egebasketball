@@ -2,7 +2,8 @@
    EGE '99: site stylesheet
    The interface was cleared on 2026-12-29 to be built again (README, "The
    interface"). What's here is the frame every page sits in: the logo, the
-   tab bar, the light switch and the bell, the login and the log out button.
+   tab bar, the light switch and the bell. Then the widgets every page is made
+   of, and what's in them: Home, the login and the log out button.
 
    Files this sheet expects, relative to css/:
      ../fonts/ffgothic-onetwo-condensed.woff2   display font, ALL CAPS only
@@ -11,8 +12,10 @@
    Sections
      1  Fonts and colours     5  The tab bar
      2  Base                  6  The light switch and the bell
-     3  The page's frame      7  Login, Player Dashboard
-     4  Logo                  8  Small screens (last, so it wins)
+     3  The page's frame      7  Widgets
+     4  Logo                  8  Home
+                              9  Login, Player Dashboard
+                             10  Small screens (last, so it wins)
    ========================================================================== */
 
 /* 1  Fonts and colours ----------------------------------------------------- */
@@ -42,7 +45,7 @@
 
   --font-body: "Share Tech Mono", ui-monospace, monospace;    /* sentences, and what you type */
   --font-pixel: "Silkscreen", ui-monospace, monospace;        /* buttons and menus */
-  --font-display: "FF Gothic", sans-serif;   /* the logo and orange labels. Caps only: anything that uses it is uppercase */
+  --font-display: "FF Gothic", sans-serif;   /* the logo, widget titles and orange labels. Caps only: anything that uses it is uppercase */
 
   --gap: 12px;
   --tap: 44px;                /* the smallest thing you can tap */
@@ -79,7 +82,7 @@ a { color: var(--accent-ink); }
 a:hover { color: var(--ink); }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
 [hidden] { display: none !important; }
-.top-edge { display: none; }      /* phones only (section 8) */
+.top-edge { display: none; }      /* phones only (section 10) */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* the one-colour pixel icons (js/icons.js) take the text colour */
 .icon { flex: none; width: 24px; height: 24px; shape-rendering: crispEdges; fill: currentColor; }
@@ -111,7 +114,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* 5  The tab bar ------------------------------------------------------------- */
 
 /* js/tabs.js: one rounded bar with the four icons, up by the bell on a PC, at
-   the bottom of the screen on a phone (section 8). The highlight is one piece
+   the bottom of the screen on a phone (section 10). The highlight is one piece
    that slides between them. */
 .tabbar {
   --tab-w: clamp(56px, 8vw, 72px); --tab-h: 52px;
@@ -162,9 +165,49 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .bell__pop ul { margin: 0; padding: 0; list-style: none; }
 .bell__pop button { padding: 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; cursor: pointer; }
 
-/* 7  Login and the Player Dashboard ------------------------------------------ */
+/* 7  Widgets ------------------------------------------------------------------- */
 
-.login, .dash { display: grid; gap: 18px; width: 100%; max-width: 400px; margin: 40px auto 0; }
+/* js/widgets.js: an icon, a title and a button to minimize it, over whatever is
+   in it */
+.widget { min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.widget__head { display: flex; align-items: center; gap: 10px; min-height: var(--tap); padding-left: 10px; border-radius: 5px; background: linear-gradient(var(--tint), var(--bg)); }
+.widget__head .icon { color: var(--accent); }
+.widget__title { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 24px; font-weight: 400; line-height: 1.2; letter-spacing: 1px; text-transform: uppercase; }
+/* the button is the whole corner, so a thumb can hit it; what you see is the
+   small square in it, lit from below */
+.widget__btn { flex: none; display: flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.widget__btn span { position: relative; width: 26px; height: 26px; border: 2px solid; border-color: var(--line) var(--ink) var(--ink) var(--line); background: var(--bg); }
+.widget__btn:active span { border-color: var(--ink) var(--line) var(--line) var(--ink); }
+.widget__btn:hover { color: var(--accent); }
+/* a minus; minimized, a plus */
+.widget__btn span::before, .widget__btn[aria-expanded="false"] span::after { content: ""; position: absolute; left: 4px; top: 9.5px; width: 14px; height: 3px; background: currentColor; }
+.widget__btn[aria-expanded="false"] span::after { transform: rotate(90deg); }
+.widget__body { padding: 12px; }
+.widget--narrow { max-width: 426px; margin: 40px auto 0; }
+.widget--narrow .widget__body { display: grid; padding: 16px 12px; }
+
+/* a table of numbers: names on the left, the rest lined up on the right */
+.stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats th, .stats td { padding: 8px 0 8px 8px; text-align: right; font-weight: 400; }
+.stats th:first-child { padding-left: 0; text-align: left; }
+.stats thead th { padding-top: 0; color: var(--accent-ink); font-family: var(--font-pixel); font-size: 16px; }
+.stats tbody tr { border-top: 1px solid var(--line); }
+.note { margin: 8px 0 0; color: var(--dim); font-size: 14px; }
+
+/* 8  Home ------------------------------------------------------------------------ */
+
+/* the six two by two, best first, and the averages beside them */
+.home { display: grid; grid-template-columns: 2fr minmax(380px, 1fr); gap: var(--gap); align-items: start; }
+.home__six { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+.six { display: flex; align-items: center; gap: 16px; min-height: 4.4em; }
+.six p { margin: 0; }
+.six__ovr { flex: none; display: grid; justify-items: center; min-width: 52px; color: var(--ink); font-family: var(--font-display); font-size: 48px; line-height: 1; }
+.six__label { color: var(--accent-ink); font-size: 18px; letter-spacing: 1px; }
+.six__last { color: var(--dim); }
+
+/* 9  Login and the Player Dashboard ------------------------------------------ */
+
+.login { display: grid; gap: 18px; }
 .login__row { display: grid; gap: 6px; }
 .login__label { color: var(--accent-ink); font-family: var(--font-display); font-size: 20px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; }
 .login__box {
@@ -189,7 +232,10 @@ select.login__box:disabled { opacity: 1; }
 }
 .login__secret button:hover, .login__secret button[aria-pressed="true"] { color: var(--accent); }
 
-/* 8  Small screens ------------------------------------------------------------
+/* the averages go under the six */
+@media (max-width: 1100px) { .home { grid-template-columns: minmax(0, 1fr); } }
+
+/* 10  Small screens -----------------------------------------------------------
    Up to 700 px wide: 14 px text, 36 px buttons, 8 px gaps, and the tabs in a
    bar at the bottom of the screen. Text boxes stay at 16 px, because iPhones
    zoom the page in on any field smaller than that when you tap it. */
@@ -226,7 +272,17 @@ select.login__box:disabled { opacity: 1; }
 
   .theme { margin-left: auto; }           /* the tabs aren't up here to push it over */
   .bell__pop { width: 340px; max-width: calc(100vw - 16px); }
-  .login, .dash { margin-top: 20px; }
+
+  .widget__title { font-size: 20px; }
+  .widget__btn span { width: 24px; height: 24px; }
+  .widget__btn span::before, .widget__btn[aria-expanded="false"] span::after { left: 4px; top: 8.5px; width: 12px; }
+  .widget__body { padding: 10px; }
+  .widget--narrow { margin-top: 12px; }
+  .stats thead th { font-size: 12px; }
+  .note { font-size: 12px; }
+  .home__six { grid-template-columns: minmax(0, 1fr); }
+  .six__ovr { font-size: 40px; }
+  .six__label { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

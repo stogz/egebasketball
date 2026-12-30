@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EGE '99: the pages, all blank
+   EGE '99: the pages that are still blank
    The interface was cleared on 2026-12-29 to be built again from the start
    (README, "The interface"). Every address still works: it lights up its tab
    and shows an empty page.
@@ -10,7 +10,8 @@
      EGE.view('scores', { title: 'Scores', tab: 'league',
        mount: function (ctx, arg, signal) { ... } });
 
-   and, if it wants one, a <template id="view-scores"> in index.html. ctx is
+   and, if it wants one, a <template id="view-scores"> in index.html. Pages are
+   made of widgets (js/widgets.js). ctx is
    EGE.shell.ctx, arg what comes after the page's name (#scores/3), and signal
    ends when the page is left.
    ========================================================================== */
@@ -20,8 +21,6 @@
 
   [
     /* name, title, tab, and whether it's your own (the login until you log in) */
-    ['home', '', 'home'],
-
     ['cards', 'Cards', 'cards'],
 
     ['league', 'League', 'league'],
