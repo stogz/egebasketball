@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EGE '99</title>
 <meta name="description" content="Six careers, simulated from high school to the NBA.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#080d24">
 <!-- before anything is drawn. Light or dark (js/theme.js has the switch): what you
      picked last time, or else what your computer or phone is set to. And room for
      the bell if you were logged in (js/shell.js) -->
@@ -19,7 +19,7 @@
   if (was) { document.documentElement.setAttribute('data-in', ''); }
   if (t !== 'light' && t !== 'dark') { t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
   document.documentElement.setAttribute('data-theme', t);
-  document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#ffffff' : '#000000';
+  document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#e9f0ff' : '#080d24';
 }());
 </script>
 <link rel="stylesheet" href="css/style.css?v=dev">
@@ -54,12 +54,28 @@
 
 <!-- ======================================================================
      PAGES. One <template id="view-NAME"> each, drawn by its script in
-     js/pages/. Every page but the login is blank for now (js/pages/blank.js).
+     js/pages/. Pages are made of widgets (js/widgets.js puts the header on each
+     one). The ones not built yet are blank (js/pages/blank.js).
      ====================================================================== -->
 
+<template id="view-home">
+  <h1 class="sr-only">Home</h1>
+  <div class="home">
+    <div class="home__six" data-six></div>
+    <section class="widget" data-widget="home-averages" data-icon="stats" data-title="Averages">
+      <table class="stats">
+        <thead><tr><th scope="col">Player</th><th scope="col">PPG</th><th scope="col">RPG</th><th scope="col">APG</th><th scope="col">TS%</th></tr></thead>
+        <tbody data-averages></tbody>
+      </table>
+      <p class="note">Mock numbers on this page for now.</p>
+    </section>
+  </div>
+</template>
+
 <template id="view-login">
+  <h1 class="sr-only">Player Dashboard</h1>
+  <section class="widget widget--narrow" data-icon="log-in" data-color="cyan" data-title="Log in">
   <form class="login" id="login" novalidate>
-    <h1 class="sr-only">Log in</h1>
     <select class="login__box" id="login-who" aria-label="Player" data-who><option value="">Select</option></select>
     <p class="login__say" data-say role="status"></p>
     <div class="login__row" data-pw-row hidden>
@@ -73,13 +89,14 @@
     <p class="login__error" data-error role="alert"></p>
     <button class="btn" type="submit" data-go hidden>Log in</button>
   </form>
+  </section>
 </template>
 
 <template id="view-me">
-  <div class="dash">
-    <h1 class="sr-only">Player Dashboard</h1>
+  <h1 class="sr-only">Player Dashboard</h1>
+  <section class="widget widget--narrow" data-widget="me-account" data-icon="log-out" data-color="cyan" data-title="Account">
     <button class="btn" type="button" data-logout>Log out</button>
-  </div>
+  </section>
 </template>
 
 <!-- under the hood: ratings, the league, the engine, camps, saves -->
@@ -122,7 +139,9 @@
 <script src="js/shell.js?v=dev"></script>
 <script src="js/tabs.js?v=dev"></script>
 <script src="js/taps.js?v=dev"></script>
+<script src="js/widgets.js?v=dev"></script>
 <script src="js/pages/blank.js?v=dev"></script>
+<script src="js/pages/home.js?v=dev"></script>
 <script src="js/pages/login.js?v=dev"></script>
 <script src="js/pages/me.js?v=dev"></script>
 <script src="js/router.js?v=dev"></script>

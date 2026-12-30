@@ -60,6 +60,7 @@
     running = new AbortController();
 
     outlet.replaceChildren(tpl ? tpl.content.cloneNode(true) : blank(def));
+    EGE.widgets.build(outlet);
     outlet.setAttribute('data-view', show);
     document.title = (def.title ? def.title + ' · ' : '') + SITE;
     EGE.shell.closeBell();
