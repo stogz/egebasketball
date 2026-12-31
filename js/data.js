@@ -1593,6 +1593,31 @@
       }));
     },
 
+    /* every game his team has played in a season, oldest first: { date
+       ('1995-11-24'), home, opp (three letters), oppName, won, us, them, po (a
+       playoff game), box (as slimBox() keeps it; null or no sec: he missed
+       it), out (why he missed it) }. High school plays on Friday nights, one a
+       week. The sim has no injuries yet, so nothing fills in `out`. */
+    getGameLog: function (id, year) {
+      var p = find(id);
+      if (!p) { return fail('No player with id ' + id); }
+      var state = load();
+      var level = T.stage(careers(state)[id], year).level;
+      if (level === 'hs') {
+        var names = SCH.highSchoolOf(id).opponents;
+        return ok(hsSeasonFor(p, year, state).games.slice(0, hsPlayed(year)).map(function (g) {
+          var name = names[(g.n - 1) % names.length];
+          return { date: T.iso(T.addDays(T.highSchool(year).opening, 7 * (g.n - 1))), home: g.home, opp: SCH.codeFor(name), oppName: name, won: g.won, us: g.us, them: g.them, po: false, box: g.box };
+        }));
+      }
+      if (level !== 'nba') { return ok([]); }
+      return data.simGameLog(id, year).then(function (games) {
+        return games.reverse().map(function (g) {
+          return { date: g.day, home: g.home, opp: g.opp, oppName: '', won: g.won, us: g.us, them: g.them, po: g.round > 0, box: g.box };
+        });
+      });
+    },
+
     _schedule: function (p, state) {
       var c = careers(state)[p.id];
       var level = c.level;

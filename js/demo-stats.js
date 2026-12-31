@@ -12,6 +12,7 @@
   'use strict';
 
   var EGE = window.EGE;
+  var T = EGE.timeline;
   var FIRST = 1995;
 
   /* at his best, a game: twos and threes tried and what goes in, free throws,
@@ -29,6 +30,8 @@
   var HS = [.8, 1];
   var COLLEGE = [.72, .88, .96];
   var NBA = [.62, .76, .88, .97, 1, 1, 1, .97, .92, .84];
+  var SMALL = ['Sprained ankle', 'Sore knee', 'Back spasms', 'Strained hamstring', 'Bruised hip', 'Sprained wrist'];
+  var BIG = ['Broken hand', 'Broken foot', 'Sprained knee'];
 
   EGE.demoStats = function (id) {
     var c = CAREERS[id];
@@ -57,46 +60,114 @@
           oreb: Math.round(reb * .25), dreb: reb - Math.round(reb * .25), ast: about(c.best.ast * part), stl: about(c.best.stl * part), blk: about(c.best.blk * part),
           tov: about(c.best.tov * part), pm: Math.round(by * .75 + bell() * 5) } };
     }
-    function games(n, k, minutes, starts, team, score) {
+    /* n dates from one day to another, never two on the same one */
+    function dates(from, to, n) {
+      var step = T.daysBetween(from, to) / (n - 1);
       var out = [];
-      for (var i = 0; i < n; i += 1) { out.push(play(k, minutes, rnd() < starts, team, score)); }
+      for (var i = 0; i < n; i += 1) { out.push(T.iso(T.addDays(from, i === n - 1 ? T.daysBetween(from, to) : Math.floor(i * step + rnd() * Math.min(1, step - 1))))); }
       return out;
     }
-    function total(list) { return EGE.data.tally(list.map(function (g) { return g.box; })); }
+    /* what kept him out of each of n games (null: he played). A long one is
+       one injury, a few games are a few small ones */
+    function injuries(n, missed) {
+      var out = [];
+      while (out.length < n) { out.push(null); }
+      while (missed > 0) {
+        var long = missed >= 15;
+        var size = long ? missed : Math.min(missed, 1 + Math.floor(rnd() * 4));
+        var at = Math.floor(rnd() * (n - size + 1));
+        if (out.slice(at, at + size).some(Boolean)) { continue; }
+        var what = long ? BIG[Math.floor(rnd() * BIG.length)] : SMALL[Math.floor(rnd() * SMALL.length)];
+        for (var i = at; i < at + size; i += 1) { out[i] = what; }
+        missed -= size;
+      }
+      return out;
+    }
+    /* a game for the log, as EGE.data.getGameLog() has them */
+    function logged(date, home, foe, g, po, out) {
+      return { date: date, home: home, opp: foe.abbr, oppName: foe.full || foe.name, won: g.won, us: g.us, them: g.them, po: po, box: out ? null : g.box, out: out };
+    }
+    /* foes: who they play, in order. missed: how many he's out for */
+    function regular(days, foes, missed, k, minutes, starts, team, score) {
+      var hurt = injuries(days.length, missed);
+      return days.map(function (day, i) {
+        return logged(day, (i + Math.floor(i / foes.length)) % 2 === 0, foes[i % foes.length], play(k, minutes, rnd() < starts, team, score), false, hurt[i]);
+      });
+    }
+    /* series after series until they lose one or win it all */
+    function playoffs(year, mine, k, minutes, team) {
+      var out = [];
+      var day = T.nba(year).playoffs.start;
+      var left = shuffled(EGE.franchises.forSeason(year).filter(function (t) { return t.id !== mine.id; }));
+      for (var round = 1; round <= 4; round += 1) {
+        var foe = left.filter(function (t) { return (t.conf === mine.conf) === (round < 4); })[0];
+        var need = round === 1 && year < 2003 ? 3 : 4;
+        var top = rnd() < .5;
+        var won = 0;
+        var lost = 0;
+        left.splice(left.indexOf(foe), 1);
+        while (won < need && lost < need) {
+          var g = play(k, minutes, true, team, 92);
+          out.push(logged(T.iso(day), [1, 1, 0, 0, 1, 0, 1][won + lost] === (top ? 1 : 0), foe, g, true, null));
+          won += g.won ? 1 : 0;
+          lost += g.won ? 0 : 1;
+          day = T.addDays(day, 2);
+        }
+        if (lost === need) { break; }
+      }
+      return out;
+    }
+    function shuffled(list) {
+      return list.map(function (x) { return [rnd(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+    }
+    function total(games) { return EGE.data.tally(games.map(function (g) { return g.box; })); }
 
     var year = FIRST;
     var seasons = [];
-    var last;
-    function season(team, regular, playoffs) {
-      seasons.push({ year: year, season: EGE.timeline.seasonLabel(year), age: year - born, team: team.abbr, teamName: team.full || team.name, pos: c.pos, reg: total(regular), po: playoffs ? total(playoffs) : null });
-      last = regular;
+    function season(team, log) {
+      var po = log.filter(function (g) { return g.po; });
+      seasons.push({ year: year, season: T.seasonLabel(year), age: year - born, team: team.abbr, teamName: team.full || team.name, pos: c.pos,
+        reg: total(log.filter(function (g) { return !g.po; })), po: po.length ? total(po) : null, log: log });
       year += 1;
     }
 
-    HS.forEach(function (k) { season(EGE.schools.highSchoolOf(id), games(16, k, 28, 1, 4, 60)); });
-    COLLEGE.slice(0, c.college[1]).forEach(function (k, i) { season(EGE.schools.college[c.college[0]], games(28 + Math.floor(rnd() * 8), k, 29 + i * 2, i ? 1 : .7, 4, 73)); });
+    HS.forEach(function (k) {
+      var school = EGE.schools.highSchoolOf(id);
+      var days = school.opponents.map(function (o, i) { return T.iso(T.addDays(T.highSchool(year).opening, 7 * i)); });
+      season(school, regular(days, school.opponents.map(function (o) { return { abbr: EGE.schools.codeFor(o), name: o }; }), 0, k, 28, 1, 4, 60));
+    });
+    COLLEGE.slice(0, c.college[1]).forEach(function (k, i) {
+      var school = EGE.schools.college[c.college[0]];
+      var cal = T.college(year);
+      var league = EGE.schools.conferenceOf(school.id);
+      var others = shuffled(EGE.schools.colleges.filter(function (o) { return o.conf !== school.conf; })).slice(0, 12);
+      season(school, regular(dates(cal.opening, cal.selection, 28 + Math.floor(rnd() * 6)), others.concat(shuffled(league), shuffled(league)), Math.floor(rnd() * 3), k, 29 + i * 2, i ? 1 : .7, 4, 73));
+    });
     var n = 0;
     c.nba.forEach(function (stay) {
       for (var i = 0; i < stay[1]; i += 1) {
-        var team = EGE.franchises.forSeason(year).filter(function (t) { return t.id === stay[0]; })[0];
+        var league = EGE.franchises.forSeason(year);
+        var team = league.filter(function (t) { return t.id === stay[0]; })[0];
+        var others = league.filter(function (t) { return t !== team; });
+        var cal = T.nba(year);
         var k = NBA[n];
-        var hurt = rnd() < .2 ? 15 + Math.floor(rnd() * 25) : Math.floor(rnd() * 9);
+        var hurt = rnd() < .2 ? 15 + Math.floor(rnd() * 25) : 1 + Math.floor(rnd() * 8);
         var good = k * 6 - 3.5 + bell() * 2;
         var minutes = c.best.min * (.6 + .4 * k);
-        season(team, games(82 - hurt, k, minutes, n ? 1 : .55, good, 95), rnd() < .25 + good * .15 ? games(4 + Math.floor(rnd() * 18), k * 1.03, minutes + 2, 1, good / 2, 92) : null);
+        var log = regular(dates(cal.opening, cal.end, cal.games), shuffled(others).concat(shuffled(others), shuffled(others)), hurt, k, minutes, n ? 1 : .55, good, 95);
+        season(team, rnd() < .25 + good * .15 ? log.concat(playoffs(year, team, k * 1.03, minutes + 2, good / 2)) : log);
         n += 1;
       }
     });
 
     /* the last week of the last season */
     var end = seasons[seasons.length - 1];
-    var others = EGE.franchises.forSeason(end.year).filter(function (t) { return t.abbr !== end.team; });
     var t = end.reg;
     var each = function (key) { return t[key] / t.gp; };
     return {
       seasons: seasons,
-      games: last.slice(-3).map(function (g, i) {
-        return { week: 24, opp: others[Math.floor(rnd() * others.length)].city, home: i % 2 === 0, result: g.won ? 'W' : 'L', score: g.us + '–' + g.them, box: g.box };
+      games: end.log.filter(function (g) { return g.box; }).slice(-3).map(function (g) {
+        return { week: 24, opp: EGE.franchises.forSeason(end.year).filter(function (o) { return o.abbr === g.opp; })[0].city, home: g.home, result: g.won ? 'W' : 'L', score: g.us + '–' + g.them, box: g.box };
       }),
       stats: { gp: t.gp, min: each('sec') / 60, pts: each('pts'), reb: each('reb'), ast: each('ast'), stl: each('stl'), blk: each('blk'), fg: t.fgm / t.fga * 100, tp: t.tpa ? t.tpm / t.tpa * 100 : null }
     };

@@ -12,6 +12,7 @@
   var EGE = window.EGE = window.EGE || {};
 
   var PATHS = {
+    "back": "M7 1h2v1h-2zM6 2h3v1h-3zM5 3h3v1h-3zM4 4h3v1h-3zM3 5h3v1h-3zM3 6h3v1h-3zM4 7h3v1h-3zM5 8h3v1h-3zM6 9h3v1h-3zM7 10h2v1h-2z",
     "camp": "M5 1h2v1h-2zM5 2h2v1h-2zM4 3h4v1h-4zM4 4h4v1h-4zM3 5h6v1h-6zM3 6h6v1h-6zM2 7h8v1h-8zM2 8h3v1h-3zM7 8h3v1h-3zM1 9h4v1h-4zM7 9h4v1h-4zM0 10h5v1h-5zM7 10h5v1h-5z",
     "cash": "M5 1h2v1h-2zM2 2h8v1h-8zM1 3h2v1h-2zM5 3h2v1h-2zM9 3h2v1h-2zM1 4h2v1h-2zM5 4h2v1h-2zM2 5h7v1h-7zM4 6h7v1h-7zM5 7h2v1h-2zM9 7h2v1h-2zM1 8h2v1h-2zM5 8h2v1h-2zM9 8h2v1h-2zM2 9h8v1h-8zM5 10h2v1h-2z",
     "bell": "M5 0h2v1h-2zM4 1h4v1h-4zM3 2h6v1h-6zM2 3h8v1h-8zM2 4h8v1h-8zM2 5h8v1h-8zM2 6h8v1h-8zM1 7h10v1h-10zM0 8h12v1h-12zM4 10h4v1h-4zM5 11h2v1h-2z",

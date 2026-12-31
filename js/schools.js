@@ -129,6 +129,13 @@
     'rainierbeach RBH bloomington BLO santamonica SMH mountzion MZA morganpark MPH willits WIL undecided TBD';
   function codeOf(id) { var at = CODES.split(' '); return at[at.indexOf(id) + 1]; }
   Object.keys(HIGH_SCHOOLS).forEach(function (id) { HIGH_SCHOOLS[id].abbr = codeOf(id); });
+  /* and for the high schools they play, out of the name: Simeon SIM, Fort
+     Bragg FBR, Oak Hill Academy OHA. Only told apart within one schedule */
+  var ALIKE = { 'Champaign Central': 'CCL', 'Champaign Centennial': 'CCN' };
+  function codeFor(name) {
+    var w = name.toUpperCase().replace(/[^A-Z -]/g, '').split(/[ -]+/);
+    return ALIKE[name] || (w.length === 1 ? w[0].slice(0, 3) : w.length === 2 ? w[0].charAt(0) + w[1].slice(0, 2) : w[0].charAt(0) + w[1].charAt(0) + w[2].charAt(0));
+  }
 
   var COLLEGES = LIST.map(function (r) {
     return { id: r[0], name: r[1], abbr: codeOf(r[0]), conf: r[2], state: r[3], prestige: r[4], region: REGION[r[3]] };
@@ -181,6 +188,7 @@
     called: function (s) { return s.undecided ? 'High school TBD' : s.short + (/Academy$/.test(s.name) ? ' Academy' : ' High'); },
     colleges: COLLEGES,
     college: COLLEGE,
+    codeFor: codeFor,
     conferenceOf: conferenceOf,
     region: REGION,
     minOvr: MIN_OVR,
