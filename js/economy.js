@@ -95,41 +95,21 @@
   }
 
   /* --- the next overall ------------------------------------------------------
-     How far a player is from it: { ovr, next, progress 0 to 1, xp }. The xp
-     buys the best point for its price, one after another, until the overall
-     rounds up (EGE Football's shop does the same). A beginner's overall is
-     held up at the floor of 25, so his first one is a long way: from where
-     every rating is 25. */
-  function pointGain(ratings, key, pos) {
-    var up = Object.assign({}, ratings);
-    up[key] = Math.min(A.max, up[key] + 1);
-    return Math.max(0, A.exact(up, pos) - A.exact(ratings, pos));
-  }
-  function nextOverall(ratings, height) {
+     How far a player is from it: { ovr, next, progress 0 to 1 }. A beginner's
+     overall is held up at the floor of 25, so his first one is a long way:
+     from where every rating is 25. There's no price for it: that depends on
+     which skills you put the XP in. */
+  function nextOverall(ratings) {
     var pos = A.bestPosition(ratings);
     var ovr = A.overall(ratings);
-    if (ovr >= A.max) { return { ovr: ovr, next: null, progress: 1, xp: 0 }; }
-    var now = Object.assign({}, ratings);
-    var skills = A.list.filter(function (a) { return !a.trainingOnly && a.weight[pos]; });
-    var xp = 0;
-    for (var i = 0; i < 600 && A.overall(now) <= ovr; i += 1) {
-      var best = null;
-      skills.forEach(function (a) {
-        var cost = pointCost(now[a.key], skillFactor(a.key, height));
-        var worth = isFinite(cost) ? pointGain(now, a.key, pos) / cost : 0;
-        if (worth > 0 && (!best || worth > best.worth)) { best = { key: a.key, cost: cost, worth: worth }; }
-      });
-      if (!best) { xp = null; break; }
-      now[best.key] += 1;
-      xp += best.cost;
-    }
+    if (ovr >= A.max) { return { ovr: ovr, next: null, progress: 1 }; }
     var from = ovr - 0.5;
     if (ovr === A.min) {
       var none = {};
       A.list.forEach(function (a) { none[a.key] = A.min; });
       from = Math.min(from, A.exact(none, pos));
     }
-    return { ovr: ovr, next: ovr + 1, progress: Math.max(0, Math.min(1, (A.exact(ratings, pos) - from) / (ovr + 0.5 - from))), xp: xp };
+    return { ovr: ovr, next: ovr + 1, progress: Math.max(0, Math.min(1, (A.exact(ratings, pos) - from) / (ovr + 0.5 - from))) };
   }
 
   /* --- builds: what height does to the price of a skill ---------------------------

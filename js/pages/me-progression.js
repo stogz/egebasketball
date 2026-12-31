@@ -3,14 +3,19 @@
    What XP buys, laid out like EGE Football's shop. Nothing is bought as you
    go: every + goes into a plan, every - takes it back out, and the page shows
    the build as it would be. "Lock in" buys the whole plan at once. The plan
-   is kept in this browser until then.
+   is kept in this browser until then. Boosters aren't in it: they're bought
+   right there, one at a time, in two clicks (Buy, then Confirm).
 
    Each group of skills is a widget in its own colour. Athletics isn't for
    sale: it only goes up through training, and the die is rolled when you lock
-   in. At the bottom, "Shades of..." is who the planned build resembles
-   (js/shades.js).
+   in. The XP you have is up in the header (EGE.shell.purse). At the bottom,
+   "Shades of..." is who the planned build resembles (js/shades.js).
 
    Prices are js/economy.js's (a skill costs more or less by your height).
+
+   The page must stay put under your thumb while you tap + and -. So a tap
+   only changes what's different (patch), nothing over the skills may change
+   height, and css/style.css keeps room for what comes and goes under them.
    ========================================================================== */
 
 (function () {
@@ -32,11 +37,14 @@
   A.groups.forEach(function (g) { GROUP[g.key] = g; });
   var BOOSTERS = [['holo', 'pink'], ['gold', 'yellow'], ['silver', 'blue']];
 
-  /* --- the plan: { points: { rating: n }, training: { rating: sessions }, boosters: { kind: n } } --- */
+  /* --- the plan: { points: { rating: n }, training: { rating: sessions } } --- */
 
-  function empty() { return { points: {}, training: {}, boosters: {} }; }
+  function empty() { return { points: {}, training: {} }; }
   function kept(me) {
-    try { return Object.assign(empty(), JSON.parse(window.localStorage.getItem('ege.plan.' + me))); } catch (e) { return empty(); }
+    try {
+      var was = JSON.parse(window.localStorage.getItem('ege.plan.' + me)) || {};
+      return { points: was.points || {}, training: was.training || {} };      /* (it had boosters in it once) */
+    } catch (e) { return empty(); }
   }
   function keep(me, plan) {
     try { window.localStorage.setItem('ege.plan.' + me, JSON.stringify(plan)); } catch (e) { /* this visit only */ }
@@ -52,6 +60,28 @@
     Object.keys(plan.points).forEach(function (k) { out[k] = Math.min(A.max, out[k] + plan.points[k]); });
     Object.keys(plan.training).forEach(function (k) { out[k] = Math.min(A.max, out[k] + X.TRAINING_GAIN * plan.training[k]); });
     return out;
+  }
+
+  /* make el's inside look like html, touching only what's different: what's
+     there stays there. (Rebuilt from scratch on every tap, an iPhone lost its
+     place on the page and scrolled.) */
+  function patch(el, html) {
+    var now = document.createElement(el.tagName);
+    now.innerHTML = html;
+    match(el, now);
+  }
+  function match(old, now) {
+    var had = Array.from(old.childNodes), have = Array.from(now.childNodes);
+    have.forEach(function (n, i) {
+      var o = had[i];
+      if (!o) { old.appendChild(n); return; }
+      if (o.nodeName !== n.nodeName) { old.replaceChild(n, o); return; }
+      if (n.nodeType !== 1) { if (o.data !== n.data) { o.data = n.data; } return; }
+      Array.from(o.attributes).forEach(function (a) { if (!n.hasAttribute(a.name)) { o.removeAttribute(a.name); } });
+      Array.from(n.attributes).forEach(function (a) { if (o.getAttribute(a.name) !== a.value) { o.setAttribute(a.name, a.value); } });
+      match(o, n);
+    });
+    had.slice(have.length).forEach(function (o) { o.remove(); });
   }
 
   /* --- what it looks like ------------------------------------------------------- */
@@ -85,22 +115,25 @@
   }
 
   function overall(s) {
-    var o = X.nextOverall(s.ratings, s.p.inches);
+    var o = X.nextOverall(s.ratings);
     var pct = Math.floor(o.progress * 100);
     var more = o.ovr - A.overall(s.p.ratings);
     return '<div class="next"><p class="next__ovr"><span>OVR' + (more > 0 ? ' +' + more : '') + '</span>' + o.ovr + '</p>' +
       '<div class="next__bar"><span class="meter meter--big" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Progress to your next overall"><span style="width:' + pct + '%"></span></span>' +
-      '<p>' + (o.next === null ? 'Maxed out' : pct + '%<span>' + (o.xp === null ? '' : X.fmtXp(o.xp) + ' to ' + o.next) + '</span>') + '</p></div>' +
-      (o.next === null ? '' : '<p class="next__ovr next__ovr--next"><span>Next</span>' + o.next + '</p>') + '</div>' +
-      '<p class="balance">You have <b>' + X.fmtXp(s.xp) + '</b>' + (s.cost ? ', and <b>' + X.fmtXp(s.left) + '</b> left after your plan' : ' to spend') + '.</p>';
+      '<p>' + (o.next === null ? 'Maxed out' : pct + '%') + '</p></div>' +
+      (o.next === null ? '' : '<p class="next__ovr next__ovr--next"><span>Next</span>' + o.next + '</p>') + '</div>';
   }
 
+  /* s.boost: the one you're buying, and how far along that is */
+  var STEP = { sure: 'Confirm', busy: 'Confirm', done: 'Bought' };
   function boosters(s) {
     return BOOSTERS.map(function (b) {
-      var it = data.boosters[b[0]], more = s.plan.boosters[b[0]];
-      return '<li data-color="' + b[1] + '"><b class="boost__x">' + it.mult + '</b><span class="boost__what">' + it.promise + '</span>' +
-        '<span class="dim">' + (s.owned[b[0]] || 0) + ' owned' + (more ? ' <span class="planned">+' + more + '</span>' : '') + '</span>' +
-        '<span class="boost__buy">' + minus(s.plan, 'boosters', b[0], it.mult + ' booster') + plus('boosters', b[0], 1, 'Buy', it.price, s.left, it.mult + ' booster') + '</span></li>';
+      var it = data.boosters[b[0]], step = s.boost.kind === b[0] ? s.boost.step : '';
+      var price = X.fmtXp(it.price);
+      return '<li data-color="' + b[1] + '"><b class="boost__x">' + it.mult + '</b>' +
+        '<button class="buy' + (step ? ' is-' + step : '') + '" type="button" data-boost="' + b[0] + '"' + (step || it.price <= s.left ? '' : ' disabled') +
+        ' aria-label="' + (step === 'done' ? 'Bought a ' + it.mult + ' booster' : (step ? 'Confirm: ' : 'Buy ') + 'a ' + it.mult + ' booster, ' + price) + '">' +
+        '<b>' + (STEP[step] || 'Buy') + '</b> <span>' + price + '</span></button></li>';
     }).join('');
   }
 
@@ -115,26 +148,28 @@
   /* the bar that follows you down the page while there's something in the plan */
   function bar(s, like) {
     var was = A.overall(s.p.ratings), now = A.overall(s.ratings);
-    return '<p class="lock__what"><b>OVR ' + was + (now === was ? '' : ' to ' + now) + '</b> <span>' + X.fmtXp(s.cost) + ', ' + X.fmtXp(s.left) + ' left</span>' +
+    return '<p class="lock__what"><b>OVR ' + was + (now === was ? '' : ' to ' + now) + '</b> <span>' + X.fmtXp(s.cost) + ', ' + s.left.toLocaleString('en-US') + ' left</span>' +
       (like ? ' <span class="dim">Shades of ' + esc(like.name) + '</span>' : '') + '</p>' +
       '<button class="buy" type="button" data-clear><b>Clear</b></button><button class="btn" type="button" data-lock>Lock in</button>';
   }
 
   EGE.dashboard.progression = function (box, me, signal) {
-    box.innerHTML = '<div class="pair">' +
-      '<section class="widget" data-widget="shop-overall" data-icon="xp" data-title="Your overall"><div data-overall></div></section>' +
-      '<section class="widget" data-widget="shop-boosters" data-icon="booster" data-title="Boosters"><ul class="boosts" data-boosters></ul>' +
-      '<p class="note">Stick one on a game to come, on your Stats tab. ' + EGE.config.boosterLimit + ' a season at most.</p></section></div>' +
+    EGE.shell.purse(EGE.shell.ctx.wallet && EGE.shell.ctx.wallet.xp, signal);
+    box.innerHTML = '<div class="pair pair--even">' +
+      '<section class="widget" data-widget="shop-overall" data-icon="xp" data-title="Your overall"></section>' +
+      '<section class="widget" data-widget="shop-boosters" data-icon="booster" data-title="Boosters"><ul class="boosts" data-boosters></ul></section></div>' +
       '<div class="pair">' + COLUMNS.map(function (list) { return '<div class="stack">' + list.map(groupWidget).join('') + '</div>'; }).join('') + '</div>' +
       '<section class="widget" data-widget="shop-shades" data-icon="players" data-color="purple" data-title="Shades of..."><div class="shades"><div class="shades__shot" data-shot></div><div class="shades__who"><div data-shades></div><p class="note" data-credit></p></div></div></section>' +
       '<div class="lock" data-bar hidden></div><p class="sr-only" data-say role="status"></p>';
     box.querySelector('[data-group="athletics"]').insertAdjacentHTML('beforebegin', '<p class="note">Not for sale: train it. The price doubles every time, and a 12-sided die is rolled when you lock in: ' +
       'on a 1 you lose the points again, on a 2 or 3 one of your other ratings drops by 1.</p>');
     EGE.widgets.build(box);
+    box.querySelector('[data-widget="shop-overall"] .widget__body').setAttribute('data-overall', '');
     var $ = function (name) { return box.querySelector('[data-' + name + ']'); };
 
     var plan = kept(me);
-    var got = null;        /* what he has: { p, owned, trained, xp } */
+    var got = null;        /* what he has: { p, trained, xp } */
+    var boost = {};        /* the booster being bought: { kind, step: 'sure', then 'busy', then 'done', at } */
     var find = null;       /* js/shades.js, once the league is here */
 
     function draw() {
@@ -144,24 +179,23 @@
       if (!(cost <= got.xp)) { plan = empty(); cost = 0; }
       keep(me, plan);
       var sessions = Object.keys(plan.training).reduce(function (n, k) { return n + plan.training[k]; }, 0);
-      var s = { p: got.p, owned: got.owned, xp: got.xp, plan: plan, cost: cost, left: got.xp - cost,
+      var s = { p: got.p, boost: boost, plan: plan, cost: cost, left: got.xp - cost,
         ratings: planned(plan, got.p.ratings), nextTraining: X.trainingCost(got.trained + sessions) };
-      /* the button you just pressed keeps the keyboard's focus, or the next one along if it's off now */
-      var at = document.activeElement && box.contains(document.activeElement) ? document.activeElement : null;
-      var again = at && at.getAttribute('data-plan') ? ['plan', 'key', 'n'].map(function (n) { return '[data-' + n + '="' + at.getAttribute('data-' + n) + '"]'; }).join('') : '';
+      var at = document.activeElement;
 
-      $('overall').innerHTML = overall(s);
-      $('boosters').innerHTML = boosters(s);
+      patch($('overall'), overall(s));
+      patch($('boosters'), boosters(s));
       box.querySelectorAll('[data-group]').forEach(function (ul) {
-        ul.innerHTML = GROUP[ul.getAttribute('data-group')].items.map(function (a) { return skill(a, s); }).join('');
+        patch(ul, GROUP[ul.getAttribute('data-group')].items.map(function (a) { return skill(a, s); }).join(''));
       });
       var list = find ? find(s.ratings, got.p.inches) : [];
-      if (find) { $('shades').innerHTML = shades(list); picture(list[0]); }
+      if (find) { patch($('shades'), shades(list)); picture(list[0]); }
       $('bar').hidden = !cost;
-      $('bar').innerHTML = cost ? bar(s, list[0]) : '';
+      patch($('bar'), cost ? bar(s, list[0]) : '');
 
-      var b = again && box.querySelector(again);
-      if (b) { (b.disabled ? b.parentNode.querySelector('.buy:not([disabled])') || b : b).focus({ preventScroll: true }); }
+      /* the button you just pressed is off now: the keyboard goes on from the next one along */
+      var next = at && at.disabled && at.hasAttribute('data-plan') && at.parentNode.querySelector('.buy:not([disabled])');
+      if (next) { next.focus({ preventScroll: true }); }
     }
 
     /* his picture (js/shots.js), once he's been on top for a moment */
@@ -198,7 +232,8 @@
     function fetch() {
       return Promise.all([data.getPlayer(me), data.getInventory(me), data.getWallet(me)]).then(function (r) {
         if (signal.aborted) { return; }
-        got = { p: r[0], owned: r[1].boosters, trained: r[1].training, xp: r[2].xp };
+        got = { p: r[0], trained: r[1].training, xp: r[2].xp };
+        EGE.shell.purse(got.xp, signal);
         draw();
       });
     }
@@ -215,11 +250,43 @@
       $('say').textContent = text;
     }
 
+    /* the first click asks, in the same button, and the second one buys. (Not
+       two in a flash: that's a slip of the thumb.) It spends the XP your plan
+       leaves, so the plan can always still be bought */
+    function clickBoost(kind, at) {
+      if (boost.kind !== kind || boost.step === 'done') {
+        boost = { kind: kind, step: 'sure', at: at };
+        draw();
+        return;
+      }
+      if (boost.step !== 'sure' || at - boost.at < 300) { return; }
+      var mine = boost;
+      boost.step = 'busy';
+      busy = true;
+      draw();
+      data.buyPlan(me, { boosters: { [kind]: 1 } }).then(function () {
+        boost.step = 'done';
+        window.setTimeout(function () { if (boost === mine && !signal.aborted) { boost = {}; draw(); } }, 1500);
+        return 'You bought a ' + data.boosters[kind].mult + ' booster.';
+      }, function (err) { boost = {}; return err.message; }).then(function (text) {
+        return fetch().then(function () {
+          if (signal.aborted) { return; }
+          if (boost === mine) { $('say').textContent = text; } else { say(text); }
+        });
+      }).finally(function () { busy = false; });
+    }
+    /* a click anywhere else: never mind */
+    document.addEventListener('click', function (e) {
+      if (boost.step === 'sure' && !e.target.closest('[data-boost="' + boost.kind + '"]')) { boost = {}; draw(); }
+    }, { signal: signal });
+
     var busy = false;
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b || busy || !got) { return; }
-      if (b.hasAttribute('data-plan')) {
+      if (b.hasAttribute('data-boost')) {
+        clickBoost(b.getAttribute('data-boost'), e.timeStamp);
+      } else if (b.hasAttribute('data-plan')) {
         add(plan, b.getAttribute('data-plan'), b.getAttribute('data-key'), Number(b.getAttribute('data-n')));
         draw();
       } else if (b.hasAttribute('data-clear')) {

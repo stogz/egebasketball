@@ -2,7 +2,8 @@
    EGE '99: what every page shares
    Who is logged in, and the bell with your notifications, which is only
    there while you are. The four tabs are js/tabs.js; js/router.js draws the
-   page you're on into <main id="view">.
+   page you're on into <main id="view">. A page that spends XP can also show
+   what you have up in the header (purse).
 
    EGE.shell.ctx is what every page gets: { me, wallet, player, season },
    where me is the logged-in player's id or null.
@@ -90,6 +91,16 @@
     EGE.auth.signOut().then(function () {
       if (!(EGE.neon && EGE.neon.live)) { return refresh().then(function () { EGE.router.go(); }); }
     }).catch(function (err) { button.disabled = false; tell(err.message); });
+  }
+
+  /* the XP you have, in the header, for as long as the page that asked is up
+     (signal is the one its mount() got) */
+  function purse(xp, signal) {
+    var el = document.querySelector('.purse');
+    if (xp == null || signal.aborted) { return; }
+    el.innerHTML = icon('xp') + '<span class="sr-only">You have </span><b>' + Number(xp).toLocaleString('en-US') + '</b> <small>XP</small>';
+    el.hidden = false;
+    signal.addEventListener('abort', function () { el.hidden = true; });
   }
 
   function closeBell() {
@@ -188,6 +199,7 @@
     ctx: ctx,
     refresh: refresh,
     closeBell: closeBell,
+    purse: purse,
     logOut: logOut,
     tell: tell,
     takeNotice: takeNotice,

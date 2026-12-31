@@ -4,7 +4,8 @@
    top of css/style.css). index.html puts the right one on
    before anything is drawn: the one you picked, or else what your computer or
    phone is set to. The sun or moon by the bell switches, and this browser
-   remembers it.
+   remembers it. On a phone there's no button for now: Sam is putting the
+   switch in the settings, once there are any.
    ========================================================================== */
 
 (function () {
