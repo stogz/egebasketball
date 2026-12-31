@@ -191,12 +191,6 @@
     });
   }
 
-  /* the header stays at the top; once the page has gone under it, there's a
-     slight gradient below it (css/style.css, section 3) */
-  function down() { document.documentElement.toggleAttribute('data-down', window.scrollY > 2); }
-  window.addEventListener('scroll', down, { passive: true });
-  down();
-
   /* before anything has loaded: the bell is there if you were logged in */
   makeRoom(EGE.auth.kept());
   if (EGE.auth.kept()) { document.querySelector('.site-side').innerHTML = bellHtml('One moment.'); }

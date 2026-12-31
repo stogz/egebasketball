@@ -620,10 +620,18 @@
     return r;
   }
 
+  /* how tall one of the six is in a season: they're still growing in high
+     school, and in the NBA they're the height they picked (js/sample-data.js) */
+  function heightAt(p, year, nba) {
+    var i = Math.max(0, year - (T.classOf - 2));
+    return (!nba && p.grows && i < p.grows.length ? p.grows[i] : p.height) || null;
+  }
+
   /* one of the six as the game engine takes a player */
-  function playerOf(p, r) {
+  function playerOf(p, r, year) {
     var out = { id: p.id, name: p.first + ' ' + p.last, ratings: r, ovr: A.overall(r), pos: p.lean };
-    if (p.height) { out.height = p.height; }
+    var tall = heightAt(p, year);
+    if (tall) { out.height = tall; }
     return out;
   }
   function heightLabel(inches) { return inches ? Math.floor(inches / 12) + '-' + (inches % 12) : 'TBD'; }
@@ -635,11 +643,12 @@
     var c = careers(state)[p.id];
     var st = c.stage;
     var d = c.drafted;
+    var tall = heightAt(p, CFG.year, st.level === 'nba');
     return {
       id: p.id, first: p.first, last: p.last, name: p.first + ' ' + p.last,
       initials: p.first.charAt(0) + p.last.charAt(0),
-      team: c.team.name, teamShort: c.team.short, teamId: c.team.id || '', pos: 'TBD', jersey: 'TBD', weight: 'TBD',
-      height: heightLabel(p.height), inches: p.height || null, from: p.from || 'TBD',
+      team: c.team.name, teamShort: c.team.short, teamId: c.team.id || '', pos: 'TBD', jersey: 'TBD', weight: p.weight ? p.weight + ' lb' : 'TBD',
+      height: heightLabel(tall), inches: tall, nbaInches: p.height || null, from: p.from || 'TBD',
       conference: c.team.conf, experience: st.classYear || (st.level === 'nba' ? (st.seasonsInNba === 1 ? 'Rookie' : 'Year ' + st.seasonsInNba) : st.label),
       draft: d ? d.year + ' · Rd ' + d.round + ', No. ' + d.pick + ' · ' + d.team.abbr : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : 'TBD'),
       ovr: ovr, tier: A.tier(ovr), level: A.level(ovr).label, trend: live() ? null : p.trend,
@@ -700,14 +709,14 @@
   /* a season kept from before a change of position, height or school is
      played again */
   function hsKey(p, year) {
-    return [p.id, year, EGE.game.VERSION, SAMPLE_PROGRAM, p.lean, p.height || 0, SCH.sixSchools[p.id]].join(':');
+    return [p.id, year, EGE.game.VERSION, SAMPLE_PROGRAM, p.lean, heightAt(p, year) || 0, SCH.sixSchools[p.id]].join(':');
   }
   function hsSeason(p, year) {
     var key = hsKey(p, year);
     var store = hsStore();
     if (store[key]) { return store[key]; }
     var r = baseRatings(p, baseAt(p, year));
-    var me = playerOf(p, r);
+    var me = playerOf(p, r, year);
     var school = SCH.highSchoolOf(p.id);
     var us = EGE.hs.team(SAMPLE_PROGRAM, 'six:' + p.id + ':' + year, { with: [me], name: school.short });
     var games = EGE.hs.playSeason(us, 'six:' + p.id + ':' + year, { games: HS_GAMES, year: year });
@@ -746,7 +755,7 @@
       if (!store[key]) {
         if (!team) {
           var r = baseRatings(p, baseAt(p, year));
-          var me = playerOf(p, r);
+          var me = playerOf(p, r, year);
           team = { me: me, us: EGE.hs.team(SAMPLE_PROGRAM, 'six:' + p.id + ':' + year, { with: [me], name: SCH.highSchoolOf(p.id).short }) };
         }
         var res = EGE.hs.playGame(EGE.hs.withStreak(team.us, p.id, b), 'six:' + p.id + ':' + year, g.n - 1, null, { year: year });
@@ -811,7 +820,7 @@
     var sc = SCH.highSchools[schoolId];
     var mine = membersAt(schoolId).map(function (p) {
       var r = ratingsFor(p, state, year);
-      return { p: p, me: playerOf(p, r), streaks: [] };
+      return { p: p, me: playerOf(p, r, year), streaks: [] };
     });
     var us = EGE.hs.team(SAMPLE_PROGRAM, schoolSeed(schoolId, year), { with: mine.map(function (x) { return x.me; }), name: sc.short });
     if (n) {
@@ -970,7 +979,7 @@
     var key = 'camp:' + hsKey(p, T.classOf - 2) + ':' + camp.key + ':' + sig + ':' + Math.round(rep * 10);
     var store = hsStore();
     if (!store[key]) {
-      var me = playerOf(p, r);
+      var me = playerOf(p, r, T.classOf - 2);
       var res = CP.attend(camp.key, me, rep, SCH.highSchoolOf(p.id).state, 'six:' + p.id);
       res.games = res.games.map(function (g) { return Object.assign({}, g, { box: slimBox(g.box) }); });
       res.grade = res.grade.key;
@@ -1502,6 +1511,9 @@
       return ok(S.players.map(function (p) { return summary(p, state); }));
     },
 
+    /* how tall one of the six is now, in inches */
+    heightOf: function (id) { var p = find(id); return heightAt(p, CFG.year, careers(load())[id].stage.level === 'nba'); },
+
     /* Neon: GET /players?id=eq.<id>&select=*,player_ratings(*),games(*),boosters(*) */
     getPlayer: function (id) {
       var p = find(id);
@@ -1782,7 +1794,7 @@
 
     /* Everything on the Progression page is bought at once (Sam, 2026-12-30:
        plan it, then lock it in): all of it or, if the XP isn't there, none.
-         points    { rating: how many points }, at that height's prices (js/economy.js, builds)
+         points    { rating: how many points }, at the prices for his NBA height (js/economy.js, builds)
          training  { athletics rating: how many sessions }: +3 each, and the price doubles
                    every session. Then a d12: 1 = overtrained (the 3 back off), 2-3 = sore
                    (-1 to a random rating), 4-12 = clean
@@ -2191,7 +2203,7 @@
       var all = repAll(load());
       var six = S.players.map(function (p) {
         var hs = SCH.highSchoolOf(p.id) || {};
-        return { id: p.id, name: p.first + ' ' + p.last, pos: p.lean, height: p.height || null, school: hs.undecided ? 'High school undecided' : hs.short, city: hs.city || '', state: hs.state || '',
+        return { id: p.id, name: p.first + ' ' + p.last, pos: p.lean, height: heightAt(p, CFG.year), school: hs.undecided ? 'High school undecided' : hs.short, city: hs.city || '', state: hs.state || '',
           college: '', honors: {}, grade: all ? all[p.id].standing.grade : 0 };
       });
       var strip = function (o) { var c = Object.assign({}, o); delete c.score; delete c.honors; if (o.six) { delete c.grade; delete c.gap; } return c; };

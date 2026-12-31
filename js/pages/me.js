@@ -6,16 +6,21 @@
      #me/progression     Progression   js/pages/me-progression.js (#shop too)
      #me/contracts       Contracts     js/pages/me-contracts.js
 
+   Over the tabs, on all of them, is a widget with who you are: headshot,
+   name, height, weight, age, team and overall.
+
    A tab is a function in a file of its own that fills a box:
-     EGE.dashboard.stats = function (box, me, signal) { ... };
-   To add one, write that and give it a line in TABS. The button to log out
-   is under all of them.
+     EGE.dashboard.stats = function (box, me, signal, changed) { ... };
+   It calls changed() when it did something that can change your overall. To
+   add one, write that and give it a line in TABS. The button to log out is
+   under all of them.
    ========================================================================== */
 
 (function () {
   'use strict';
 
   var EGE = window.EGE;
+  var esc = EGE.ui.esc;
 
   var TABS = [
     { key: 'stats', label: 'Stats' },
@@ -25,17 +30,50 @@
   /* addresses from before the tabs, and where that is now */
   var MOVED = { schedule: 'stats', sponsors: 'contracts', career: 'contracts' };
 
+  /* --- who you are ----------------------------------------------------------- */
+
+  /* p: EGE.data.getPlayer()'s, or the header's copy of it (EGE.shell.ctx) */
+  function facts(p) {
+    var pounds = parseInt(p.weight, 10);
+    var school = EGE.schools.highSchoolOf(p.id);
+    var tbd = function (what) { return '<span class="dim">' + what + '</span>'; };
+    return '<div class="six__about"><p>' + (p.inches ? Math.floor(p.inches / 12) + '\'' + p.inches % 12 + '"' : tbd('Height TBD')) + ' · ' + (pounds ? pounds + ' lb' : tbd('TBD lb')) + '</p>' +
+      '<p>' + p.age + ' years old</p>' +
+      '<p class="dim">' + esc(school && school.name === p.team ? EGE.schools.called(school) : p.team) + '</p></div>' +
+      '<p class="six__ovr"><span class="six__label">OVR</span>' + p.ovr + '</p>';
+  }
+  /* laid out like the player's widget on Home, with the name in it, large, and
+     the overall at the right end */
+  function whoWidget(p) {
+    var own = EGE.sample.players.filter(function (x) { return x.id === p.id; })[0];
+    return '<section class="widget" data-widget="me-player" data-icon="players" data-color="' + (own ? own.color : 'blue') + '" data-title="Player Dashboard">' +
+      '<div class="six who"><img class="six__shot" src="img/headshots/' + esc(p.id) + '.webp" alt="" width="600" height="440">' +
+      '<div class="who__text"><p class="who__name">' + esc(p.name).replace(' ', ' <br>') + '</p><div class="who__facts" data-who>' + facts(p) + '</div></div></div></section>';
+  }
+
   EGE.dashboard = {};
 
   EGE.view('me', {
     title: 'Player Dashboard', tab: 'me', own: true,
     mount: function (ctx, arg, signal) {
       var tab = TABS.filter(function (t) { return t.key === (MOVED[arg] || arg); })[0] || TABS[0];
-      document.querySelector('[data-tabs]').innerHTML = TABS.map(function (t) {
+      var nav = document.querySelector('[data-tabs]');
+      nav.innerHTML = TABS.map(function (t) {
         return '<a href="#me' + (t === TABS[0] ? '' : '/' + t.key) + '"' + (t === tab ? ' aria-current="page"' : '') + '>' + t.label + '</a>';
       }).join('');
       document.title = document.title.replace('Player Dashboard', tab.label);
-      EGE.dashboard[tab.key](document.querySelector('[data-inside]'), ctx.me, signal);
+
+      nav.insertAdjacentHTML('beforebegin', whoWidget(ctx.player));
+      EGE.widgets.build(nav.parentNode);
+      var changed = function () {
+        return EGE.data.getPlayer(ctx.me).then(function (p) {
+          ctx.player = p;
+          if (!signal.aborted) { document.querySelector('[data-who]').innerHTML = facts(p); }
+        });
+      };
+      changed();      /* the header's copy can be from before your last points */
+
+      EGE.dashboard[tab.key](document.querySelector('[data-inside]'), ctx.me, signal, changed);
       document.querySelector('[data-logout]').addEventListener('click', function (e) { EGE.shell.logOut(e.currentTarget); });
     }
   });

@@ -195,7 +195,7 @@ function boot(preview) {
   vm.createContext(box);
   ['js/config.js', 'js/rng.js', 'js/timeline.js', 'js/attributes.js', 'js/franchises.js', 'js/identities.js',
     'js/lineup.js', 'js/economy.js', 'js/management.js', 'js/league.js', 'js/schools.js', 'js/class-1997.js', 'js/draft.js',
-    'js/real-data.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js', 'js/streaks.js', 'js/camps.js',
+    'js/real-data.js', 'js/real.js', 'js/sim-model.js', 'js/game.js', 'js/season.js', 'js/highschool.js', 'js/prospects.js', 'js/streaks.js', 'js/camps.js',
     'js/sample-data.js', 'js/data.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), box, { filename: f }); });
   return { EGE: box.window.EGE, store: store };
 }
@@ -203,13 +203,23 @@ function boot(preview) {
   var b = boot('hs-junior');
   var D = b.EGE.data;
   var SCH = b.EGE.schools;
-  var want = { stogsdill: ['7-0', 'Chicago, IL', 'IL'], stewart: ['6-1', 'Willits, CA', 'CA'], parr: ['6-5', 'Wilmington, NC', 'NC'], clark: ['6-4', 'Santa Monica, CA', 'CA'],
-    hatch: ['6-10', 'Seattle, WA', 'WA'], vitel: ['6-5', 'Bloomington, IL', 'IL'] };
+  var want = { stogsdill: [84, 'Chicago, IL', 'IL'], stewart: [73, 'Willits, CA', 'CA'], parr: [80, 'Wilmington, NC', 'NC'], clark: [76, 'Santa Monica, CA', 'CA'],
+    hatch: [82, 'Seattle, WA', 'WA'], vitel: [77, 'Bloomington, IL', 'IL'] };
   var list = await D.listPlayers();
   list.forEach(function (p) {
     var s = SCH.highSchoolOf(p.id);
     var w = want[p.id];
-    check(p.name + ': ' + p.height + ', from ' + p.from + ', ' + s.name, p.height === w[0] && p.from === w[1] && s.state === w[2] && s.opponents.length === 16);
+    check(p.name + ': ' + ft(p.nbaInches) + ' in the NBA, from ' + p.from + ', ' + s.name, p.nbaInches === w[0] && p.from === w[1] && s.state === w[2] && s.opponents.length === 16);
+  });
+  /* taller every season until the NBA, and never out of nowhere */
+  var years = { 'hs-junior': 0, 'hs-senior': 1, 'college-fr': 2, 'rookie': 3 };
+  var grown = {};
+  for (var when of Object.keys(years)) {
+    (await boot(when).EGE.data.listPlayers()).forEach(function (p) { (grown[p.id] = grown[p.id] || []).push(p.inches); });
+  }
+  list.forEach(function (p) {
+    var g = grown[p.id];
+    check(p.name + ' grows: ' + g.map(ft).join(', '), g[3] === p.nbaInches && g.every(function (x, i) { return !i || (x > g[i - 1] && x - g[i - 1] <= 3); }));
   });
   check('Everyone has picked a school', !list.some(function (p) { return SCH.highSchoolOf(p.id).undecided; }));
   check('Andrew goes to school with Tracy McGrady', b.EGE.class1997.players.some(function (r) { return r[0] === 'Tracy McGrady' && r[3] === SCH.highSchoolOf('parr').name; }));
@@ -218,14 +228,14 @@ function boot(preview) {
   for (var i = 0; i < list.length; i += 1) {
     for (var key of ['three', 'dreb', 'vision']) {
       var p = await D.getPlayer(list[i].id);
-      var due = X.costFor(p.ratings[key], 1, X.skillFactor(key, p.inches));
+      var due = X.costFor(p.ratings[key], 1, X.skillFactor(key, p.nbaInches));
       var got = await D.buyPlan(p.id, { points: { [key]: 1 } });
       if (got.cost !== due) { wrong.push(p.last + ' ' + key + ' ' + got.cost + ', due ' + due); }
     }
   }
-  check('The shop charges each of them the price for their own height', !wrong.length, wrong.join('; '));
-  var three = list.map(function (p) { return p.last + ' ' + X.pointCost(70, X.skillFactor('three', p.inches)); });
-  var reb = list.map(function (p) { return p.last + ' ' + X.pointCost(70, X.skillFactor('dreb', p.inches)); });
+  check('The shop charges each of them the price for their own NBA height', !wrong.length, wrong.join('; '));
+  var three = list.map(function (p) { return p.last + ' ' + X.pointCost(70, X.skillFactor('three', p.nbaInches)); });
+  var reb = list.map(function (p) { return p.last + ' ' + X.pointCost(70, X.skillFactor('dreb', p.nbaInches)); });
   console.log('        a three-point point at 70: ' + three.join(', ') + '\n        a defensive-rebounding point at 70: ' + reb.join(', '));
 
   console.log('\n' + (failed ? failed + ' check(s) failed.' : 'All on target.'));
