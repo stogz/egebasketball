@@ -15,14 +15,15 @@
   var FIRST = 1995;
 
   /* at his best, a game: twos and threes tried and what goes in, free throws,
-     and the rest. nba: his teams (js/franchises.js) and how long he stays */
+     and the rest. college (js/schools.js) and nba, his teams (js/franchises.js):
+     how many years at each */
   var CAREERS = {
-    stogsdill: { pos: 'C', college: ['Missouri', 2], nba: [['gsw', 4], ['chi', 6]], best: { min: 37, fga2: 15.5, two: .57, fga3: .4, three: .24, fta: 7.1, ft: .72, reb: 12.6, ast: 2.7, stl: .8, blk: 2.7, tov: 2.4 } },
-    stewart: { pos: 'PG', college: ['UCLA', 2], nba: [['sac', 7], ['lal', 3]], best: { min: 39, fga2: 14.6, two: .51, fga3: 5.6, three: .38, fta: 7.4, ft: .85, reb: 5.2, ast: 8.4, stl: 1.9, blk: .4, tov: 3.2 } },
-    parr: { pos: 'SG', college: ['Wake Forest', 2], nba: [['tor', 5], ['orl', 5]], best: { min: 38, fga2: 14.2, two: .5, fga3: 6.2, three: .39, fta: 5.8, ft: .83, reb: 6.1, ast: 5.4, stl: 1.5, blk: .6, tov: 2.6 } },
-    clark: { pos: 'SG', college: ['Stanford', 3], nba: [['mil', 3], ['okc', 6]], best: { min: 36, fga2: 9.1, two: .49, fga3: 8.3, three: .42, fta: 3.6, ft: .9, reb: 3.6, ast: 4.8, stl: 1.3, blk: .2, tov: 1.9 } },
-    hatch: { pos: 'PF', college: ['Washington', 2], nba: [['por', 10]], best: { min: 36, fga2: 13.4, two: .54, fga3: .6, three: .29, fta: 5.6, ft: .74, reb: 11.4, ast: 2.4, stl: .9, blk: 2.1, tov: 2.1 } },
-    vitel: { pos: 'SF', college: ['Illinois', 2], nba: [['ind', 2], ['bos', 8]], best: { min: 38, fga2: 13.1, two: .51, fga3: 4.6, three: .37, fta: 5.9, ft: .81, reb: 7.2, ast: 4.1, stl: 1.7, blk: .7, tov: 2.5 } }
+    stogsdill: { pos: 'C', college: ['missouri', 2], nba: [['gsw', 4], ['chi', 6]], best: { min: 37, fga2: 15.5, two: .57, fga3: .4, three: .24, fta: 7.1, ft: .72, reb: 12.6, ast: 2.7, stl: .8, blk: 2.7, tov: 2.4 } },
+    stewart: { pos: 'PG', college: ['ucla', 2], nba: [['sac', 7], ['lal', 3]], best: { min: 39, fga2: 14.6, two: .51, fga3: 5.6, three: .38, fta: 7.4, ft: .85, reb: 5.2, ast: 8.4, stl: 1.9, blk: .4, tov: 3.2 } },
+    parr: { pos: 'SG', college: ['wakeforest', 2], nba: [['tor', 5], ['orl', 5]], best: { min: 38, fga2: 14.2, two: .5, fga3: 6.2, three: .39, fta: 5.8, ft: .83, reb: 6.1, ast: 5.4, stl: 1.5, blk: .6, tov: 2.6 } },
+    clark: { pos: 'SG', college: ['stanford', 3], nba: [['mil', 3], ['okc', 6]], best: { min: 36, fga2: 9.1, two: .49, fga3: 8.3, three: .42, fta: 3.6, ft: .9, reb: 3.6, ast: 4.8, stl: 1.3, blk: .2, tov: 1.9 } },
+    hatch: { pos: 'PF', college: ['washington', 2], nba: [['por', 10]], best: { min: 36, fga2: 13.4, two: .54, fga3: .6, three: .29, fta: 5.6, ft: .74, reb: 11.4, ast: 2.4, stl: .9, blk: 2.1, tov: 2.1 } },
+    vitel: { pos: 'SF', college: ['illinois', 2], nba: [['ind', 2], ['bos', 8]], best: { min: 38, fga2: 13.1, two: .51, fga3: 4.6, three: .37, fta: 5.9, ft: .81, reb: 7.2, ast: 4.1, stl: 1.7, blk: .7, tov: 2.5 } }
   };
   /* how much of that he does, season by season */
   var HS = [.8, 1];
@@ -67,13 +68,13 @@
     var seasons = [];
     var last;
     function season(team, regular, playoffs) {
-      seasons.push({ year: year, season: EGE.timeline.seasonLabel(year), age: year - born, team: team, pos: c.pos, reg: total(regular), po: playoffs ? total(playoffs) : null });
+      seasons.push({ year: year, season: EGE.timeline.seasonLabel(year), age: year - born, team: team.abbr, teamName: team.full || team.name, pos: c.pos, reg: total(regular), po: playoffs ? total(playoffs) : null });
       last = regular;
       year += 1;
     }
 
-    HS.forEach(function (k) { season(EGE.schools.highSchoolOf(id).short, games(16, k, 28, 1, 4, 60)); });
-    COLLEGE.slice(0, c.college[1]).forEach(function (k, i) { season(c.college[0], games(28 + Math.floor(rnd() * 8), k, 29 + i * 2, i ? 1 : .7, 4, 73)); });
+    HS.forEach(function (k) { season(EGE.schools.highSchoolOf(id), games(16, k, 28, 1, 4, 60)); });
+    COLLEGE.slice(0, c.college[1]).forEach(function (k, i) { season(EGE.schools.college[c.college[0]], games(28 + Math.floor(rnd() * 8), k, 29 + i * 2, i ? 1 : .7, 4, 73)); });
     var n = 0;
     c.nba.forEach(function (stay) {
       for (var i = 0; i < stay[1]; i += 1) {
@@ -82,7 +83,7 @@
         var hurt = rnd() < .2 ? 15 + Math.floor(rnd() * 25) : Math.floor(rnd() * 9);
         var good = k * 6 - 3.5 + bell() * 2;
         var minutes = c.best.min * (.6 + .4 * k);
-        season(team.abbr, games(82 - hurt, k, minutes, n ? 1 : .55, good, 95), rnd() < .25 + good * .15 ? games(4 + Math.floor(rnd() * 18), k * 1.03, minutes + 2, 1, good / 2, 92) : null);
+        season(team, games(82 - hurt, k, minutes, n ? 1 : .55, good, 95), rnd() < .25 + good * .15 ? games(4 + Math.floor(rnd() * 18), k * 1.03, minutes + 2, 1, good / 2, 92) : null);
         n += 1;
       }
     });

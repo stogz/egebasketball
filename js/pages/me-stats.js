@@ -67,7 +67,7 @@
   var WHO = [
     { label: 'Season', of: function (s) { return s.year; }, text: function (s) { return s.season; } },
     { label: 'Age', of: function (s) { return s.age; } },
-    { label: 'Team', of: function (s) { return s.team; }, words: true }
+    { label: 'Team', of: function (s) { return s.team; }, words: true, full: function (s) { return s.teamName; } }
   ];
   var SHEETS = {
     per: WHO.concat([
@@ -134,16 +134,16 @@
       return (x < y ? 1 : -1) * (down ? 1 : -1) * (at.words ? -1 : 1);      /* words go from A to Z first */
     });
     var look = function (col, i) { return [col.words ? 'is-words' : '', i === by ? 'is-by' : ''].join(' ').trim(); };
-    var td = function (col, i, inside) {
+    var td = function (col, i, inside, title) {
       var tag = i ? 'td' : 'th scope="row"';
-      return '<' + tag + ' class="' + look(col, i) + '">' + inside + '</' + (i ? 'td' : 'th') + '>';
+      return '<' + tag + ' class="' + look(col, i) + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + inside + '</' + (i ? 'td' : 'th') + '>';
     };
     var all = together(rows.map(function (s) { return s[kind]; }));
     return '<thead><tr>' + cols.map(function (col, i) {
       return '<th scope="col" class="' + look(col, i) + '"' + (i === by ? ' aria-sort="' + (down === !col.words ? 'descending' : 'ascending') + '"' : '') + '>' +
         '<button type="button" data-by="' + i + '"' + (col.name ? ' title="' + col.name + '"' : '') + '>' + col.label + '</button></th>';
     }).join('') + '</tr></thead><tbody>' + (rows.length ? rows.map(function (s) {
-      return '<tr>' + cols.map(function (col, i) { return td(col, i, col.text ? col.text(s) : cell(col, value(col, s))); }).join('') + '</tr>';
+      return '<tr>' + cols.map(function (col, i) { return td(col, i, col.text ? col.text(s) : cell(col, value(col, s)), col.full && col.full(s)); }).join('') + '</tr>';
     }).join('') : '<tr><td class="sheet__none" colspan="' + cols.length + '"><span>No playoff games yet.</span></td></tr>') + '</tbody>' +
       (rows.length ? '<tfoot><tr>' + cols.map(function (col, i) { return td(col, i, i ? (col.n ? cell(col, number(col, all)) : '') : 'Career'); }).join('') + '</tr></tfoot>' : '');
   }

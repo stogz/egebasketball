@@ -1302,18 +1302,18 @@
     var st = T.stage(c, year);
     if (st.level === 'hs') {
       var hs = SCH.highSchools[c.highSchool];
-      return { kind: 'hs', name: hs.name, short: hs.short, conf: hs.league, place: hs.city ? hs.city + ', ' + hs.state : 'TBD' };
+      return { kind: 'hs', name: hs.name, short: hs.short, abbr: hs.abbr, conf: hs.league, place: hs.city ? hs.city + ', ' + hs.state : 'TBD' };
     }
     if (st.level === 'college') {
       var col = c.college ? SCH.college[c.college] : null;
-      return col ? { kind: 'college', id: col.id, name: col.name, short: col.name, conf: col.conf }
-        : { kind: 'college', name: 'Undecided', short: 'TBD', conf: 'TBD' };
+      return col ? { kind: 'college', id: col.id, name: col.name, short: col.name, abbr: col.abbr, conf: col.conf }
+        : { kind: 'college', name: 'Undecided', short: 'TBD', abbr: 'TBD', conf: 'TBD' };
     }
     if (st.level === 'nba' && c.drafted) {
       var f = EGE.franchises.forSeason(year).filter(function (t) { return t.id === c.drafted.team.id; })[0] || c.drafted.team;
-      return { kind: 'nba', id: f.id, name: f.full, short: f.abbr, conf: f.conf + 'ern Conference' };
+      return { kind: 'nba', id: f.id, name: f.full, short: f.abbr, abbr: f.abbr, conf: f.conf + 'ern Conference' };
     }
-    return { kind: 'fa', name: 'Free agent', short: 'FA', conf: '—' };
+    return { kind: 'fa', name: 'Free agent', short: 'FA', abbr: 'FA', conf: '—' };
   }
 
   /* sample season averages by level (the sample stats are NBA numbers) */
@@ -1566,8 +1566,8 @@
 
     tally: tally,
 
-    /* every season so far, oldest first: { year, season, age, team, pos, reg,
-       po }. reg and po (the playoffs) are totals like tally()'s, or null. High
+    /* every season so far, oldest first: { year, season, age, team (three
+       letters), teamName, pos, reg, po }. reg and po (the playoffs) are totals like tally()'s, or null. High
        school is the games played so far, and has no playoffs yet; the NBA is
        the sim's (js/sim-data.js), which doesn't count double-doubles.
        Nobody plays college games yet. */
@@ -1579,7 +1579,8 @@
       var fromSim = function (t) { return t ? Object.assign({ dd: null, td: null }, t, { gp: t.g, reb: t.oreb + t.dreb }) : null; };
       var out = [];
       for (var y = T.first; y <= CFG.year; y += 1) {
-        out.push({ year: y, season: T.seasonLabel(y), age: y - p.born, team: teamOf(c, y).short, pos: 'TBD', level: T.stage(c, y).level, reg: null, po: null });
+        var tm = teamOf(c, y);
+        out.push({ year: y, season: T.seasonLabel(y), age: y - p.born, team: tm.abbr, teamName: tm.name, pos: 'TBD', level: T.stage(c, y).level, reg: null, po: null });
       }
       return Promise.all(out.map(function (s) {
         if (s.level === 'hs') { s.reg = tally(hsSeasonFor(p, s.year, state).games.slice(0, hsPlayed(s.year)).map(function (g) { return g.box; })); }
