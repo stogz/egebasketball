@@ -71,7 +71,7 @@ shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a fil
 - **Stats** (`me-stats.js`): season averages, the last three games (or all of the last week's),
   and the whole career, a season a row: per game, and in totals. Those two sort by any column,
   have a career row at the bottom and a switch for the regular season or the playoffs. Under them
-  the game log: every game of the season you pick, first to last with the playoffs at the bottom
+  the game log: every game of the season you pick, first to last, the playoffs in the same list
   (no switch there), the ones he missed and why, with shooting as
   makes and attempts (Field goal data on) or as percentages, and a Hoop score at the end: points,
   1.2 a rebound, 1.5 an assist, 3 a steal or a block, minus turnovers (`hoop`, the NBA's and
