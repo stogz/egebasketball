@@ -286,7 +286,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .sheet__none span { position: sticky; left: 0; display: block; width: min(100%, 100vw - 40px); padding: 32px 12px; color: var(--dim); text-align: center; }
 
 /* the game log: which season and which shooting, over a table that scrolls by
-   itself, so what the columns are and the average stay in sight */
+   itself, so what the columns are and the averages stay in sight. The playoffs
+   are last, under a bar with their name, and have an average of their own */
 .log { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .log__season { display: flex; height: 40px; border: 2px solid var(--c); border-radius: 5px; background: var(--bg); }
 .log__season select {
@@ -304,12 +305,16 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .onoff__box::before { content: ""; display: block; width: 16px; height: 16px; border-radius: 2px; background: var(--dim); transition: transform .15s; }
 .onoff[aria-checked="true"] .onoff__box { border-color: var(--c-lit); background: var(--c-lit); }
 .onoff[aria-checked="true"] .onoff__box::before { background: var(--on-lit); transform: translateX(22px); }
-.log + .sheet { max-height: min(640px, 72vh); overflow-y: auto; }
+.log + .sheet { --foot: 42px; max-height: min(640px, 72vh); overflow-y: auto; }
 .log + .sheet thead th, .log + .sheet tfoot > tr > * { position: sticky; z-index: 2; background: var(--panel); }
 .log + .sheet thead th { top: 0; box-shadow: 0 1px var(--line); }
-.log + .sheet tfoot > tr > * { bottom: 0; }
+.log + .sheet tfoot > tr > * { bottom: 0; height: var(--foot); padding-block: 0; }
+.log + .sheet tfoot > tr:not(:last-child) > * { bottom: var(--foot); }
+.log + .sheet tfoot > tr + tr > * { border-top: 1px solid var(--line); }
 .log + .sheet thead tr > :first-child, .log + .sheet tfoot tr > :first-child { z-index: 3; box-shadow: 1px 0 var(--line), 0 1px var(--line); }
 .log + .sheet tbody tr:first-child > * { border-top: 0; }
+.sheet tr > .sheet__part { padding: 0; border-top: 1px solid var(--c); background: var(--c-deep); box-shadow: none; }
+.sheet__part span { position: sticky; left: 0; display: inline-block; padding: 8px 12px; font-family: var(--font-pixel); font-size: 14px; }
 .sheet__at { display: inline-block; width: 2ch; color: var(--dim); }
 .sheet .sheet__out { color: var(--dim); text-align: left; }
 .sheet__out span { position: sticky; left: 84px; }
@@ -638,6 +643,8 @@ body:has(.skills) { overflow-anchor: none; }
   .sheet button { font-size: 12px; }
   .switch .slide__tab { padding: 0 7px; font-size: 12px; }
   .log { padding: 8px 10px; }
+  .log + .sheet { --foot: 38px; }
+  .sheet__part span { font-size: 12px; }
   .log__step { width: 34px; }
   .log__season select { padding: 0 24px 0 8px; background-position: right 12px center, right 6px center; }
   .onoff { gap: 8px; font-size: 12px; line-height: 1.2; }

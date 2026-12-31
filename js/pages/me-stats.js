@@ -1,10 +1,10 @@
 /* ==========================================================================
    EGE '99: Player Dashboard, Stats. #me
    Your averages this season and your last few games, then your career, a
-   season a row: per game, and in totals. Under them the game log: every game
-   of the season you pick, the ones you missed too. All three sort by any
-   column and have a switch for the regular season or the playoffs. Somebody
-   else's page is the same.
+   season a row: per game, and in totals, with a switch for the regular season
+   or the playoffs. Under them the game log: every game of the season you pick,
+   the ones you missed too, the playoffs last. All three sort by any column.
+   Somebody else's page is the same.
 
    DEMO for now: with js/demo-stats.js on the page every number is a made-up
    one from there. Without it they're the games that were really played
@@ -61,7 +61,8 @@
   /* a column: its label, what it stands for (name), the number out of a row's
      totals (n; t: EGE.data.tally()'s, of a season or of one game) and how
      that's written (as; along the bottom too, unless it has a foot). The
-     first few have words from the season or game itself (of, text; s) */
+     first few have words from the season or game itself (of, text; s), or the
+     day it was (when) */
   function tenth(n) { return n.toFixed(1); }
   function whole(n) { return Math.round(n).toLocaleString('en-US'); }
   function signed(n) { return sign(n) + Math.abs(n).toFixed(1); }
@@ -122,7 +123,7 @@
   /* the game log. Its shooting is either what went up and in or percentages */
   function each(label, name, key) { return { label: label, name: name, n: per(key), as: whole, foot: tenth }; }
   var GAME = [
-    { label: 'Date', of: function (g) { return g.date; }, text: function (g) { return T.fmt(T.parse(g.date), false); } },
+    { label: 'Date', of: function (g) { return g.date; }, when: true, text: function (g) { return T.fmt(T.parse(g.date), false); } },
     { label: 'Opp', name: 'Opponent', of: function (g) { return g.opp; }, words: true, full: function (g) { return g.oppName; }, text: function (g) { return '<span class="sheet__at">' + (g.home ? 'vs' : '@') + '</span> ' + esc(g.opp); } },
     { label: 'Score', name: 'Won or lost, and by how much', of: function (g) { return g.us - g.them; }, left: true, text: function (g) { return '<span class="' + (g.won ? 'won">W' : 'lost">L') + '</span> ' + g.us + '–' + g.them; } },
     { label: 'GS', name: 'Started', n: sum('gs'), as: whole },
@@ -153,66 +154,77 @@
     return out;
   }
 
-  /* rows: { s: the season or the game, t: its totals, say: words in place of
-     its numbers }. by: the column it's sorted by, down: most first. end: what
-     the last row is called, none: what it says without any rows */
-  function sheet(cols, rows, by, down, end, none) {
+  /* parts: one after the other, each sorted by itself: { rows, title: over
+     them (not over the first), end: what its row along the bottom is called }.
+     rows: { s: the season or the game, t: its totals, say: words in place of
+     its numbers }. by: the column it's sorted by, down: most first. none: what
+     it says without any rows */
+  function sheet(cols, parts, by, down, none) {
     var number = function (col, t) { return t && t.gp ? col.n(t) : null; };
     var value = function (col, r) { return col.of ? col.of(r.s) : number(col, r.t); };
     var cell = function (col, n, as) { return n == null ? '–' : as ? as(n) : esc(String(n)); };
     var at = cols[by];
-    rows = rows.slice().sort(function (a, b) {
+    var compare = function (a, b) {
       var x = value(at, a);
       var y = value(at, b);
       if (x === y) { return 0; }
       if (x == null || y == null) { return x == null ? 1 : -1; }      /* nothing to compare: last, either way */
       return (x < y ? 1 : -1) * (down ? 1 : -1) * (at.words ? -1 : 1);      /* words go from A to Z first */
-    });
+    };
     var words = cols.filter(function (col) { return col.of; }).length;
     var look = function (col, i) { return [col.words || col.left ? 'is-words' : '', i === by ? 'is-by' : ''].join(' ').trim(); };
     var td = function (col, i, inside, title) {
       var tag = i ? 'td' : 'th scope="row"';
       return '<' + tag + ' class="' + look(col, i) + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + inside + '</' + (i ? 'td' : 'th') + '>';
     };
-    var all = together(rows.map(function (r) { return r.t; }));
+    var row = function (r) {
+      return '<tr>' + (r.say ? cols.slice(0, words) : cols).map(function (col, i) { return td(col, i, col.text ? col.text(r.s) : cell(col, value(col, r), col.as), col.full && col.full(r.s)); }).join('') +
+        (r.say ? '<td class="sheet__out" colspan="' + (cols.length - words) + '"><span>' + esc(r.say) + '</span></td>' : '') + '</tr>';
+    };
+    var foot = function (part) {
+      var all = together(part.rows.map(function (r) { return r.t; }));
+      return all.gp ? '<tr>' + cols.map(function (col, i) { return td(col, i, i ? (col.n ? cell(col, number(col, all), col.foot || col.as) : '') : part.end); }).join('') + '</tr>' : '';
+    };
+    parts = parts.filter(function (part) { return part.rows.length; });
+    var order = at.when && down ? parts.slice().reverse() : parts;      /* the last game first: the last part too */
+    var feet = parts.map(foot).join('');
     return '<thead><tr>' + cols.map(function (col, i) {
       return '<th scope="col" class="' + look(col, i) + '"' + (i === by ? ' aria-sort="' + (down === !col.words ? 'descending' : 'ascending') + '"' : '') + '>' +
         '<button type="button" data-by="' + i + '"' + (col.name ? ' title="' + col.name + '"' : '') + '>' + col.label + '</button></th>';
-    }).join('') + '</tr></thead><tbody>' + (rows.length ? rows.map(function (r) {
-      return '<tr>' + (r.say ? cols.slice(0, words) : cols).map(function (col, i) { return td(col, i, col.text ? col.text(r.s) : cell(col, value(col, r), col.as), col.full && col.full(r.s)); }).join('') +
-        (r.say ? '<td class="sheet__out" colspan="' + (cols.length - words) + '"><span>' + esc(r.say) + '</span></td>' : '') + '</tr>';
-    }).join('') : '<tr><td class="sheet__none" colspan="' + cols.length + '"><span>' + none + '</span></td></tr>') + '</tbody>' +
-      (all.gp ? '<tfoot><tr>' + cols.map(function (col, i) { return td(col, i, i ? (col.n ? cell(col, number(col, all), col.foot || col.as) : '') : end); }).join('') + '</tr></tfoot>' : '');
+    }).join('') + '</tr></thead><tbody>' + (order.map(function (part, i) {
+      return (i ? '<tr><th class="sheet__part" scope="rowgroup" colspan="' + cols.length + '"><span>' + part.title + '</span></th></tr>' : '') + part.rows.slice().sort(compare).map(row).join('');
+    }).join('') || '<tr><td class="sheet__none" colspan="' + cols.length + '"><span>' + none + '</span></td></tr>') + '</tbody>' + (feet && '<tfoot>' + feet + '</tfoot>');
   }
 
-  /* bar: what's between the header and the table */
-  function sheetWidget(key, icon, title, color, rows, bar) {
+  var KINDS = '<button class="slide__tab" type="button" data-kind="reg" aria-label="Regular season">Regular</button><button class="slide__tab" type="button" data-kind="po">Playoffs</button>';
+  /* top: what's over the table. Without one there's the switch in the header */
+  function sheetWidget(key, icon, title, color, rows, top) {
     return '<section class="widget" data-widget="me-' + key + '" data-icon="' + icon + '" data-color="' + color + '" data-title="' + title + '" data-sheet="' + key + '">' +
-      '<div class="switch slide--inpage" data-head role="group" aria-label="' + title + ': which games">' +
-      '<button class="slide__tab" type="button" data-kind="reg" aria-label="Regular season">Regular</button><button class="slide__tab" type="button" data-kind="po">Playoffs</button></div>' +
-      (bar || '') + '<div class="sheet" role="region" tabindex="0" aria-label="' + title + ', ' + rows + ' a row"><table></table></div></section>';
+      (top || '<div class="switch slide--inpage" data-head role="group" aria-label="' + title + ': which games">' + KINDS + '</div>') + '<div class="sheet" role="region" tabindex="0" aria-label="' + title + ', ' + rows + ' a row"><table></table></div></section>';
   }
-  /* get(kind): { cols, rows, none } for sheet(), kind 'reg' or 'po'. It starts
-     out sorted by the first column, down: the last one first. Gives back what
-     draws it again */
-  function runSheet(widget, end, down, get) {
+  /* get(kind): { cols, parts, none } for sheet(), kind 'reg' or 'po' where
+     there's a switch. In the order they were played until you pick a column.
+     Gives back what draws it again */
+  function runSheet(widget, get) {
     var table = widget.querySelector('table');
     var bar = widget.querySelector('.switch');
     var kind = 'reg';
     var by = null;           /* the label of the column it's sorted by. null, or not there any more: the first */
-    var first = down;
+    var down = false;
     function draw() {
       var got = get(kind);
       var at = got.cols.map(function (col) { return col.label; }).indexOf(by);
-      if (at < 0) { at = 0; by = got.cols[0].label; down = first; }
-      table.innerHTML = sheet(got.cols, got.rows, at, down, end, got.none);
+      if (at < 0) { at = 0; by = got.cols[0].label; down = false; }
+      table.innerHTML = sheet(got.cols, got.parts, at, down, got.none);
     }
-    var slider = EGE.slide(bar, function (button) {
-      kind = button.getAttribute('data-kind');
-      slider.mark(button);
-      draw();
-    });
-    slider.mark(bar.querySelector('button'));
+    if (bar) {
+      var slider = EGE.slide(bar, function (button) {
+        kind = button.getAttribute('data-kind');
+        slider.mark(button);
+        draw();
+      });
+      slider.mark(bar.querySelector('button'));
+    }
     table.addEventListener('click', function (e) {
       var button = e.target.closest('[data-by]');
       if (!button) { return; }
@@ -229,10 +241,10 @@
 
   function runCareer(widget, seasons) {
     var cols = SHEETS[widget.getAttribute('data-sheet')];
-    runSheet(widget, 'Career', false, function (kind) {
+    runSheet(widget, function (kind) {
       /* a season with no playoffs isn't in them, but this one is up before its first game */
       var rows = seasons.filter(function (s) { return kind === 'reg' || s.po; });
-      return { cols: cols, rows: rows.map(function (s) { return { s: s, t: s[kind] }; }), none: 'No playoff games yet.' };
+      return { cols: cols, parts: [{ rows: rows.map(function (s) { return { s: s, t: s[kind] }; }), end: 'Career' }], none: 'No playoff games yet.' };
     });
   }
 
@@ -253,14 +265,18 @@
     var shots = false;
     try { shots = window.localStorage.getItem(SHOTS_KEY) === '1'; } catch (e) { /* percentages */ }
 
-    var draw = runSheet(widget, 'Average', true, function (kind) {
-      return {
-        cols: GAME.concat(shots ? SHOTS : PERCENTS, GAME_END),
-        rows: games.filter(function (g) { return g.po === (kind === 'po'); }).reverse().map(function (g) {
+    var draw = runSheet(widget, function () {
+      var rows = function (po) {
+        return games.filter(function (g) { return g.po === po; }).map(function (g) {
           var t = data.tally([g.box]);
           return { s: g, t: t, say: t.gp ? '' : g.out ? 'Out: ' + g.out.toLowerCase() : 'Didn’t play' };
-        }),
-        none: (kind === 'po' ? 'No playoff games in ' : 'No games yet in ') + season.season + '.'
+        });
+      };
+      var playoffs = rows(true);
+      return {
+        cols: GAME.concat(shots ? SHOTS : PERCENTS, GAME_END),
+        parts: [{ rows: rows(false), title: 'Regular season', end: playoffs.length ? 'Regular' : 'Average' }, { rows: playoffs, title: 'Playoffs', end: 'Playoffs' }],
+        none: 'No games yet in ' + season.season + '.'
       };
     });
     function open(i) {
