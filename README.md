@@ -111,6 +111,11 @@ and can take seconds to wake: your tab lights up and the bell is there at once. 
 2.5 seconds the page starts from the copy of the saves in this browser, and the
 database's answer goes in when it comes (`boot()` in `js/neon.js`).
 
+**The header stays at the top of the screen**, on every page, and the page slides away under
+it. A slight gradient below it fades in once you've scrolled (`data-down`, `js/shell.js`).
+Its height is `--head` in `css/style.css`, for each screen size; the page starts below that,
+so change it if you make anything in the header taller.
+
 **On an iPhone** the page has a strip of its own colour along the top
 (`.top-edge`), because from iOS 26 a site opened from the home screen gets a blur
 there unless something fixed has a solid background. Keep it on top of everything.
