@@ -285,20 +285,73 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .sheet .sheet__none { padding: 0; box-shadow: none; }
 .sheet__none span { position: sticky; left: 0; display: block; width: min(100%, 100vw - 40px); padding: 32px 12px; color: var(--dim); text-align: center; }
 
+/* the schedule (js/pages/me-schedule.js): the last game and the next, over a
+   month of them. On a phone a day is a logo and how it went, tap it for more */
+.crest { width: 48px; height: 48px; object-fit: contain; }
+:root:not([data-theme="light"]) img.crest { filter: drop-shadow(0 0 1px #fff); }      /* or the black ones are lost on the blue */
+.crest--drawn { flex: none; display: grid; place-items: center; border: 2px solid var(--c); border-radius: 50%; background: var(--c-deep); color: var(--ink); font-family: var(--font-pixel); font-size: 14px; line-height: 1; }
+.mark { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 5px; border-radius: 3px; background: var(--c-lit); color: var(--on-lit); font-family: var(--font-pixel); font-size: 12px; white-space: nowrap; }
+.mark .icon { width: 12px; height: 12px; }
+.rundown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.game { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: center; gap: 6px 14px; min-height: 132px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: linear-gradient(var(--c-deep), transparent); }
+.game p { margin: 0; }
+.game > .empty { grid-column: 1 / -1; grid-row: 1 / 3; }
+.game__when { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-height: 20px; }
+.game__when > * { white-space: nowrap; }
+.game__when b { color: var(--c); font-family: var(--font-pixel); font-weight: 400; text-transform: uppercase; }
+.game__marks { display: flex; gap: 6px; margin-left: auto; }
+.game .crest { width: 72px; height: 72px; }
+.game .crest--drawn { font-size: 22px; }
+.game__opp { font-family: var(--font-display); font-size: 28px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; text-wrap: balance; }
+.game__who p + p { margin-top: 4px; }
+.game__best { display: flex; gap: 6px; margin: 0; }
+.game__best div { display: grid; justify-items: center; align-content: center; width: 62px; height: 66px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); font-family: var(--font-display); line-height: 1; }
+.game__best dt { order: 2; margin-top: 4px; font-size: 16px; letter-spacing: 1px; }
+.game__best dd { margin: 0; font-size: 34px; }
+.game__out { color: var(--dim); }
+.game__boost { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; width: 222px; }
+.game__boost p { flex-basis: 100%; font-size: 14px; text-align: right; }
+.game__boost .buy { display: grid; place-content: center; text-align: center; text-decoration: none; }
+.game__say { margin: 8px 0 0; color: var(--red); }
+.game__say:empty { display: none; }
+.cal__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 12px 0 8px; }
+.cal__key { display: flex; gap: 8px; margin: 0; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal__day { color: var(--c); font-family: var(--font-pixel); font-size: 14px; text-align: center; }
+.day { display: grid; grid-template-rows: auto 1fr auto; min-height: 116px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px; background: none; color: var(--ink); font-size: 14px; line-height: 1.25; text-align: left; }
+.day--other { opacity: .45; }
+.day--game { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.day--won { background: linear-gradient(var(--blue-deep), transparent); }
+.day--lost { background: linear-gradient(var(--red-deep), transparent); }
+.day--next { border-color: var(--c); background: var(--bg); }
+.day--game:hover, .day[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+.day__n { justify-self: start; }
+.day--today .day__n { padding: 0 5px; border-radius: 3px; background: var(--accent); color: var(--on); }
+.day__top { display: flex; align-items: center; gap: 6px; height: 18px; }
+.day__opp { color: var(--dim); white-space: nowrap; }
+.day .mark { height: 18px; padding: 0 3px; }
+.day__marks { display: flex; gap: 3px; margin-left: auto; }
+.day__mid { display: flex; align-items: center; gap: 10px; }
+.day__best { display: grid; white-space: nowrap; }
+.day__best b { display: inline-block; min-width: 2ch; font-weight: 400; text-align: right; }
+.day__end b { font-weight: 400; }
+.day__where { display: none; }
+
 /* the game log: which season and which shooting, over a table that scrolls by
    itself, so what the columns are and the average stay in sight */
 .log { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
-.log__season { display: flex; height: 40px; border: 2px solid var(--c); border-radius: 5px; background: var(--bg); }
-.log__season select {
+.step { display: flex; height: 40px; border: 2px solid var(--c); border-radius: 5px; background: var(--bg); }
+.step select {
   appearance: none; -webkit-appearance: none; min-width: 0; padding: 0 28px 0 12px; border: solid var(--line); border-width: 0 1px; border-radius: 0; background: none; color: var(--ink); cursor: pointer;
   /* the arrow: two diagonal strokes that meet */
   background-image: linear-gradient(45deg, transparent 50%, var(--c) 50%), linear-gradient(-45deg, transparent 50%, var(--c) 50%);
   background-size: 6px 6px; background-position: right 16px center, right 10px center; background-repeat: no-repeat;
 }
-.log__season option { background: var(--panel); }
-.log__step { display: grid; place-items: center; width: 40px; padding: 0; border: 0; background: none; color: var(--c); cursor: pointer; }
-.log__step:last-child .icon { transform: scaleX(-1); }
-.log__step:disabled { opacity: .3; cursor: default; }
+.step option { background: var(--panel); }
+.step__go { display: grid; place-items: center; width: 40px; padding: 0; border: 0; background: none; color: var(--c); cursor: pointer; }
+.step__go:last-child .icon { transform: scaleX(-1); }
+.step__at { display: grid; place-items: center; width: 17ch; border: solid var(--line); border-width: 0 1px; }
+.step__go:disabled { opacity: .3; cursor: default; }
 .onoff { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0; border: 0; background: none; color: var(--ink); font-family: var(--font-pixel); font-size: 14px; text-align: right; cursor: pointer; }
 .onoff__box { flex: none; width: 48px; height: 26px; padding: 3px; border: 2px solid var(--line); border-radius: 5px; background: var(--bg); }
 .onoff__box::before { content: ""; display: block; width: 16px; height: 16px; border-radius: 2px; background: var(--dim); transition: transform .15s; }
@@ -578,6 +631,13 @@ body:has(.skills) { overflow-anchor: none; }
 }
 /* on a tablet the name still fits on one line */
 @media (max-width: 960px) {
+  .rundown { grid-template-columns: minmax(0, 1fr); }
+  .day { padding: 5px; }
+  .day__top { gap: 4px; }
+  .day .mark { padding: 0 1px; }
+  .day__mid { gap: 5px; }
+  .day .crest { width: 38px; height: 38px; }
+  .day .crest--drawn { font-size: 11px; }
   .pair .trophies { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .who { padding-right: 24px; }
   .who .six__shot { width: 200px; }
@@ -636,8 +696,34 @@ body:has(.skills) { overflow-anchor: none; }
   .sheet button { font-size: 12px; }
   .switch .slide__tab { padding: 0 7px; font-size: 12px; }
   .log { padding: 8px 10px; }
-  .log__step { width: 34px; }
-  .log__season select { padding: 0 24px 0 8px; background-position: right 12px center, right 6px center; }
+  .game { grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; padding: 8px 10px; }
+  .game__best, .game__boost, .game__out { grid-column: 1 / -1; }
+  .game__best div { flex: 1; }
+  .game__boost { width: auto; min-height: 62px; }
+  .game__out { align-self: center; height: 66px; }
+  .game__when { flex-wrap: wrap; gap: 4px 8px; }
+  .game__when b span { display: none; }
+  .game__boost .buy { flex: 1; }
+  .game .crest { width: 52px; height: 52px; }
+  .game .crest--drawn { font-size: 16px; }
+  .game__opp { font-size: 24px; }
+  .game__best dd { font-size: 30px; }
+  .game__boost p { font-size: 12px; }
+  .mark { font-size: 11px; }
+  .cal { gap: 3px; }
+  .cal__day { font-size: 11px; }
+  .day { position: relative; justify-items: center; min-height: 64px; padding: 2px; font-size: 12px; }
+  .day__top { justify-self: stretch; height: 15px; }
+  .day--today .day__n { padding: 0 3px; }
+  .day__opp, .day__best, .day__score { display: none; }
+  .day__where { display: inline; color: var(--dim); }
+  .day .crest { width: 28px; height: 28px; }
+  .day .crest--drawn { border-width: 1px; font-size: 9px; }
+  .day__marks { gap: 0; }
+  .day .mark { height: 12px; padding: 0; background: none; color: var(--c); }
+  .step__go { width: 34px; }
+  .step__at { width: 15ch; }
+  .step select { padding: 0 24px 0 8px; background-position: right 12px center, right 6px center; }
   .onoff { gap: 8px; font-size: 12px; line-height: 1.2; }
   .onoff__label { width: min-content; }
   .note { font-size: 12px; }
@@ -700,6 +786,7 @@ body:has(.skills) { overflow-anchor: none; }
   .switch .slide__tab { padding: 0 4px; font-size: 11px; }
   .onoff__label { width: auto; }
   .rows__do { flex-direction: column; }
+  .game__when .dim { display: none; }
   #view:has(.lock) { padding-bottom: 140px; }
   .lock { gap: 4px 8px; }
   .lock__what { flex-basis: 100%; }

@@ -69,7 +69,14 @@ height, weight, age, team and overall, laid out like the players' widgets on Hom
 shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a file:
 
 - **Stats** (`me-stats.js`): season averages, the last three games (or all of the last week's),
-  and the whole career, a season a row: per game, and in totals. Those two sort by any column,
+  the schedule, and the whole career, a season a row: per game, and in totals. The schedule
+  (`me-schedule.js`) is for who doesn't care for tables: this season on a calendar, the
+  opponent's logo of that season (`js/logos.js`; a school gets its three letters) on each day,
+  the score and his best three stats on the ones he played, the opponent's record and how tough
+  they are on the ones to come, and marks for a booster, a hot streak and an injury. Over it are
+  the last game and the next; tap another day to put it there, and put a booster on one to come.
+  The games are `EGE.data.getSchedule()`; a real NBA game doesn't take a booster yet. The tables
+  sort by any column,
   have a career row at the bottom and a switch for the regular season or the playoffs. Under them
   the game log: every game of the season you pick, first to last, the playoffs in the same list
   (no switch there), the ones he missed and why, with shooting as
@@ -78,8 +85,8 @@ shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a fil
   Yahoo's fantasy scoring). The seasons are `EGE.data.getSeasons()`, the games
   `EGE.data.getGameLog()`. The sim has no injuries yet, so only the demo has any. **DEMO for now:** `js/demo-stats.js` makes up a career for
   each of the six and the tab shows that instead (it says so). Delete that file and its line in
-  `index.html` and the real games are back. There's nowhere to put a booster on a game yet
-  (`placeBooster` in `js/data.js`): the log only has games that were played.
+  `index.html` and the real games are back. In the demo it's March 2009, so there are games to
+  come, and the boosters are pretend ones.
 - **Progression** (`me-progression.js`): a shop like EGE Football's. How close you
   are to your next overall, the three boosters, and a widget in its own colour for each of the seven
   skill groups, with +1, +2 and +4 on every rating. Athletics is trained, not bought.

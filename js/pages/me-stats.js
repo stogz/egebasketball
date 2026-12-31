@@ -1,6 +1,7 @@
 /* ==========================================================================
    EGE '99: Player Dashboard, Stats. #me
-   Your averages this season and your last few games, then your career, a
+   Your averages this season and your last few games, the schedule on a
+   calendar (js/pages/me-schedule.js), then the tables: your career, a
    season a row: per game, and in totals, with a switch for the regular season
    or the playoffs. Under them the game log: every game of the season you pick,
    the ones you missed too, playoffs and all. All three sort by any column.
@@ -26,6 +27,23 @@
     return Promise.all([data.getPlayer(id), data.getSeasons(id)]).then(function (r) {
       return { stats: r[0].stats, games: r[0].schedule.filter(function (g) { return g.played && g.box && g.result !== '—'; }), seasons: r[1] };
     });
+  }
+
+  /* what the calendar asks for (js/pages/me-schedule.js). Nobody sees somebody
+     else's boosters, nor the streaks he has going in games to come */
+  function scheduleOf(id, mine, demo) {
+    return function () {
+      return (demo ? Promise.resolve(demo.schedule()) : data.getSchedule(id)).then(function (s) {
+        if (!mine) {
+          return { today: s.today, games: s.games.map(function (g) { return Object.assign({}, g, { booster: null, streaks: g.played ? g.streaks : null }); }) };
+        }
+        if (demo) { return Object.assign(s, { place: demo.place, peel: demo.peel }); }
+        return data.getInventory(id).then(function (have) {
+          return Object.assign(s, { boosters: have.boosters, limit: EGE.config.boosterLimit,
+            place: function (key, kind) { return data.placeBooster(id, key, kind); }, peel: function (key) { return data.peelBooster(id, key); } });
+        });
+      });
+    };
   }
 
   /* every game of a season: EGE.data.getGameLog()'s */
@@ -239,8 +257,8 @@
   /* --- the game log ---------------------------------------------------------- */
 
   var SHOTS_KEY = 'ege.log.shots';      /* the browser remembers which shooting you like: '1' for field goal data */
-  function step(by, label) { return '<button class="log__step" type="button" data-step="' + by + '" aria-label="' + label + '">' + EGE.icon('back', 24) + '</button>'; }
-  var LOG_BAR = '<div class="log"><div class="log__season">' + step(-1, 'The season before') + '<select aria-label="Season"></select>' + step(1, 'The season after') + '</div>' +
+  function step(by, label) { return '<button class="step__go" type="button" data-step="' + by + '" aria-label="' + label + '">' + EGE.icon('back', 24) + '</button>'; }
+  var LOG_BAR = '<div class="log"><div class="step">' + step(-1, 'The season before') + '<select aria-label="Season"></select>' + step(1, 'The season after') + '</div>' +
     '<button class="onoff" type="button" role="switch"><span class="onoff__label">Field&nbsp;goal data</span><span class="onoff__box"></span></button></div>';
 
   function runLog(widget, id, seasons, signal) {
@@ -295,12 +313,13 @@
     box.innerHTML = '<div class="pair pair--even">' +
       '<section class="widget" data-widget="me-averages" data-icon="stats" data-color="cyan" data-title="Season averages"><div data-averages></div></section>' +
       '<section class="widget" data-widget="me-latest" data-icon="hot-streak" data-color="orange" data-title="Latest performances"></section></div>' +
-      sheetWidget('per', 'stats', 'Per game', 'blue', 'a season') + sheetWidget('totals', 'stats', 'Totals', 'purple', 'a season') +
-      sheetWidget('log', 'schedule', 'Game log', 'pink', 'a game', LOG_BAR) +
+      EGE.dashboard.schedule.html + sheetWidget('per', 'stats', 'Per game', 'blue', 'a season') + sheetWidget('totals', 'stats', 'Totals', 'purple', 'a season') +
+      sheetWidget('log', 'stats', 'Game log', 'pink', 'a game', LOG_BAR) +
       (EGE.demoStats ? '<p class="note">Demo numbers on this page for now.</p>' : '');
     EGE.widgets.build(box);
     load(id).then(function (got) {
       if (signal.aborted) { return; }
+      EGE.dashboard.schedule.run(box.querySelector('[data-widget="me-schedule"]'), scheduleOf(id, mine, got.schedule && got), signal);
       box.querySelector('[data-averages]').innerHTML = averages(got.stats, mine);
       box.querySelector('[data-widget="me-latest"] .widget__body').innerHTML = latest(got.games);
       ['per', 'totals'].forEach(function (key) { runCareer(box.querySelector('[data-sheet="' + key + '"]'), got.seasons); });

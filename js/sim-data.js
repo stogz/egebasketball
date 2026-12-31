@@ -484,7 +484,7 @@
       var home = g.home === teamThen(g.batch);
       var res = S.playGame(g, ctxFor(st.year, g.batch), st.results[g.id].t, false);
       var s = st.results[g.id].s;
-      return { id: g.id, day: g.date, us: s[home ? 0 : 1], them: s[home ? 1 : 0], date: T.fmt(T.parse(g.date), false), home: home, opp: abbrOf(st.year, home ? g.away : g.home), round: g.round || 0,
+      return { id: g.id, booster: (st.boosts[g.id] || {})[pid] || null, day: g.date, us: s[home ? 0 : 1], them: s[home ? 1 : 0], date: T.fmt(T.parse(g.date), false), home: home, opp: abbrOf(st.year, home ? g.away : g.home), round: g.round || 0,
         won: (s[0] > s[1]) === home, score: home ? s[0] + '–' + s[1] : s[1] + '–' + s[0], ot: st.results[g.id].ot,
         box: res.box[home ? 0 : 1].filter(function (b) { return b.id === pid; })[0] || null };
     });
@@ -922,6 +922,18 @@
 
     /* every game of a player's season so far, newest first (recentGames) */
     simGameLog: function (playerId, year) { return ok(recentGames(load().seasons[year], playerId)); },
+
+    /* his team's games that aren't played yet, first one first: { id, day,
+       home, opp }. A LIVE nobody has watched yet is still to come */
+    simComing: function (playerId, year) {
+      var st = load().seasons[year];
+      var hit = st ? findPlayer(year, playerId) : null;
+      if (!hit || !hit.team) { return ok([]); }
+      var me = hit.team.id;
+      return ok(S.regular(st).filter(function (g) { return (g.home === me || g.away === me) && (!st.results[g.id] || hidden(st, g.id)); }).map(function (g) {
+        return { id: g.id, day: g.date, home: g.home === me, opp: abbrOf(year, g.home === me ? g.away : g.home), booster: (st.boosts[g.id] || {})[playerId] || null };
+      }).sort(function (a, b) { return a.day < b.day ? -1 : 1; }));
+    },
 
     /* a player's season in the sim: totals (regular season, playoffs) */
     simPlayerSeason: function (playerId, year) {

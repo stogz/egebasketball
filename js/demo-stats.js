@@ -2,6 +2,9 @@
    EGE '99: DEMO careers, so the Stats tab has something to show
    Every number is made up: two years of high school, college and ten in the
    NBA for each of the six, played out a game at a time. The same every time.
+   It's March 12, 2009 in it, so the last season is still going, with games to
+   come. There are boosters to put on those: they're pretend ones, nothing is
+   saved and they're back when the page is loaded again.
 
    It's temporary, and only js/pages/me-stats.js looks at it. To be rid of it,
    delete this file and its line in index.html: the tab goes back to the games
@@ -14,6 +17,8 @@
   var EGE = window.EGE;
   var T = EGE.timeline;
   var FIRST = 1995;
+  var TODAY = '2009-03-12';
+  var LIMIT = 5;            /* boosters a season, like the real ones (js/config.js) */
 
   /* at his best, a game: twos and threes tried and what goes in, free throws,
      and the rest. college (js/schools.js) and nba, his teams (js/franchises.js):
@@ -32,6 +37,10 @@
   var NBA = [.62, .76, .88, .97, 1, 1, 1, .97, .92, .84];
   var SMALL = ['Sprained ankle', 'Sore knee', 'Back spasms', 'Strained hamstring', 'Bruised hip', 'Sprained wrist'];
   var BIG = ['Broken hand', 'Broken foot', 'Sprained knee'];
+
+  /* the hot streaks he had this season: how good, and at what */
+  var STREAKS = { C: ['post', 'rebounding'], PF: ['rimprotect', 'rebounding'], SF: ['lockdown', 'finishing'], SG: ['three', 'finishing'], PG: ['playmaking', 'three'] };
+  var pockets = {};         /* id -> { have: { gold: 1 }, on: { '2009-03-14': 'gold' } }: what he did with the pretend boosters */
 
   EGE.demoStats = function (id) {
     var c = CAREERS[id];
@@ -160,16 +169,50 @@
       }
     });
 
-    /* the last week of the last season */
+    /* the last season stops today: what comes after isn't played yet */
     var end = seasons[seasons.length - 1];
+    var whole = end.log.filter(function (g) { return !g.po; });
+    end.log = whole.filter(function (g) { return g.date < TODAY; });
+    end.reg = total(end.log);
+    end.po = null;
+
+    /* the calendar: this season, with the boosters he used and his hot streaks */
+    var league = EGE.franchises.forSeason(end.year);
+    var foes = {};
+    league.forEach(function (f) {
+      var gone = 62 + Math.floor(rnd() * 4);
+      var won = Math.round(gone * Math.max(.2, Math.min(.8, .5 + bell() * .16)));
+      foes[f.abbr] = { city: f.city, nick: f.name, logo: EGE.logos.src(f.name, end.year), record: [won, gone - won] };
+    });
+    var pocket = pockets[id] = pockets[id] || { have: { silver: 2, gold: 1, holo: 1 }, on: {} };
+    var used = {};
+    var fit = end.log.filter(function (g) { return g.box; });
+    [[-6, undefined, 'gold'], [-26, -6, 'holo'], [0, 20, 'silver']].forEach(function (u) {      /* on his best game of a stretch */
+      var best = fit.slice(u[0], u[1]).sort(function (a, b) { return b.box.pts - a.box.pts; })[0];
+      used[best.date] = u[2];
+    });
+    var now = end.log.length;
+    var runs = [{ skill: STREAKS[c.pos][0], tier: 'hot', from: now - 22, games: 6 }, { skill: STREAKS[c.pos][1], tier: 'flaming', from: now - 5, games: 8 }];
+    function schedule() {
+      return { today: TODAY, boosters: Object.assign({}, pocket.have), limit: LIMIT, games: whole.map(function (g, i) {
+        var played = i < now;
+        var lit = runs.filter(function (s) { return i >= s.from && i < s.from + s.games && !(played && !g.box); });
+        return Object.assign({}, g, played ? {} : { won: null, us: null, them: null, box: null, out: null },
+          { played: played, nick: foes[g.opp].nick, logo: foes[g.opp].logo, record: foes[g.opp].record, booster: used[g.date] || pocket.on[g.date] || null, streaks: lit.length ? lit : null, key: g.date });
+      }) };
+    }
+
     var t = end.reg;
     var each = function (key) { return t[key] / t.gp; };
     return {
       seasons: seasons,
-      games: end.log.filter(function (g) { return g.box; }).slice(-3).map(function (g) {
-        return { week: 24, opp: EGE.franchises.forSeason(end.year).filter(function (o) { return o.abbr === g.opp; })[0].city, home: g.home, result: g.won ? 'W' : 'L', score: g.us + '–' + g.them, box: g.box };
+      games: fit.slice(-3).map(function (g) {
+        return { week: 24, opp: foes[g.opp].city, home: g.home, result: g.won ? 'W' : 'L', score: g.us + '–' + g.them, box: g.box };
       }),
-      stats: { gp: t.gp, min: each('sec') / 60, pts: each('pts'), reb: each('reb'), ast: each('ast'), stl: each('stl'), blk: each('blk'), fg: t.fgm / t.fga * 100, tp: t.tpa ? t.tpm / t.tpa * 100 : null }
+      stats: { gp: t.gp, min: each('sec') / 60, pts: each('pts'), reb: each('reb'), ast: each('ast'), stl: each('stl'), blk: each('blk'), fg: t.fgm / t.fga * 100, tp: t.tpa ? t.tpm / t.tpa * 100 : null },
+      schedule: schedule,
+      place: function (date, kind) { pocket.have[kind] -= 1; pocket.on[date] = kind; return Promise.resolve(); },
+      peel: function (date) { pocket.have[pocket.on[date]] += 1; delete pocket.on[date]; return Promise.resolve(); }
     };
   };
 }());
