@@ -65,7 +65,7 @@ Performance of the week (the best Game Score), Averages and News. The numbers ar
 ones from `js/sample-data.js` (it says so on the page) until the real season has games.
 
 **The Player Dashboard** (`js/pages/me.js`) opens with a widget about you: headshot, name,
-overall, height, weight, age and team, laid out like the players' widgets on Home. A weight
+height, weight, age, team and overall, laid out like the players' widgets on Home. A weight
 shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a file:
 
 - **Stats** (`me-stats.js`): season averages, and every game, with a place to put a booster on
@@ -81,7 +81,7 @@ shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a fil
   At the bottom, **Shades of...** is the player the planned build resembles (`js/shades.js`):
   out of the NBA's players from 80 overall up and 18 all-time greats in their best seasons
   (`js/legends.js`, made by `tools/build-legends.js`). It compares what you stand out in and
-  your height. How good you are, or he is, doesn't matter.
+  your NBA height. How good you are, or he is, doesn't matter.
   His picture is from [TheSportsDB](https://www.thesportsdb.com) (`js/shots.js`, asked for by
   the browser and remembered for a month): the full-body one, or the cutout, or nba.com's
   headshot if they don't have him. Their terms: a picture that isn't marked Creative Commons
@@ -259,7 +259,9 @@ boosters. **Cash** buys card packs and nothing else.
   `js/economy.js`). Up to 6-5, shooting costs 5 to 12% less, and rebounding,
   hustle, rim protection and shot blocking cost 60 to 120% more. Past 6-8 the
   three gets dearer with every inch (+80% at 7-0) while the mid-range stays
-  at the standard price and the inside skills cost 10% less. A player who
+  at the standard price and the inside skills cost 10% less. The six pay for
+  the height they'll be in the NBA from the start, so nobody buys a guard's
+  skills cheap before he grows. A player who
   hasn't picked a height pays the standard price. `node tools/build-check.js`
   measures what a 50, a 60, a 73, an 85 and a 92 overall cost at every
   height: within 10% of each other. `node tools/economy-sim.js --heights`
@@ -523,7 +525,10 @@ Beach in Seattle, Isaac at Bloomington in Illinois, Cooper at Santa Monica
 Andrew at Mount Zion in Durham, North Carolina, Tracy McGrady's school. One who
 hasn't picked goes on `undecided`: no city, no state and opponents TBD. Their
 hometowns and heights are in `js/sample-data.js` (`from`, `height` in inches,
-null while undecided).
+null while undecided). `height` is how tall they are in the NBA. They're still
+growing before that: `grows` is their height as a junior, as a senior and in
+1997-98, and the site shows the one for the season it's in (`heightAt` in
+`js/data.js`).
 
 A program is a level of competition (`js/highschool.js`):
 a national power, a state power, a big-school program, an average program

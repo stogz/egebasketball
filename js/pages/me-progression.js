@@ -11,7 +11,8 @@
    in. The XP you have is up in the header (EGE.shell.purse). At the bottom,
    "Shades of..." is who the planned build resembles (js/shades.js).
 
-   Prices are js/economy.js's (a skill costs more or less by your height).
+   Prices are js/economy.js's (a skill costs more or less by the height you'll be
+   in the NBA).
 
    The page must stay put under your thumb while you tap + and -. So a tap
    only changes what's different (patch), nothing over the skills may change
@@ -104,7 +105,7 @@
   /* one rating: what it's at, what it would be, and what more costs */
   function skill(a, s) {
     var was = s.p.ratings[a.key], now = s.ratings[a.key];
-    var factor = X.skillFactor(a.key, s.p.inches);
+    var factor = X.skillFactor(a.key, s.p.nbaInches);
     var buttons = a.trainingOnly
       ? minus(s.plan, 'training', a.key, a.label) + plus('training', a.key, 1, 'Train +' + X.TRAINING_GAIN, now >= A.max ? Infinity : s.nextTraining, s.left, 'Train ' + a.label)
       : minus(s.plan, 'points', a.key, a.label) + [1, 2, 4].map(function (n) { return plus('points', a.key, n, '+' + n, X.costFor(now, n, factor), s.left, a.label + ' plus ' + n); }).join('');
@@ -174,7 +175,7 @@
 
     function draw() {
       if (!got) { return; }
-      var cost = data.planCost(plan, got.p.ratings, got.p.inches, got.trained).total;
+      var cost = data.planCost(plan, got.p.ratings, got.p.nbaInches, got.trained).total;
       /* it can't be bought any more (the XP went somewhere else): start over */
       if (!(cost <= got.xp)) { plan = empty(); cost = 0; }
       keep(me, plan);
@@ -188,7 +189,7 @@
       box.querySelectorAll('[data-group]').forEach(function (ul) {
         patch(ul, GROUP[ul.getAttribute('data-group')].items.map(function (a) { return skill(a, s); }).join(''));
       });
-      var list = find ? find(s.ratings, got.p.inches) : [];
+      var list = find ? find(s.ratings, got.p.nbaInches) : [];
       if (find) { patch($('shades'), shades(list)); picture(list[0]); }
       $('bar').hidden = !cost;
       patch($('bar'), cost ? bar(s, list[0]) : '');
