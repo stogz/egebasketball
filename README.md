@@ -45,8 +45,8 @@ addresses work, light up their tab and show a blank page.
 | --- | --- |
 | Home | `#home` (or nothing) |
 | Cards | `#cards` |
-| League | `#league`, `#scores`, `#game/<id>`, `#live/<id>`, `#teams/98`, `#team/lal98`, `#players`, `#stogsdill` (any player's id), `#rankings`, `#timeline`, and the admin's `#admin`, `#sim`, `#office` |
-| Player Dashboard | `#me` (Stats; `#dashboard` and `#login` too), `#me/progression` (`#shop` too), `#me/contracts`, and still blank: `#camps`, `#ratings` |
+| League | `#league`, `#scores`, `#game/<id>`, `#live/<id>`, `#teams/98`, `#team/lal98`, `#players`, `#rankings`, `#timeline`, and the admin's `#admin`, `#sim`, `#office` |
+| Player Dashboard | `#me` (Stats; `#dashboard` and `#login` too), `#me/progression` (`#shop` too), `#me/contracts`, the rest of the six's at `#stogsdill` and `#stogsdill/progression`, and still blank: `#camps`, `#ratings` |
 
 **Every page is made of widgets** (`js/widgets.js`): a header with an icon, a title and
 a button that minimizes it or opens it again, over whatever is in it. This browser
@@ -56,11 +56,11 @@ remembers which ones you minimized. Write only the inside, and the header goes o
 <section class="widget" data-widget="home-averages" data-icon="stats" data-title="Averages"> ... </section>
 ```
 
-`data-share="Sam Stogsdill"` adds a share button beside the minimize one, as on the
-six's widgets on Home. It's there for later, to open that player's dashboard, and does
-nothing yet.
+`data-share="#stogsdill"` adds a share button left of the minimize one that goes there
+(`data-share-label` says what's there), and `data-close="#me"` an X right of it.
 
-**Home** (`js/pages/home.js`) has a widget for each of the six, best overall first, then
+**Home** (`js/pages/home.js`) has a widget for each of the six, best overall first (the
+share button opens his Player Dashboard, or your own if it's you), then
 Performance of the week (the best Game Score), Averages and News. The numbers are MOCK
 ones from `js/sample-data.js` (it says so on the page) until the real season has games.
 
@@ -88,6 +88,13 @@ shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a fil
   hasn't been cleared for reuse.
 - **Contracts** (`me-contracts.js`): sponsorships to sign or pass on, the decisions coming up
   (college, the draft, free agency) and your contracts. The decisions are only listed so far.
+
+**Somebody else's Player Dashboard** is at `#stogsdill` and `#stogsdill/progression`, and
+Home's share buttons go there, logged in or not. It shows their Stats and Progression:
+every rating and their Shades of..., with nothing to press, no boosters, no XP and no
+progress to the next overall, and no Contracts tab. An X on the top widget goes back to
+your own. This only keeps things off the page: the saves in the database can be read by
+everybody's browser (`neon/schema.sql`).
 
 To add a tab, write a file like those and give it a line in `TABS` in `me.js`.
 

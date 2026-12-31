@@ -30,7 +30,7 @@
     ['teams', 'Standings', 'league'],         /* #teams/98 */
     ['team', 'Team', 'league'],               /* #team/lal98 */
     ['players', 'Players', 'league'],
-    ['player', 'Player', 'league'],           /* #stogsdill, any player's id */
+    ['player', 'Player', 'league'],           /* an NBA player's id */
     ['rankings', 'Class of 1997', 'league'],
     ['timeline', 'Timeline', 'league'],
     ['admin', 'Admin', 'league'],

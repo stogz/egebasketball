@@ -3,7 +3,8 @@
    A widget for each of the six, best overall first, the performance of the
    week under them, and everyone's averages and the news beside them.
    Each has his headshot, img/headshots/<id>.webp: football ones, until the
-   real ones are in.
+   real ones are in. The share button opens his Player Dashboard (yours, if
+   it's you).
 
    MOCK: every number is made up (js/sample-data.js), logged in or not,
    because the real season has no games yet. For the real ones:
@@ -26,7 +27,9 @@
 
   function playerWidget(p, i) {
     var school = EGE.schools.highSchoolOf(p.id);
-    return '<section class="widget" data-widget="home-' + p.id + '" data-icon="players" data-color="' + p.color + '" data-title="' + (i + 1) + '. ' + esc(p.first + ' ' + p.last) + '" data-share="' + esc(p.first + ' ' + p.last) + '">' +
+    var name = esc(p.first + ' ' + p.last);
+    return '<section class="widget" data-widget="home-' + p.id + '" data-icon="players" data-color="' + p.color + '" data-title="' + (i + 1) + '. ' + name + '"' +
+      ' data-share="#' + (p.id === EGE.shell.ctx.me ? 'me' : p.id) + '" data-share-label="' + name + '\'s Player Dashboard">' +
       '<div class="six"><img class="six__shot" src="img/headshots/' + p.id + '.webp" alt="" width="600" height="440">' +
       '<p class="six__ovr"><span class="six__label">OVR</span>' + p.base + '</p>' +
       '<div class="six__about"><p>' + esc(height(EGE.data.heightOf(p.id))) + '</p><p>' + esc(p.from || 'Hometown TBD') + '</p>' +

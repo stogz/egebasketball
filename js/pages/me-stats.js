@@ -2,7 +2,7 @@
    EGE '99: Player Dashboard, Stats. #me
    Your averages this season, and every game: the ones played with your
    numbers, the ones to come with a place to stick a booster (they're bought
-   on Progression).
+   on Progression). Somebody else's has the same without a word about boosters.
    ========================================================================== */
 
 (function () {
@@ -14,8 +14,8 @@
 
   var AVERAGES = [['pts', 'PPG'], ['reb', 'RPG'], ['ast', 'APG'], ['stl', 'SPG'], ['blk', 'BPG'], ['min', 'MIN'], ['fg', 'FG%'], ['tp', '3P%']];
 
-  function averages(p) {
-    if (!p.stats.gp) { return '<p class="empty">No games yet. Your averages start with your first one.</p>'; }
+  function averages(p, mine) {
+    if (!p.stats.gp) { return '<p class="empty">No games yet.' + (mine ? ' Your averages start with your first one.' : '') + '</p>'; }
     return '<dl class="tiles">' + AVERAGES.map(function (a) {
       var n = p.stats[a[0]];
       return '<div><dt>' + a[1] + '</dt><dd>' + (n == null ? '–' : n.toFixed(1)) + '</dd></div>';
@@ -32,17 +32,18 @@
       }).join('') + '</select>';
   }
 
+  /* owned: your boosters. null: it isn't your game */
   function game(g, owned) {
-    var boosted = g.booster ? ' · ' + data.boosters[g.booster].mult : '';
+    var boosted = owned && g.booster ? ' · ' + data.boosters[g.booster].mult : '';
     var under = !g.played ? 'Week ' + g.week : g.result === '—' ? 'Did not play'
       : '<span class="' + (g.result === 'W' ? 'won' : 'lost') + '">' + g.result + '</span> ' + g.score + boosted;
     var numbers = g.played && g.result !== '—'
       ? '<td>' + g.pts + '</td><td>' + g.reb + '</td><td>' + g.ast + '</td>'
-      : '<td colspan="3">' + (g.played ? '' : sticker(g, owned)) + '</td>';
+      : '<td colspan="3">' + (g.played || !owned ? '' : sticker(g, owned)) + '</td>';
     return '<tr><th scope="row">' + (g.home ? 'vs ' : '@ ') + esc(g.opp) + '<span class="rows__sub">' + under + '</span></th>' + numbers + '</tr>';
   }
 
-  EGE.dashboard.stats = function (box, me, signal) {
+  EGE.dashboard.stats = function (box, me, mine, signal) {
     box.innerHTML = '<div class="pair">' +
       '<section class="widget" data-widget="me-averages" data-icon="stats" data-color="cyan" data-title="Season averages"><div data-averages></div></section>' +
       '<section class="widget" data-widget="me-games" data-icon="schedule" data-color="blue" data-title="Games"><p class="say" data-say role="status"></p>' +
@@ -51,9 +52,9 @@
     var $ = function (name) { return box.querySelector('[data-' + name + ']'); };
 
     function draw() {
-      return Promise.all([data.getPlayer(me), data.getInventory(me)]).then(function (r) {
+      return Promise.all([data.getPlayer(me), mine ? data.getInventory(me) : { boosters: null }]).then(function (r) {
         if (signal.aborted) { return; }
-        $('averages').innerHTML = averages(r[0]);
+        $('averages').innerHTML = averages(r[0], mine);
         $('games').innerHTML = r[0].schedule.map(function (g) { return game(g, r[1].boosters); }).join('');
       });
     }

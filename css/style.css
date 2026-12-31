@@ -228,10 +228,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* a minus; minimized, a plus */
 .widget__fold span::before, .widget__fold[aria-expanded="false"] span::after { content: ""; position: absolute; left: 4px; top: 9.5px; width: 14px; height: 3px; background: currentColor; }
 .widget__fold[aria-expanded="false"] span::after { transform: rotate(90deg); }
-/* the share button (data-share) has an icon instead, and sits close to the other */
-.widget__share { justify-content: flex-end; margin-right: -10px; }
-.widget__share span { display: flex; align-items: center; justify-content: center; }
-.widget__share .icon { width: 12px; height: 12px; }
+/* the ones that go somewhere (data-share, data-close) have an icon instead. Two
+   next to each other sit close */
+.widget__btn:has(+ .widget__btn) { justify-content: flex-end; margin-right: -10px; }
+.widget__btn:has(.icon) span { display: flex; align-items: center; justify-content: center; }
+.widget__btn .icon { width: 12px; height: 12px; }
 .widget__body { padding: 12px; }
 .widget--narrow { max-width: 426px; margin: 40px auto 0; }
 .widget--narrow .widget__body { display: grid; padding: 16px 12px; }
@@ -410,6 +411,9 @@ body:has(.skills) { overflow-anchor: none; }
   .skill__buy .buy { flex: 1; min-width: 0; }
 }
 /* takes one back out of the plan */
+/* somebody else's: only what he's at, over the whole width */
+.skills--look .skill__num { grid-column: 3; }
+.skills--look .skill .meter { grid-column: 1 / 4; }
 .skill__buy .buy--back { flex: none; width: var(--tap); min-width: 0; padding: 0; }
 /* who the build resembles */
 .shades { display: flex; align-items: center; gap: 16px; }

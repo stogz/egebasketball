@@ -1,19 +1,25 @@
 /* ==========================================================================
    EGE '99: the Player Dashboard, in tabs
-   Yours alone: js/router.js shows the login here until you log in.
+   Yours: js/router.js shows the login here until you log in.
 
      #me                 Stats         js/pages/me-stats.js
      #me/progression     Progression   js/pages/me-progression.js (#shop too)
      #me/contracts       Contracts     js/pages/me-contracts.js
 
-   Over the tabs, on all of them, is a widget with who you are: headshot,
-   name, height, weight, age, team and overall.
+   And the rest of the six's, to look at (Home's share buttons go there):
+   #stogsdill and #stogsdill/progression. No Contracts, no boosters, no XP
+   and nothing to press; an X goes back to yours.
+
+   Over the tabs, on all of them, is a widget with who it is: headshot, name,
+   height, weight, age, team and overall.
 
    A tab is a function in a file of its own that fills a box:
-     EGE.dashboard.stats = function (box, me, signal, changed) { ... };
-   It calls changed() when it did something that can change your overall. To
-   add one, write that and give it a line in TABS. The button to log out is
-   under all of them.
+     EGE.dashboard.stats = function (box, id, mine, signal, changed) { ... };
+   id is whose it is. mine: it's yours. If not, show only what everybody may
+   see (and never call getInventory or getWallet for him). It calls changed()
+   when it did something that can change your overall. To add one, write that
+   and give it a line in TABS, with yours: true if nobody else sees it. The
+   button to log out is under all of your own.
    ========================================================================== */
 
 (function () {
@@ -25,12 +31,12 @@
   var TABS = [
     { key: 'stats', label: 'Stats' },
     { key: 'progression', label: 'Progression' },
-    { key: 'contracts', label: 'Contracts' }
+    { key: 'contracts', label: 'Contracts', yours: true }
   ];
   /* addresses from before the tabs, and where that is now */
   var MOVED = { schedule: 'stats', sponsors: 'contracts', career: 'contracts' };
 
-  /* --- who you are ----------------------------------------------------------- */
+  /* --- who it is ----------------------------------------------------------- */
 
   /* p: EGE.data.getPlayer()'s, or the header's copy of it (EGE.shell.ctx) */
   function facts(p) {
@@ -44,37 +50,55 @@
   }
   /* laid out like the player's widget on Home, with the name in it, large, and
      the overall at the right end */
-  function whoWidget(p) {
-    var own = EGE.sample.players.filter(function (x) { return x.id === p.id; })[0];
-    return '<section class="widget" data-widget="me-player" data-icon="players" data-color="' + (own ? own.color : 'blue') + '" data-title="Player Dashboard">' +
+  function whoWidget(p, back) {
+    var six = EGE.sample.players.filter(function (x) { return x.id === p.id; })[0];
+    return '<section class="widget" data-widget="' + (back ? 'visit' : 'me') + '-player" data-icon="players" data-color="' + six.color + '" data-title="Player Dashboard"' +
+      (back ? ' data-close="' + back + '" data-close-label="Back to your Player Dashboard"' : '') + '>' +
       '<div class="six who"><img class="six__shot" src="img/headshots/' + esc(p.id) + '.webp" alt="" width="600" height="440">' +
       '<div class="who__text"><p class="who__name">' + esc(p.name).replace(' ', ' <br>') + '</p><div class="who__facts" data-who>' + facts(p) + '</div></div></div></section>';
   }
 
   EGE.dashboard = {};
 
+  /* whose: one of the six's id. arg: the tab */
+  function mount(ctx, whose, arg, signal) {
+    var mine = whose === ctx.me;
+    var tabs = TABS.filter(function (t) { return mine || !t.yours; });
+    var tab = tabs.filter(function (t) { return t.key === (MOVED[arg] || arg); })[0] || tabs[0];
+    var address = function (who, t) { return '#' + who + (t === TABS[0] ? '' : '/' + t.key); };
+    var nav = document.querySelector('[data-tabs]');
+    nav.innerHTML = tabs.map(function (t) {
+      return '<a href="' + address(mine ? 'me' : whose, t) + '"' + (t === tab ? ' aria-current="page"' : '') + '>' + t.label + '</a>';
+    }).join('');
+    document.title = document.title.replace('Player Dashboard', tab.label);
+
+    function show(p) {
+      nav.insertAdjacentHTML('beforebegin', whoWidget(p, mine ? '' : address('me', tab)));
+      EGE.widgets.build(nav.parentNode);
+    }
+    var changed = function () {
+      return EGE.data.getPlayer(whose).then(function (p) {
+        if (mine) { ctx.player = p; }
+        if (signal.aborted) { return; }
+        var at = document.querySelector('[data-who]');
+        if (at) { at.innerHTML = facts(p); } else { show(p); document.title = p.name + ', ' + document.title; }
+      });
+    };
+    if (mine) { show(ctx.player); }      /* the header's copy, which can be from before your last points */
+    changed();
+
+    EGE.dashboard[tab.key](document.querySelector('[data-inside]'), whose, mine, signal, changed);
+    var out = document.querySelector('[data-logout]');
+    if (mine) { out.addEventListener('click', function () { EGE.shell.logOut(out); }); } else { out.closest('.widget').remove(); }
+  }
+
   EGE.view('me', {
     title: 'Player Dashboard', tab: 'me', own: true,
-    mount: function (ctx, arg, signal) {
-      var tab = TABS.filter(function (t) { return t.key === (MOVED[arg] || arg); })[0] || TABS[0];
-      var nav = document.querySelector('[data-tabs]');
-      nav.innerHTML = TABS.map(function (t) {
-        return '<a href="#me' + (t === TABS[0] ? '' : '/' + t.key) + '"' + (t === tab ? ' aria-current="page"' : '') + '>' + t.label + '</a>';
-      }).join('');
-      document.title = document.title.replace('Player Dashboard', tab.label);
-
-      nav.insertAdjacentHTML('beforebegin', whoWidget(ctx.player));
-      EGE.widgets.build(nav.parentNode);
-      var changed = function () {
-        return EGE.data.getPlayer(ctx.me).then(function (p) {
-          ctx.player = p;
-          if (!signal.aborted) { document.querySelector('[data-who]').innerHTML = facts(p); }
-        });
-      };
-      changed();      /* the header's copy can be from before your last points */
-
-      EGE.dashboard[tab.key](document.querySelector('[data-inside]'), ctx.me, signal, changed);
-      document.querySelector('[data-logout]').addEventListener('click', function (e) { EGE.shell.logOut(e.currentTarget); });
-    }
+    mount: function (ctx, arg, signal) { mount(ctx, ctx.me, arg, signal); }
+  });
+  /* somebody else's. arg: 'stogsdill/progression' (js/router.js) */
+  EGE.view('visit', {
+    title: 'Player Dashboard', tab: 'me', template: 'me',
+    mount: function (ctx, arg, signal) { mount(ctx, arg.split('/')[0], arg.split('/')[1], signal); }
   });
 }());

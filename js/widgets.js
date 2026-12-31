@@ -11,9 +11,10 @@
    data-icon     one from js/icons.js
    data-color    blue, cyan, purple, pink, red, orange or yellow (css/style.css,
                  section 1). Leave it out and it's blue
-   data-share    whose Player Dashboard the share button by the minimize one
-                 will open: a player's name. It does nothing yet, because
-                 nobody else's dashboard is built. Leave it out: no button
+   data-share    an address: a share button left of the minimize one goes there.
+                 data-share-label says what's there. Leave it out: no button
+   data-close    an address: an X right of the minimize one goes there, with
+                 data-close-label
 
    js/router.js puts the headers on a page's template. A page that adds
    widgets later calls EGE.widgets.build(box) on what it added.
@@ -48,17 +49,18 @@
     head.querySelector('h2').textContent = title;
     var button = head.querySelector('.widget__fold');
 
-    var who = box.getAttribute('data-share');
-    if (who) {
-      var share = document.createElement('button');
-      share.type = 'button';
-      share.className = 'widget__btn widget__share';
-      share.innerHTML = '<span>' + EGE.icon('share', 12) + '</span>';
-      share.setAttribute('aria-label', who + '\'s Player Dashboard (coming later)');
-      share.setAttribute('aria-disabled', 'true');
-      share.title = 'Player Dashboard, coming later';
-      button.before(share);
-    }
+    var link = function (kind) {
+      if (!box.hasAttribute('data-' + kind)) { return ''; }
+      var a = document.createElement('a');
+      a.className = 'widget__btn widget__' + kind;
+      a.href = box.getAttribute('data-' + kind);
+      a.innerHTML = '<span>' + EGE.icon(kind, 12) + '</span>';
+      a.title = box.getAttribute('data-' + kind + '-label');
+      a.setAttribute('aria-label', a.title);
+      return a;
+    };
+    button.before(link('share'));
+    button.after(link('close'));
 
     function show(open) {
       body.hidden = !open;
