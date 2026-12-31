@@ -147,6 +147,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .logo__ege { padding: 0 9px 3px 13px; background: var(--accent); color: var(--on); }
 .logo__99 { padding-bottom: 3px; margin-left: -4px; color: var(--main); }
 
+/* the XP you have, beside the tabs (by the sun and moon on a phone), on the
+   pages that spend it (js/shell.js) */
+.purse { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 6px 0 auto; font-family: var(--font-display); font-size: 36px; line-height: 1; letter-spacing: 1px; }
+.purse .icon { width: 36px; height: 36px; color: var(--main); }
+.purse b { font-weight: 400; }
+.purse small { position: absolute; clip-path: inset(50%); }      /* the icon says it */
+.purse:not([hidden]) + .tabbar { margin-left: 0; }
+
 /* 5  The tab bar ------------------------------------------------------------- */
 
 /* js/tabs.js: one rounded bar with the four icons, up by the bell on a PC, at
@@ -260,6 +268,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .home { display: grid; grid-template-columns: 2fr minmax(380px, 1fr); gap: var(--gap); align-items: start; margin-bottom: var(--gap); }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+/* both as tall as the taller one, unless they're minimized */
+.pair--even > .widget { align-self: stretch; display: flex; flex-direction: column; }
+.pair--even > .widget:has(.widget__fold[aria-expanded="false"]) { align-self: start; }
+.pair--even .widget__body { flex: 1; }
 /* the headshot fills the left end, down to the widget's bottom edge */
 .widget__body:has(> .six) { container-type: inline-size; padding: 0; }
 .six { display: flex; align-items: center; gap: 14px; min-height: 120px; padding-right: 12px; }
@@ -343,27 +355,30 @@ select.login__box:disabled { opacity: 1; }
 .tiles dt { order: 2; margin-top: 4px; font-size: 16px; letter-spacing: 1px; }
 .tiles dd { margin: 0; font-size: 36px; }
 
-/* Progression: the way to the next overall */
+/* Progression. Browsers that keep your place when a page changes (an iPhone
+   since iOS 27) can lose it here, tapping + again and again. Nothing over
+   the skills changes height, so they don't have to: that's off */
+body:has(.skills) { overflow-anchor: none; }
+/* the way to the next overall */
 .meter { display: flex; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .meter span { height: 100%; background: var(--c); }
 .meter .meter__plan { background: var(--ink); }        /* what your plan adds */
-.meter--big { height: 22px; }
-.next { display: flex; align-items: center; gap: 14px; }
+.meter--big { height: 40px; }
+.next { display: flex; align-items: stretch; gap: 14px; height: 100%; }
 .next p { margin: 0; }
-.next__ovr { flex: none; display: grid; justify-items: center; min-width: 72px; padding: 8px 4px; border: 2px solid var(--c); border-radius: 4px; background: linear-gradient(var(--c-deep), transparent); font-family: var(--font-display); font-size: 48px; line-height: 1; }
-.next__ovr span { font-size: 18px; letter-spacing: 1px; text-transform: uppercase; }
+.next__ovr { flex: none; display: grid; align-content: center; justify-items: center; gap: 6px; min-width: 116px; padding: 8px 4px; border: 2px solid var(--c); border-radius: 4px; background: linear-gradient(var(--c-deep), transparent); font-family: var(--font-display); font-size: 84px; line-height: 1; }
+.next__ovr span { font-size: 24px; letter-spacing: 1px; text-transform: uppercase; }
 .next__ovr--next { border-color: var(--line); background: none; color: var(--dim); }
-.next__bar { flex: 1; min-width: 0; }
-.next__bar p { display: flex; justify-content: space-between; margin-top: 6px; }
-.balance { margin: 14px 0 0; }
-.balance b { color: var(--accent-ink); font-weight: 400; }
+.next__bar { flex: 1; min-width: 0; align-self: center; font-family: var(--font-display); font-size: 32px; line-height: 1; text-align: center; text-transform: uppercase; }
+.next__bar p { margin-top: 12px; }
 /* three boosters side by side */
 .boosts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
-.boosts li { display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; gap: 4px; padding: 8px 6px; border: 1px solid var(--c); border-radius: 4px; background: linear-gradient(var(--c-deep), transparent); text-align: center; }
+.boosts li { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; justify-items: center; gap: 4px; padding: 8px 6px; border: 1px solid var(--c); border-radius: 4px; background: linear-gradient(var(--c-deep), transparent); text-align: center; }
 .boost__buy { justify-self: stretch; display: flex; gap: 6px; }
 .boost__buy .buy { flex: 1; min-width: 0; padding: 2px 4px; }
 .boost__x { color: var(--c); font-family: var(--font-display); font-size: 36px; font-weight: 400; line-height: 1; text-transform: uppercase; }
 .boost__what { font-size: 14px; line-height: 1.3; }
+.boosts .dim { white-space: nowrap; }
 .planned { color: var(--ink); }
 /* one rating a row: name and number over its bar, and the buttons beside
    that, or under it where the widget is narrow */
@@ -394,11 +409,14 @@ select.login__box:disabled { opacity: 1; }
 .shades__who > div { display: grid; gap: 2px; }
 .shades__who .note { margin-top: 8px; overflow-wrap: anywhere; }
 .shades__name { color: var(--c); font-family: var(--font-display); font-size: 40px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; }
-/* the plan and the button that buys it, at the bottom of the screen while you scroll */
-.lock { position: sticky; z-index: 20; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 2px solid var(--accent); border-radius: 6px; background: var(--panel); box-shadow: 0 6px 20px var(--bg); }
+/* the plan and the button that buys it, along the bottom of the screen. The
+   end of the page keeps room for it, there or not */
+#view:has(.lock) { padding-bottom: 76px; }
+.lock { position: fixed; z-index: 20; left: 16px; right: 16px; bottom: 12px; max-width: 1600px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 2px solid var(--accent); border-radius: 6px; background: var(--panel); box-shadow: 0 6px 20px var(--bg); }
 .lock p { margin: 0; }
 .lock__what { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; }
 .lock__what b { color: var(--accent-ink); font-family: var(--font-display); font-size: 26px; font-weight: 400; line-height: 1.1; letter-spacing: 1px; text-transform: uppercase; }
+.lock__what > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }      /* a line each at most: it stays the same height */
 .lock__said { flex-basis: 100%; }
 .lock .btn { height: var(--tap); padding: 0 16px; font-size: 16px; }
 
@@ -408,6 +426,20 @@ select.login__box:disabled { opacity: 1; }
 .facts div:first-child { border-top: 0; }
 .facts dt { color: var(--dim); }
 .facts dd { margin: 0; text-align: right; }
+
+/* less room beside the tabs: "XP" goes under the number, not before it, and
+   then the logo gets smaller */
+@media (max-width: 960px) {
+  .purse { flex-direction: column; align-items: flex-end; gap: 1px; font-size: 28px; }
+  .purse .icon { display: none; }
+  .purse small { position: static; clip-path: none; color: var(--main); font-size: 15px; }
+  .next__ovr { min-width: 88px; font-size: 64px; }
+}
+@media (max-width: 830px) {
+  .purse { margin-right: 0; }
+  .logo { gap: 8px; font-size: 32px; }
+  .logo__ball { width: 52px; height: 52px; }
+}
 
 /* the averages go under the six */
 @media (max-width: 1100px) { .home { grid-template-columns: minmax(0, 1fr); } }
@@ -450,6 +482,9 @@ select.login__box:disabled { opacity: 1; }
   .tabbar.is-held .tabbar__thumb::before { inset: -5px -4px; }
 
   .theme { margin-left: auto; }           /* the tabs aren't up here to push it over */
+  .purse { margin-right: 2px; font-size: 24px; }
+  .purse small { font-size: 13px; }
+  .purse:not([hidden]) ~ .theme { margin-left: 0; }
   .bell__pop { width: 340px; max-width: calc(100vw - 16px); }
 
   .widget__title { font-size: 20px; }
@@ -465,25 +500,47 @@ select.login__box:disabled { opacity: 1; }
   .buy { padding: 2px 6px; font-size: 12px; }
   .buy b { font-size: 14px; }
   .tiles dd { font-size: 30px; }
-  .shades { gap: 10px; }
+  .shades { gap: 10px; min-height: 200px; }       /* room for a longer name: the end of the page doesn't move either */
   .shades__shot { width: 132px; min-height: 180px; margin: -10px 0 -10px -10px; }
   .shades__name { font-size: 28px; }
-  .lock { bottom: calc(84px + env(safe-area-inset-bottom)); padding: 8px 10px; }        /* clear of the tab bar */
+  #view:has(.lock) { padding-bottom: 96px; }
+  .lock { left: 8px; right: 8px; bottom: calc(84px + env(safe-area-inset-bottom)); padding: 8px 10px; }        /* clear of the tab bar */
+  .lock__what { display: grid; }
   .lock__what b { font-size: 22px; }
-  .lock .btn { padding: 0 10px; font-size: 14px; }
+  .lock__what span { font-size: 12px; }
+  .lock { gap: 8px; }
+  .lock .buy, .lock .btn { min-width: 0; padding: 0 8px; }
+  .lock .btn { font-size: 14px; }
   .next { gap: 8px; }
-  .next__ovr { min-width: 58px; font-size: 38px; }
+  .next__ovr { gap: 2px; min-width: 66px; font-size: 44px; }
   .next__ovr span { font-size: 16px; }
+  .next__bar { font-size: 22px; }
+  .next__bar p { margin-top: 8px; }
+  .meter--big { height: 26px; }
   .pair, .best { grid-template-columns: minmax(0, 1fr); }
   .six__ovr { min-width: 44px; font-size: 40px; }
   .six__label { font-size: 16px; }
 }
 
+/* narrow phones: a smaller logo, so the XP fits beside it */
+@media (max-width: 380px) {
+  .site-header { gap: 4px; }
+  .logo { gap: 6px; font-size: 24px; letter-spacing: 2px; }
+  .logo__ball { width: 36px; height: 36px; }
+  .shades { min-height: 260px; }
+}
+
 /* the narrowest phones: the longest title and all the dashboard's tabs still fit */
 @media (max-width: 359px) {
+  .purse { margin-right: -4px; }
+  .logo { letter-spacing: 1px; }
+  .boost__buy { gap: 4px; }
+  .boosts .dim { font-size: 12px; }
+  .boost__buy .buy--back { width: 26px; }
   .widget__title { font-size: 17px; letter-spacing: 0; }
   .subtabs a { padding: 0 4px; font-size: 12px; }
   .rows__do { flex-direction: column; }
+  #view:has(.lock) { padding-bottom: 140px; }
   .lock { gap: 4px 8px; }
   .lock__what { flex-basis: 100%; }
   .lock .buy, .lock .btn { flex: 1; }

@@ -68,8 +68,8 @@ ones from `js/sample-data.js` (it says so on the page) until the real season has
 
 - **Stats** (`me-stats.js`): season averages, and every game, with a place to put a booster on
   the ones to come.
-- **Progression** (`me-progression.js`): a shop like EGE Football's. How much XP your next
-  overall takes, the three boosters, and a widget in its own colour for each of the seven
+- **Progression** (`me-progression.js`): a shop like EGE Football's. How close you
+  are to your next overall, the three boosters, and a widget in its own colour for each of the seven
   skill groups, with +1, +2 and +4 on every rating. Athletics is trained, not bought.
   Nothing is bought as you go: it all goes into a plan (kept in this browser), the page shows
   the build you'd have, and **Lock in** buys the lot at once (`buyPlan` in `js/data.js`: all of
