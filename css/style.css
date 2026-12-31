@@ -47,14 +47,19 @@
   --accent-ink: #ff9447;      /* orange, for small text */
   --on: #080d24;              /* on top of orange */
 
+  /* the bright ones are the same in the light: for what's lit, with --on-lit on it */
+  --blue-lit: #5b9bff; --cyan-lit: #34d8ff; --purple-lit: #b18aff; --pink-lit: #ff6ab8;
+  --red-lit: #ff6b6b; --orange-lit: #ff9447; --yellow-lit: #ffd23a;
+  --on-lit: #080d24;
+
   /* each has a deep one, for what's behind it */
-  --blue: #5b9bff;    --blue-deep: #143a94;
-  --cyan: #34d8ff;    --cyan-deep: #075a80;
-  --purple: #b18aff;  --purple-deep: #482a9c;
-  --pink: #ff6ab8;    --pink-deep: #8a1c62;
-  --red: #ff6b6b;     --red-deep: #8c1f33;
-  --orange: #ff9447;  --orange-deep: #913f0c;
-  --yellow: #ffd23a;  --yellow-deep: #7d5a00;
+  --blue: var(--blue-lit);    --blue-deep: #143a94;
+  --cyan: var(--cyan-lit);    --cyan-deep: #075a80;
+  --purple: var(--purple-lit);  --purple-deep: #482a9c;
+  --pink: var(--pink-lit);    --pink-deep: #8a1c62;
+  --red: var(--red-lit);     --red-deep: #8c1f33;
+  --orange: var(--orange-lit);  --orange-deep: #913f0c;
+  --yellow: var(--yellow-lit);  --yellow-deep: #7d5a00;
 
   --font-body: "Share Tech Mono", ui-monospace, monospace;    /* sentences, and what you type */
   --font-pixel: "Silkscreen", ui-monospace, monospace;        /* buttons and menus */
@@ -85,15 +90,16 @@
   --orange: #c24a00;  --orange-deep: #ffd3b0;
   --yellow: #8f6300;  --yellow-deep: #ffe591;
 }
-/* data-color="pink" on anything: it and what's in it can use --c and --c-deep.
+/* data-color="pink" on anything: it and what's in it can use --c, --c-deep
+   and --c-lit.
    Blue unless it says otherwise. The six each have their own (js/sample-data.js) */
-:root, [data-color="blue"] { --c: var(--blue); --c-deep: var(--blue-deep); }
-[data-color="cyan"] { --c: var(--cyan); --c-deep: var(--cyan-deep); }
-[data-color="purple"] { --c: var(--purple); --c-deep: var(--purple-deep); }
-[data-color="pink"] { --c: var(--pink); --c-deep: var(--pink-deep); }
-[data-color="red"] { --c: var(--red); --c-deep: var(--red-deep); }
-[data-color="orange"] { --c: var(--orange); --c-deep: var(--orange-deep); }
-[data-color="yellow"] { --c: var(--yellow); --c-deep: var(--yellow-deep); }
+:root, [data-color="blue"] { --c: var(--blue); --c-deep: var(--blue-deep); --c-lit: var(--blue-lit); }
+[data-color="cyan"] { --c: var(--cyan); --c-deep: var(--cyan-deep); --c-lit: var(--cyan-lit); }
+[data-color="purple"] { --c: var(--purple); --c-deep: var(--purple-deep); --c-lit: var(--purple-lit); }
+[data-color="pink"] { --c: var(--pink); --c-deep: var(--pink-deep); --c-lit: var(--pink-lit); }
+[data-color="red"] { --c: var(--red); --c-deep: var(--red-deep); --c-lit: var(--red-lit); }
+[data-color="orange"] { --c: var(--orange); --c-deep: var(--orange-deep); --c-lit: var(--orange-lit); }
+[data-color="yellow"] { --c: var(--yellow); --c-deep: var(--yellow-deep); --c-lit: var(--yellow-lit); }
 
 /* 2  Base ------------------------------------------------------------------ */
 
@@ -183,7 +189,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .slide__thumb {
   position: absolute; z-index: -1; left: 0; top: calc(50% - var(--tab-h) / 2); height: var(--tab-h);
   background: var(--accent); border-radius: var(--round);
-  transition: transform .22s cubic-bezier(.3, 1.3, .5, 1), width .15s;
+  transition: transform .22s cubic-bezier(.2, .8, .3, 1), width .15s;      /* never past where it's going: it stays in the bar */
 }
 .is-still .slide__thumb { transition: none; }
 .is-dragged .slide__thumb { transition: width .15s; }
@@ -346,10 +352,13 @@ select.login__box:disabled { opacity: 1; }
 
 /* the Player Dashboard's own tabs, over its widgets (js/pages/me.js): the tab
    bar with corners, all as wide, an icon and its name. Small screens show the
-   icons alone (section 10). A swipe up or down on it scrolls the page */
+   icons alone (section 10). A swipe up or down on it scrolls the page. The
+   highlight is the player's colour, with dark text on it in both modes */
 .subtabs { --tab-h: 44px; --round: 4px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 54px; margin-bottom: var(--gap); padding: 0 3px; border-radius: 8px; touch-action: pan-y; }
 .subtabs .slide__tab { gap: 10px; font-family: var(--font-pixel); font-size: 18px; text-decoration: none; text-transform: uppercase; }
 .subtabs .slide__tab:not(.is-lit) span { color: var(--ink); }
+.subtabs .slide__tab.is-lit { color: var(--on-lit); }
+.subtabs .slide__thumb { background: var(--c-lit); }
 .subtabs .icon { flex: none; }
 
 /* a tab with nothing in it yet */
@@ -545,9 +554,9 @@ body:has(.skills) { overflow-anchor: none; }
     max-width: 440px; margin: 0 auto; height: 64px; padding: 0 3px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  /* a thumb is down: the highlight swells */
-  .slide__thumb::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; transition: inset .15s; }
-  .is-held .slide__thumb::before { inset: -5px -4px; }
+  /* a thumb is down: the highlight swells, up to the bar's outline */
+  .slide__thumb::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; transition: inset .15s, border-radius .15s; }
+  .is-held .slide__thumb::before { inset: -3px; border-radius: calc(var(--round) + 3px); }
 
   .theme { display: none; }               /* it's going in the settings (js/theme.js) */
   .purse { gap: 7px; font-size: 30px; }

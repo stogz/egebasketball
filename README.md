@@ -99,6 +99,7 @@ Take `soon: true` out of their lines in `TABS` in `me.js` and they're back.
 
 The tabs are all as wide. Up to 830 px they're icons alone, wider screens show the names too.
 Tap one or drag along them. Only what's in the tab changes, and the screen stays where it is.
+The highlight is the player's colour.
 
 **Somebody else's Player Dashboard** is at `#stogsdill`, `#stogsdill/progression` and so on, and
 Home's share buttons go there, logged in or not. It shows their Stats and Progression:

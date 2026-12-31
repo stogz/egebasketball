@@ -14,7 +14,8 @@
 
    The tabs are all as wide: an icon, and its name too where there's room
    (css/style.css). Tap one or drag along them (js/slide.js). Everything but
-   what's in the tab stays up when you go to another one.
+   what's in the tab stays up when you go to another one. The highlight is his
+   colour.
 
    Over the tabs, on all of them, is a widget with who it is: headshot, name,
    height, weight, age, team and overall.
@@ -95,6 +96,8 @@
         if (at) { at.innerHTML = facts(p); } else { show(p); }
       });
     };
+
+    nav.setAttribute('data-color', six.color);
 
     if (stayed) {
       var back = document.querySelector('.widget__close');
