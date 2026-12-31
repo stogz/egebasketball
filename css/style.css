@@ -62,6 +62,7 @@
 
   --gap: 12px;
   --tap: 44px;                /* the smallest thing you can tap */
+  --head: 100px;              /* how tall the header is, with the space over and under it */
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -103,13 +104,15 @@
 html { scrollbar-gutter: stable; min-height: 100%; background-color: var(--bg); }
 /* the colour of the page. It fades out at the sides, because the space kept for
    the scrollbar can only be one plain colour */
-html { background-image: linear-gradient(90deg, var(--bg), transparent 12%, transparent 88%, var(--bg)), linear-gradient(var(--bg) 60px, var(--bg-mid) 60%, var(--bg-end)); }
+html { background-image: linear-gradient(90deg, var(--bg), transparent 12%, transparent 88%, var(--bg)), linear-gradient(var(--bg) var(--head), var(--bg-mid) 60%, var(--bg-end)); }
 @supports not (scrollbar-gutter: stable) { html { overflow-y: scroll; } }   /* Safari before 18.2 */
 /* tapping twice doesn't zoom in, anywhere (js/taps.js helps). Pinching still does */
 html { touch-action: manipulation; }
+/* what the keyboard moves to doesn't end up under the header */
+html { scroll-padding-top: calc(var(--head) + 12px); }
 html, body { margin: 0; }
 body {
-  min-height: 100vh; padding: 16px;
+  min-height: 100vh; padding: var(--head) 16px 16px;
   color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.45;
 }
 img, svg { display: block; }
@@ -126,7 +129,20 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* 3  The page's frame ------------------------------------------------------- */
 
 .container { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap); }
-.site-header { position: relative; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
+/* always at the top of the screen, in line with the page. The page slides away
+   under it, through a slight gradient that's there once you've scrolled
+   (<html data-down>, js/shell.js). Don't put a transform, filter or clip-path
+   on it: a phone's tab bar is in here too, and has to stay at the bottom */
+.site-header {
+  position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: var(--head);
+  padding: 16px max(16px, calc((100% - 1600px) / 2)) var(--gap); background: var(--bg);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--gap);
+}
+.site-header::after {
+  content: ""; position: absolute; z-index: -1; top: 100%; left: 0; right: 0; height: 24px;
+  background: linear-gradient(var(--bg), transparent); pointer-events: none; opacity: 0; transition: opacity .2s;
+}
+[data-down] .site-header::after { opacity: 1; }
 /* the bell's place: only while you're logged in (js/shell.js) */
 .site-side { display: none; }
 :root[data-in] .site-side { flex: none; display: flex; min-width: var(--tap); min-height: var(--tap); }
@@ -205,8 +221,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   font-size: 12px; line-height: 1;
 }
 /* what it opens has no design yet: plain text, on the page's colour so it can
-   be read over whatever is under it */
-.bell__pop { position: absolute; right: var(--inset); top: calc(100% + 10px); z-index: 30; width: 380px; max-width: calc(100vw - 32px); background: var(--bg); }
+   be read over whatever is under it. A long list scrolls by itself */
+.bell__pop { position: absolute; right: var(--inset); top: calc(100% + 10px); z-index: 30; width: 380px; max-width: calc(100vw - 32px); max-height: calc(100vh - var(--head) - 16px); max-height: calc(100dvh - var(--head) - 16px); overflow-y: auto; overscroll-behavior: contain; background: var(--bg); }
 .bell__pop ul { margin: 0; padding: 0; list-style: none; }
 .bell__pop button { padding: 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; cursor: pointer; }
 
@@ -435,6 +451,7 @@ body:has(.skills) { overflow-anchor: none; }
   .purse small { position: static; clip-path: none; color: var(--main); font-size: 15px; }
 }
 @media (max-width: 830px) {
+  :root { --head: 88px; }
   .purse { margin-right: 0; }
   .logo { gap: 8px; font-size: 32px; }
   .logo__ball { width: 52px; height: 52px; }
@@ -449,11 +466,11 @@ body:has(.skills) { overflow-anchor: none; }
    zoom the page in on any field smaller than that when you tap it. */
 
 @media (max-width: 700px) {
-  :root { --gap: 8px; --tap: 36px; }
+  :root { --gap: 8px; --tap: 36px; --head: calc(68px + env(safe-area-inset-top)); }
   /* a phone's scrollbar takes no space, so the page's colour goes edge to edge */
-  html { background-image: linear-gradient(var(--bg) 60px, var(--bg-mid) 60%, var(--bg-end)); }
+  html { background-image: linear-gradient(var(--bg) var(--head), var(--bg-mid) 60%, var(--bg-end)); }
   /* the page ends far enough up that nothing hides behind the tab bar */
-  body { padding: calc(12px + env(safe-area-inset-top)) 8px calc(92px + env(safe-area-inset-bottom)); font-size: 14px; line-height: 1.4; }
+  body { padding: var(--head) 8px calc(92px + env(safe-area-inset-bottom)); font-size: 14px; line-height: 1.4; }
   input, select { font-size: 16px; }
 
   /* From iOS 26 an iPhone blurs the top of a site opened from the home screen,
@@ -461,6 +478,8 @@ body:has(.skills) { overflow-anchor: none; }
      behind the clock instead. So: a strip of the page's own colour, in the
      space above the logo. It has to be over 10 px tall and as wide as the
      screen, and nothing may lie on top of it. */
+  .site-header { padding: calc(12px + env(safe-area-inset-top)) 8px 8px; }
+  .site-header::after { height: 16px; }
   .top-edge { display: block; position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: calc(12px + env(safe-area-inset-top)); background-color: var(--bg); pointer-events: none; }
 
   .logo { gap: 8px; font-size: 30px; letter-spacing: 3px; }
@@ -483,7 +502,7 @@ body:has(.skills) { overflow-anchor: none; }
   .theme { display: none; }               /* it's going in the settings (js/theme.js) */
   .purse { gap: 7px; font-size: 30px; }
   .purse .icon { width: 28px; height: 28px; }
-  .bell__pop { width: 340px; max-width: calc(100vw - 16px); }
+  .bell__pop { width: 340px; max-width: calc(100vw - 16px); max-height: calc(100vh - var(--head) - 92px); max-height: calc(100dvh - var(--head) - 92px - env(safe-area-inset-bottom)); }      /* down to the tab bar */
 
   .widget__title { font-size: 20px; }
   .widget__btn span { width: 24px; height: 24px; }
@@ -525,6 +544,7 @@ body:has(.skills) { overflow-anchor: none; }
   .shades { min-height: 260px; }
 }
 @media (max-width: 374px) {
+  :root { --head: calc(60px + env(safe-area-inset-top)); }
   .logo { gap: 6px; font-size: 24px; letter-spacing: 2px; }
   .logo__ball { width: 36px; height: 36px; }
 }
@@ -542,5 +562,5 @@ body:has(.skills) { overflow-anchor: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabbar__thumb, .tabbar__thumb::before, .tabbar__tab { transition: none; }
+  .tabbar__thumb, .tabbar__thumb::before, .tabbar__tab, .site-header::after { transition: none; }
 }
