@@ -153,7 +153,7 @@
       '<button class="buy" type="button" data-clear><b>Clear</b></button><button class="btn" type="button" data-lock>Lock in</button>';
   }
 
-  EGE.dashboard.progression = function (box, me, signal) {
+  EGE.dashboard.progression = function (box, me, signal, changed) {
     EGE.shell.purse(EGE.shell.ctx.wallet && EGE.shell.ctx.wallet.xp, signal);
     box.innerHTML = '<div class="pair pair--even">' +
       '<section class="widget" data-widget="shop-overall" data-icon="xp" data-title="Your overall"></section>' +
@@ -296,6 +296,7 @@
         busy = true;
         b.disabled = true;
         data.buyPlan(me, plan).then(function (r) { plan = empty(); keep(me, plan); return done(r); }, function (err) { return err.message; }).then(function (text) {
+          changed();
           return fetch().then(function () { if (!signal.aborted) { say(text); } });
         }).finally(function () { busy = false; });
       }

@@ -62,7 +62,6 @@
 
   --gap: 12px;
   --tap: 44px;                /* the smallest thing you can tap */
-  --head: 100px;              /* how tall the header is, with the space over and under it */
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -104,15 +103,13 @@
 html { scrollbar-gutter: stable; min-height: 100%; background-color: var(--bg); }
 /* the colour of the page. It fades out at the sides, because the space kept for
    the scrollbar can only be one plain colour */
-html { background-image: linear-gradient(90deg, var(--bg), transparent 12%, transparent 88%, var(--bg)), linear-gradient(var(--bg) var(--head), var(--bg-mid) 60%, var(--bg-end)); }
+html { background-image: linear-gradient(90deg, var(--bg), transparent 12%, transparent 88%, var(--bg)), linear-gradient(var(--bg) 60px, var(--bg-mid) 60%, var(--bg-end)); }
 @supports not (scrollbar-gutter: stable) { html { overflow-y: scroll; } }   /* Safari before 18.2 */
 /* tapping twice doesn't zoom in, anywhere (js/taps.js helps). Pinching still does */
 html { touch-action: manipulation; }
-/* what the keyboard moves to doesn't end up under the header */
-html { scroll-padding-top: calc(var(--head) + 12px); }
 html, body { margin: 0; }
 body {
-  min-height: 100vh; padding: var(--head) 16px 16px;
+  min-height: 100vh; padding: 16px;
   color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.45;
 }
 img, svg { display: block; }
@@ -129,20 +126,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* 3  The page's frame ------------------------------------------------------- */
 
 .container { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap); }
-/* always at the top of the screen, in line with the page. The page slides away
-   under it, through a slight gradient that's there once you've scrolled
-   (<html data-down>, js/shell.js). Don't put a transform, filter or clip-path
-   on it: a phone's tab bar is in here too, and has to stay at the bottom */
-.site-header {
-  position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: var(--head);
-  padding: 16px max(16px, calc((100% - 1600px) / 2)) var(--gap); background: var(--bg);
-  display: flex; align-items: center; justify-content: space-between; gap: var(--gap);
-}
-.site-header::after {
-  content: ""; position: absolute; z-index: -1; top: 100%; left: 0; right: 0; height: 24px;
-  background: linear-gradient(var(--bg), transparent); pointer-events: none; opacity: 0; transition: opacity .2s;
-}
-[data-down] .site-header::after { opacity: 1; }
+.site-header { position: relative; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 /* the bell's place: only while you're logged in (js/shell.js) */
 .site-side { display: none; }
 :root[data-in] .site-side { flex: none; display: flex; min-width: var(--tap); min-height: var(--tap); }
@@ -221,8 +205,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   font-size: 12px; line-height: 1;
 }
 /* what it opens has no design yet: plain text, on the page's colour so it can
-   be read over whatever is under it. A long list scrolls by itself */
-.bell__pop { position: absolute; right: var(--inset); top: calc(100% + 10px); z-index: 30; width: 380px; max-width: calc(100vw - 32px); max-height: calc(100vh - var(--head) - 16px); max-height: calc(100dvh - var(--head) - 16px); overflow-y: auto; overscroll-behavior: contain; background: var(--bg); }
+   be read over whatever is under it */
+.bell__pop { position: absolute; right: var(--inset); top: calc(100% + 10px); z-index: 30; width: 380px; max-width: calc(100vw - 32px); background: var(--bg); }
 .bell__pop ul { margin: 0; padding: 0; list-style: none; }
 .bell__pop button { padding: 0; border: 0; background: none; color: var(--accent-ink); text-decoration: underline; cursor: pointer; }
 
@@ -340,6 +324,22 @@ select.login__box:disabled { opacity: 1; }
 }
 .login__secret button:hover, .login__secret button[aria-pressed="true"] { color: var(--accent); }
 
+/* the Player Dashboard: who you are, over its tabs (js/pages/me.js). The
+   headshot fills the left end, like on Home */
+.widget:has(.who) { margin-bottom: var(--gap); }
+.widget__body:has(> .who) { padding: 0; }
+.who { display: flex; align-items: center; gap: 14px; padding-right: 12px; }
+.who__shot { flex: none; align-self: stretch; width: 190px; height: 140px; border-radius: 0 0 0 4px; background: linear-gradient(transparent, var(--c-deep)); object-fit: cover; object-position: bottom; }
+.who__facts { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, 112px) minmax(0, 1fr); gap: 8px; margin: 0; }
+.who__facts div { display: grid; align-content: center; justify-items: center; gap: 6px; min-height: 100px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 4px; font-family: var(--font-display); line-height: 1; text-align: center; }
+.who__facts dt { order: 2; color: var(--dim); font-size: 16px; letter-spacing: 1px; text-transform: uppercase; }
+.who__facts dd { margin: 0; font-size: 40px; text-transform: uppercase; }
+.who__facts small { font-size: 20px; }
+.who__facts div:not(.who__team) dd { white-space: nowrap; }
+.who__facts .who__team dd { font-size: 32px; }
+.who__facts .who__ovr { border: 2px solid var(--c); background: linear-gradient(var(--c-deep), transparent); }
+.who__facts .who__ovr dt { color: inherit; }
+
 /* the Player Dashboard's own tabs, over its widgets (js/pages/me.js) */
 .subtabs { display: flex; margin-bottom: var(--gap); border: 2px solid var(--main); border-radius: 6px; background: var(--panel); overflow: hidden; }
 .subtabs a { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 8px; color: var(--ink); font-family: var(--font-pixel); font-size: 18px; text-decoration: none; text-transform: uppercase; }
@@ -451,14 +451,22 @@ body:has(.skills) { overflow-anchor: none; }
   .purse small { position: static; clip-path: none; color: var(--main); font-size: 15px; }
 }
 @media (max-width: 830px) {
-  :root { --head: 88px; }
   .purse { margin-right: 0; }
   .logo { gap: 8px; font-size: 32px; }
   .logo__ball { width: 52px; height: 52px; }
 }
 
-/* the averages go under the six */
-@media (max-width: 1100px) { .home { grid-template-columns: minmax(0, 1fr); } }
+/* the averages go under the six, and your team over your other facts */
+@media (max-width: 1100px) {
+  .home { grid-template-columns: minmax(0, 1fr); }
+  .who { padding: 8px 12px 8px 0; }
+  .who__shot { height: auto; margin: -8px 0; }
+  .who__facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .who__facts div { min-height: 64px; }
+  .who__facts .who__team { order: -1; grid-column: 1 / -1; min-height: 0; padding: 8px; }
+  .who__team dt { display: none; }
+  .who__facts .who__team dd { font-size: 24px; }
+}
 
 /* 10  Small screens -----------------------------------------------------------
    Up to 700 px wide: 14 px text, 36 px buttons, 8 px gaps, and the tabs in a
@@ -466,11 +474,11 @@ body:has(.skills) { overflow-anchor: none; }
    zoom the page in on any field smaller than that when you tap it. */
 
 @media (max-width: 700px) {
-  :root { --gap: 8px; --tap: 36px; --head: calc(68px + env(safe-area-inset-top)); }
+  :root { --gap: 8px; --tap: 36px; }
   /* a phone's scrollbar takes no space, so the page's colour goes edge to edge */
-  html { background-image: linear-gradient(var(--bg) var(--head), var(--bg-mid) 60%, var(--bg-end)); }
+  html { background-image: linear-gradient(var(--bg) 60px, var(--bg-mid) 60%, var(--bg-end)); }
   /* the page ends far enough up that nothing hides behind the tab bar */
-  body { padding: var(--head) 8px calc(92px + env(safe-area-inset-bottom)); font-size: 14px; line-height: 1.4; }
+  body { padding: calc(12px + env(safe-area-inset-top)) 8px calc(92px + env(safe-area-inset-bottom)); font-size: 14px; line-height: 1.4; }
   input, select { font-size: 16px; }
 
   /* From iOS 26 an iPhone blurs the top of a site opened from the home screen,
@@ -478,8 +486,6 @@ body:has(.skills) { overflow-anchor: none; }
      behind the clock instead. So: a strip of the page's own colour, in the
      space above the logo. It has to be over 10 px tall and as wide as the
      screen, and nothing may lie on top of it. */
-  .site-header { padding: calc(12px + env(safe-area-inset-top)) 8px 8px; }
-  .site-header::after { height: 16px; }
   .top-edge { display: block; position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: calc(12px + env(safe-area-inset-top)); background-color: var(--bg); pointer-events: none; }
 
   .logo { gap: 8px; font-size: 30px; letter-spacing: 3px; }
@@ -502,7 +508,7 @@ body:has(.skills) { overflow-anchor: none; }
   .theme { display: none; }               /* it's going in the settings (js/theme.js) */
   .purse { gap: 7px; font-size: 30px; }
   .purse .icon { width: 28px; height: 28px; }
-  .bell__pop { width: 340px; max-width: calc(100vw - 16px); max-height: calc(100vh - var(--head) - 92px); max-height: calc(100dvh - var(--head) - 92px - env(safe-area-inset-bottom)); }      /* down to the tab bar */
+  .bell__pop { width: 340px; max-width: calc(100vw - 16px); }
 
   .widget__title { font-size: 20px; }
   .widget__btn span { width: 24px; height: 24px; }
@@ -513,6 +519,15 @@ body:has(.skills) { overflow-anchor: none; }
   .note { font-size: 12px; }
   .rows__sub { font-size: 12px; }
   .subtabs a { font-size: 14px; }
+  .who { gap: 8px; padding: 8px 8px 8px 0; }
+  .who__shot { width: 30%; }
+  .who__facts { gap: 4px; }
+  .who__facts div { gap: 4px; min-height: 54px; padding: 6px 2px; }
+  .who__facts dt { font-size: 12px; letter-spacing: 0; }
+  .who__facts dd { font-size: 24px; }
+  .who__facts small { display: none; }        /* pounds, no room to say so */
+  .who__facts .who__team { padding: 6px 4px; }
+  .who__facts .who__team dd { font-size: 17px; }
   .label { font-size: 18px; }
   .buy { padding: 2px 6px; font-size: 12px; }
   .buy b { font-size: 14px; }
@@ -540,11 +555,12 @@ body:has(.skills) { overflow-anchor: none; }
 /* narrow phones: the XP is smaller, and on the narrowest the logo too */
 @media (max-width: 380px) {
   .purse { gap: 5px; font-size: 24px; }
+  .who__facts dd { font-size: 20px; }
   .purse .icon { width: 22px; height: 22px; }
   .shades { min-height: 260px; }
 }
 @media (max-width: 374px) {
-  :root { --head: calc(60px + env(safe-area-inset-top)); }
+  .bell__badge { top: 0; }         /* or the strip along the top cuts it */
   .logo { gap: 6px; font-size: 24px; letter-spacing: 2px; }
   .logo__ball { width: 36px; height: 36px; }
 }
@@ -562,5 +578,5 @@ body:has(.skills) { overflow-anchor: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabbar__thumb, .tabbar__thumb::before, .tabbar__tab, .site-header::after { transition: none; }
+  .tabbar__thumb, .tabbar__thumb::before, .tabbar__tab { transition: none; }
 }

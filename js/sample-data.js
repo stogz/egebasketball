@@ -15,21 +15,22 @@
      position cares about come out higher). Not a real position: those stay
      TBD until the draft. born: the six graduate high school in 1997.
      color: his on the site, one of css/style.css section 1's.
-     from and height (inches): what each of them asked for; null is not
-     decided yet, and shows as TBD. Height sets what
-     each skill costs (js/economy.js, builds), and lean follows it. */
+     from, height (inches) and weight (pounds): what each of them asked for;
+     null is not decided yet, and shows as TBD. Height sets what
+     each skill costs (js/economy.js, builds), and lean follows it. Weight is
+     only for show. */
   var players = [
-    { id: 'stogsdill', color: 'orange', born: 1979, first: 'Sam', last: 'Stogsdill', from: 'Chicago, IL', height: 84, base: 74, lean: 'C', trend: 3,
+    { id: 'stogsdill', color: 'orange', born: 1979, first: 'Sam', last: 'Stogsdill', from: 'Chicago, IL', height: 84, weight: null, base: 74, lean: 'C', trend: 3,
       stats: { gp: 38, min: 31.2, pts: 15.7, reb: 10.8, ast: 1.9, stl: 0.6, blk: 1.9, fg: 57.3, tp: 21.0, ts: 60.3 } },
-    { id: 'stewart', color: 'red', born: 1979, first: 'Jaykeb', last: 'Stewart', from: 'Willits, CA', height: 73, base: 81, lean: 'PG', trend: 2,
+    { id: 'stewart', color: 'red', born: 1979, first: 'Jaykeb', last: 'Stewart', from: 'Willits, CA', height: 73, weight: null, base: 81, lean: 'PG', trend: 2,
       stats: { gp: 40, min: 34.0, pts: 24.9, reb: 6.3, ast: 3.8, stl: 1.6, blk: 0.7, fg: 48.8, tp: 36.2, ts: 57.9 } },
-    { id: 'parr', color: 'cyan', born: 1979, first: 'Andrew', last: 'Parr', from: 'Wilmington, NC', height: 77, base: 78, lean: 'SG', trend: 1,
+    { id: 'parr', color: 'cyan', born: 1979, first: 'Andrew', last: 'Parr', from: 'Wilmington, NC', height: 77, weight: null, base: 78, lean: 'SG', trend: 1,
       stats: { gp: 39, min: 29.5, pts: 21.4, reb: 4.1, ast: 7.2, stl: 1.3, blk: 0.2, fg: 46.1, tp: 38.4, ts: 57.2 } },
-    { id: 'clark', color: 'yellow', born: 1979, first: 'Cooper', last: 'Clark', from: 'Santa Monica, CA', height: 76, base: 76, lean: 'SG', trend: 0,
+    { id: 'clark', color: 'yellow', born: 1979, first: 'Cooper', last: 'Clark', from: 'Santa Monica, CA', height: 76, weight: null, base: 76, lean: 'SG', trend: 0,
       stats: { gp: 40, min: 27.8, pts: 14.2, reb: 3.0, ast: 5.6, stl: 1.1, blk: 0.1, fg: 43.5, tp: 39.9, ts: 56.4 } },
-    { id: 'hatch', color: 'purple', born: 1979, first: 'Paxon', last: 'Hatch', from: 'Seattle, WA', height: 82, base: 72, lean: 'PF', trend: 2,
+    { id: 'hatch', color: 'purple', born: 1979, first: 'Paxon', last: 'Hatch', from: 'Seattle, WA', height: 82, weight: null, base: 72, lean: 'PF', trend: 2,
       stats: { gp: 36, min: 21.4, pts: 9.6, reb: 7.4, ast: 1.2, stl: 0.4, blk: 1.4, fg: 55.0, tp: 0, ts: 57.0 } },
-    { id: 'vitel', color: 'pink', born: 1979, first: 'Isaac', last: 'Vitel', from: 'Bloomington, IL', height: 77, base: 79, lean: 'SF', trend: -1, injury: 'OUT 2 WKS · ANKLE',
+    { id: 'vitel', color: 'pink', born: 1979, first: 'Isaac', last: 'Vitel', from: 'Bloomington, IL', height: 77, weight: null, base: 79, lean: 'SF', trend: -1, injury: 'OUT 2 WKS · ANKLE',
       stats: { gp: 33, min: 30.1, pts: 18.3, reb: 5.5, ast: 2.7, stl: 1.4, blk: 0.5, fg: 47.0, tp: 35.1, ts: 55.8 } }
   ];
 

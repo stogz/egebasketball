@@ -638,7 +638,7 @@
     return {
       id: p.id, first: p.first, last: p.last, name: p.first + ' ' + p.last,
       initials: p.first.charAt(0) + p.last.charAt(0),
-      team: c.team.name, teamShort: c.team.short, teamId: c.team.id || '', pos: 'TBD', jersey: 'TBD', weight: 'TBD',
+      team: c.team.name, teamShort: c.team.short, teamId: c.team.id || '', pos: 'TBD', jersey: 'TBD', weight: p.weight ? p.weight + ' lb' : 'TBD',
       height: heightLabel(p.height), inches: p.height || null, from: p.from || 'TBD',
       conference: c.team.conf, experience: st.classYear || (st.level === 'nba' ? (st.seasonsInNba === 1 ? 'Rookie' : 'Year ' + st.seasonsInNba) : st.label),
       draft: d ? d.year + ' · Rd ' + d.round + ', No. ' + d.pick + ' · ' + d.team.abbr : (c.undrafted ? 'Undrafted (' + c.undrafted + ')' : 'TBD'),
