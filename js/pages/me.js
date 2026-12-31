@@ -13,7 +13,8 @@
    nothing to press; an X goes back to yours.
 
    The tabs are all as wide: an icon, and its name too where there's room
-   (css/style.css).
+   (css/style.css). Tap one or drag along them (js/slide.js). Everything but
+   what's in the tab stays up when you go to another one.
 
    Over the tabs, on all of them, is a widget with who it is: headshot, name,
    height, weight, age, team and overall.
@@ -24,6 +25,10 @@
    see (and never call getInventory or getWallet for him). It calls changed()
    when it did something that can change your overall. To add one, write that
    and give it a line in TABS. The button to log out is under all of your own.
+
+   Contracts has nothing in it on somebody else's yet (yours: true), and Awards
+   and Locker on nobody's (soon: true). Those two are written: take soon out and
+   their widgets are back.
    ========================================================================== */
 
 (function () {
@@ -35,9 +40,9 @@
   var TABS = [
     { key: 'stats', label: 'Stats', icon: 'stats' },
     { key: 'progression', label: 'Progression', icon: 'xp' },
-    { key: 'contracts', label: 'Contracts', icon: 'contract' },
-    { key: 'awards', label: 'Awards', icon: 'league' },
-    { key: 'locker', label: 'Locker', icon: 'jersey' }
+    { key: 'contracts', label: 'Contracts', icon: 'contract', yours: true },
+    { key: 'awards', label: 'Awards', icon: 'league', soon: true },
+    { key: 'locker', label: 'Locker', icon: 'jersey', soon: true }
   ];
   /* addresses from before the tabs, and where that is now */
   var MOVED = { schedule: 'stats', sponsors: 'contracts', career: 'contracts' };
@@ -66,16 +71,17 @@
 
   EGE.dashboard = {};
 
-  /* whose: one of the six's id. arg: the tab */
-  function mount(ctx, whose, arg, signal) {
+  var slider;
+
+  /* whose: one of the six's id. arg: the tab. stayed: his dashboard is up
+     already, on another tab (js/router.js) */
+  function mount(ctx, whose, arg, signal, stayed) {
     var mine = whose === ctx.me;
     var tab = TABS.filter(function (t) { return t.key === (MOVED[arg] || arg); })[0] || TABS[0];
     var address = function (who, t) { return '#' + who + (t === TABS[0] ? '' : '/' + t.key); };
     var nav = document.querySelector('[data-tabs]');
-    nav.innerHTML = TABS.map(function (t) {
-      return '<a href="' + address(mine ? 'me' : whose, t) + '"' + (t === tab ? ' aria-current="page"' : '') + ' aria-label="' + t.label + '" title="' + t.label + '">' + EGE.icon(t.icon) + '<span>' + t.label + '</span></a>';
-    }).join('');
-    document.title = document.title.replace('Player Dashboard', tab.label);
+    var six = EGE.sample.players.filter(function (p) { return p.id === whose; })[0];
+    document.title = document.title.replace('Player Dashboard', (mine ? '' : six.first + ' ' + six.last + ', ') + tab.label);
 
     function show(p) {
       nav.insertAdjacentHTML('beforebegin', whoWidget(p, mine ? '' : address('me', tab)));
@@ -86,24 +92,44 @@
         if (mine) { ctx.player = p; }
         if (signal.aborted) { return; }
         var at = document.querySelector('[data-who]');
-        if (at) { at.innerHTML = facts(p); } else { show(p); document.title = p.name + ', ' + document.title; }
+        if (at) { at.innerHTML = facts(p); } else { show(p); }
       });
     };
-    if (mine) { show(ctx.player); }      /* the header's copy, which can be from before your last points */
+
+    if (stayed) {
+      var back = document.querySelector('.widget__close');
+      if (back) { back.setAttribute('href', address('me', tab)); }
+    } else {
+      nav.innerHTML = TABS.map(function (t) {
+        return '<a class="slide__tab" href="' + address(mine ? 'me' : whose, t) + '" data-tab="' + t.key + '" aria-label="' + t.label + '" title="' + t.label + '" draggable="false">' + EGE.icon(t.icon) + '<span>' + t.label + '</span></a>';
+      }).join('');
+      slider = EGE.slide(nav, function (link) { location.hash = link.getAttribute('href'); });
+      if (mine) { show(ctx.player); }      /* the header's copy, which can be from before your last points */
+      var out = document.querySelector('[data-logout]');
+      if (mine) { out.addEventListener('click', function () { EGE.shell.logOut(out); }); } else { out.closest('.widget').remove(); }
+    }
+    slider.mark(nav.querySelector('[data-tab="' + tab.key + '"]'));
     changed();
 
-    EGE.dashboard[tab.key](document.querySelector('[data-inside]'), whose, mine, signal, changed);
-    var out = document.querySelector('[data-logout]');
-    if (mine) { out.addEventListener('click', function () { EGE.shell.logOut(out); }); } else { out.closest('.widget').remove(); }
+    /* far down the last tab (the Back button, say): start this one at its top */
+    if (stayed && nav.getBoundingClientRect().top < 0) { window.scrollTo(0, 0); }
+
+    /* a new box every time: the last tab's listeners go with the old one */
+    var old = document.querySelector('[data-inside]');
+    var box = old.cloneNode(false);
+    old.replaceWith(box);
+    if (tab.soon || (tab.yours && !mine)) { box.innerHTML = '<p class="nothing">Nothing here yet.</p>'; } else { EGE.dashboard[tab.key](box, whose, mine, signal, changed); }
   }
 
   EGE.view('me', {
     title: 'Player Dashboard', tab: 'me', own: true,
-    mount: function (ctx, arg, signal) { mount(ctx, ctx.me, arg, signal); }
+    keep: function (ctx) { return ctx.me; },
+    mount: function (ctx, arg, signal, stayed) { mount(ctx, ctx.me, arg, signal, stayed); }
   });
   /* somebody else's. arg: 'stogsdill/progression' (js/router.js) */
   EGE.view('visit', {
     title: 'Player Dashboard', tab: 'me', template: 'me',
-    mount: function (ctx, arg, signal) { mount(ctx, arg.split('/')[0], arg.split('/')[1], signal); }
+    keep: function (ctx, arg) { return arg.split('/')[0]; },
+    mount: function (ctx, arg, signal, stayed) { mount(ctx, arg.split('/')[0], arg.split('/')[1], signal, stayed); }
   });
 }());

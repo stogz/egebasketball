@@ -161,26 +161,33 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
    the bottom of the screen on a phone (section 10). The highlight is one piece
    that slides between them. */
 .tabbar {
-  --tab-w: clamp(56px, 8vw, 72px); --tab-h: 52px;
-  position: relative; flex: none; isolation: isolate;
+  --tab-w: clamp(56px, 8vw, 72px); --tab-h: 52px; --round: 18px;
+  flex: none;
   margin-left: auto;             /* over to the right, beside the bell */
-  display: grid; grid-template-columns: repeat(4, var(--tab-w)); align-items: center;
-  height: 60px; padding: 0 2px;
-  background: var(--panel); border: 2px solid var(--main); border-radius: 22px;
-  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  grid-template-columns: repeat(4, var(--tab-w));
+  height: 60px; padding: 0 2px; border-radius: 22px;
+  touch-action: none;
 }
-.tabbar__tab { position: relative; display: flex; align-items: center; justify-content: center; height: var(--tab-h); border-radius: 18px; color: var(--main); cursor: pointer; transition: color .15s; }
-.tabbar__tab:hover { color: var(--ink); }
-.tabbar__tab.is-lit { color: var(--on); }
-.tabbar__tab .icon { width: 30px; height: 30px; pointer-events: none; }
-.tabbar__thumb {
-  position: absolute; z-index: -1; left: 0; top: 2px; height: var(--tab-h);
-  background: var(--accent); border-radius: 18px;
+.tabbar .icon { width: 30px; height: 30px; }
+
+/* what it has in common with the Player Dashboard's tabs (js/slide.js) */
+.slide {
+  position: relative; isolation: isolate; display: grid; align-items: center;
+  background: var(--panel); border: 2px solid var(--main);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.slide__tab { position: relative; display: flex; align-items: center; justify-content: center; height: var(--tab-h); border-radius: var(--round); color: var(--main); cursor: pointer; transition: color .15s; }
+.slide__tab:hover { color: var(--ink); }
+.slide__tab.is-lit { color: var(--on); }
+.slide__tab .icon { pointer-events: none; }
+.slide__thumb {
+  position: absolute; z-index: -1; left: 0; top: calc(50% - var(--tab-h) / 2); height: var(--tab-h);
+  background: var(--accent); border-radius: var(--round);
   transition: transform .22s cubic-bezier(.3, 1.3, .5, 1), width .15s;
 }
-.tabbar.is-still .tabbar__thumb { transition: none; }
-.tabbar.is-dragged .tabbar__thumb { transition: width .15s; }
-.tabbar.is-dragged, .tabbar.is-dragged .tabbar__tab { cursor: grabbing; }
+.is-still .slide__thumb { transition: none; }
+.is-dragged .slide__thumb { transition: width .15s; }
+.is-dragged, .is-dragged .slide__tab { cursor: grabbing; }
 
 /* 6  The light switch and the bell --------------------------------------------- */
 
@@ -337,16 +344,13 @@ select.login__box:disabled { opacity: 1; }
 .who .six__ovr { grid-area: 1 / 2 / 3; font-size: 104px; }
 .who .six__label { font-size: 26px; }
 
-/* the Player Dashboard's own tabs, over its widgets (js/pages/me.js): all as
-   wide, an icon and its name. Small screens show the icons alone (section 10) */
-.subtabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-bottom: var(--gap); border: 2px solid var(--main); border-radius: 6px; background: var(--panel); overflow: hidden; }
-.subtabs a { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: var(--tap); color: var(--ink); font-family: var(--font-pixel); font-size: 18px; text-decoration: none; text-transform: uppercase; }
-.subtabs a + a { border-left: 2px solid var(--main); }
-.subtabs a:hover { color: var(--accent-ink); }
-.subtabs a[aria-current] { background: var(--accent); color: var(--on); }
-.subtabs .icon { flex: none; color: var(--main); }
-.subtabs [aria-current] .icon { color: inherit; }
-.subtabs a:focus-visible { outline-offset: -4px; }
+/* the Player Dashboard's own tabs, over its widgets (js/pages/me.js): the tab
+   bar with corners, all as wide, an icon and its name. Small screens show the
+   icons alone (section 10). A swipe up or down on it scrolls the page */
+.subtabs { --tab-h: 44px; --round: 4px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 54px; margin-bottom: var(--gap); padding: 0 3px; border-radius: 8px; touch-action: pan-y; }
+.subtabs .slide__tab { gap: 10px; font-family: var(--font-pixel); font-size: 18px; text-decoration: none; text-transform: uppercase; }
+.subtabs .slide__tab:not(.is-lit) span { color: var(--ink); }
+.subtabs .icon { flex: none; }
 
 /* a tab with nothing in it yet */
 .nothing { margin: 40px 0; color: var(--dim); text-align: center; }
@@ -492,10 +496,10 @@ body:has(.skills) { overflow-anchor: none; }
 
 /* the averages go under the six */
 @media (max-width: 1100px) { .home { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 1100px) { .subtabs a { gap: 8px; font-size: 14px; } }
+@media (max-width: 1100px) { .subtabs .slide__tab { gap: 8px; font-size: 14px; } }
 /* no room for the tabs' names. The lockers go three across */
 @media (max-width: 830px) {
-  .subtabs span { display: none; }
+  .subtabs .slide__tab span { display: none; }
   .lockers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* a row with nothing in it isn't there */
   .locker[aria-hidden]:nth-child(3n+1), .locker[aria-hidden]:nth-child(3n+1) ~ .locker { display: none; }
@@ -541,10 +545,9 @@ body:has(.skills) { overflow-anchor: none; }
     max-width: 440px; margin: 0 auto; height: 64px; padding: 0 3px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .tabbar__thumb { top: 3px; }
   /* a thumb is down: the highlight swells */
-  .tabbar__thumb::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; transition: inset .15s; }
-  .tabbar.is-held .tabbar__thumb::before { inset: -5px -4px; }
+  .slide__thumb::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; transition: inset .15s; }
+  .is-held .slide__thumb::before { inset: -5px -4px; }
 
   .theme { display: none; }               /* it's going in the settings (js/theme.js) */
   .purse { gap: 7px; font-size: 30px; }
@@ -559,7 +562,6 @@ body:has(.skills) { overflow-anchor: none; }
   .stats thead th { font-size: 12px; }
   .note { font-size: 12px; }
   .rows__sub { font-size: 12px; }
-  .subtabs a { min-height: 42px; }
   /* first name over last name, as large as the longest one fits, and the
      overall under them */
   .who { gap: 10px; min-height: 0; padding-right: 12px; }
@@ -622,5 +624,5 @@ body:has(.skills) { overflow-anchor: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabbar__thumb, .tabbar__thumb::before, .tabbar__tab { transition: none; }
+  .slide__thumb, .slide__thumb::before, .slide__tab { transition: none; }
 }

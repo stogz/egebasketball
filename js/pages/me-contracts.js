@@ -2,7 +2,7 @@
    EGE '99: Player Dashboard, Contracts. #me/contracts
    Your sponsorships, the decisions about contracts that are coming up, and
    what you're signed to and were before. On somebody else's
-   the tab is there with nothing in it yet.
+   the tab is there with nothing in it yet (js/pages/me.js).
 
    Nobody has a past contract yet: the sim has no free agency for the six,
    so an NBA player is on the one the draft gave him.
@@ -81,7 +81,6 @@
   }
 
   EGE.dashboard.contracts = function (box, me, mine, signal) {
-    if (!mine) { box.innerHTML = '<p class="nothing">Nothing here yet.</p>'; return; }
     box.innerHTML = '<div class="pair">' +
       '<section class="widget" data-widget="me-sponsors" data-icon="cash" data-color="yellow" data-title="Sponsorships"><p class="say" data-say role="status"></p><div data-sponsors></div></section>' +
       '<div class="stack"><section class="widget" data-widget="me-decisions" data-icon="schedule" data-color="pink" data-title="Upcoming decisions"><div data-decisions></div></section>' +

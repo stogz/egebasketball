@@ -20,6 +20,10 @@
    template nor a mount the page is blank. Leaving a page aborts its `signal`,
    which removes any listeners it put on document or window.
 
+   A page with tabs of its own can stay up while you go through them: keep(ctx,
+   arg) says whose page it is, and as long as that's the same it isn't drawn
+   again and the screen doesn't move. mount gets called, with stayed: true.
+
    No element may have a page's address as its id: the browser would jump to
    it when that address is opened.
    ========================================================================== */
@@ -33,6 +37,7 @@
   var running = null;
   var now = { name: 'home', arg: '' };
   var first = true;
+  var kept = '';
 
   function parse() {
     var raw = location.hash.replace(/^#\/?/, '');
@@ -67,16 +72,21 @@
     if (running) { running.abort(); }
     running = new AbortController();
 
-    outlet.replaceChildren(tpl ? tpl.content.cloneNode(true) : blank(def));
-    EGE.widgets.build(outlet);
-    outlet.setAttribute('data-view', show);
+    var keep = def.keep ? show + ' ' + def.keep(EGE.shell.ctx, now.arg) : '';
+    var stayed = !!keep && keep === kept;
+    kept = keep;
+    if (!stayed) {
+      outlet.replaceChildren(tpl ? tpl.content.cloneNode(true) : blank(def));
+      EGE.widgets.build(outlet);
+      outlet.setAttribute('data-view', show);
+    }
     document.title = (def.title ? def.title + ' · ' : '') + SITE;
     EGE.shell.closeBell();
     EGE.tabs.mark(def.tab);
-    if (def.mount) { def.mount(EGE.shell.ctx, now.arg, running.signal); }
+    if (def.mount) { def.mount(EGE.shell.ctx, now.arg, running.signal, stayed); }
 
     /* to the top, and focus to the new page for keyboard and screen-reader users */
-    if (!first) {
+    if (!first && !stayed) {
       window.scrollTo(0, 0);
       outlet.focus({ preventScroll: true });
     }

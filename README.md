@@ -94,7 +94,11 @@ shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a fil
   ones for what's next. A picture goes in `img/jerseys/` and its name in `PICTURES`; until a
   team has one, a drawn jersey in the player's colour hangs there.
 
+Awards and Locker are written but not on the page yet: their tabs say there's nothing there.
+Take `soon: true` out of their lines in `TABS` in `me.js` and they're back.
+
 The tabs are all as wide. Up to 830 px they're icons alone, wider screens show the names too.
+Tap one or drag along them. Only what's in the tab changes, and the screen stays where it is.
 
 **Somebody else's Player Dashboard** is at `#stogsdill`, `#stogsdill/progression` and so on, and
 Home's share buttons go there, logged in or not. It shows their Stats and Progression:
@@ -141,7 +145,8 @@ moves when you change tabs.
 **The tab bar** (`js/tabs.js`) is at the bottom of the screen on a phone, in the
 header on a computer. Click or tap a tab, or press and drag along the bar; the
 tab under your thumb opens when you let go. A mouse has to pull a few pixels
-before a click turns into a drag.
+before a click turns into a drag. The Player Dashboard's tabs work the same way
+(`js/slide.js` does both).
 
 ## Files
 
@@ -206,7 +211,8 @@ js/sample-data.js    SAMPLE players, scores and schedule (made-up numbers)
 js/data.js           the data layer every page goes through
 js/auth.js           who is logged in
 js/shell.js          who's logged in and the bell, shared by every page
-js/tabs.js           the four tabs: the bar you tap or drag
+js/slide.js          a bar of tabs you tap or drag: the four tabs and the Player Dashboard's
+js/tabs.js           the four tabs
 js/theme.js          light and dark
 js/taps.js           tapping twice doesn't zoom the page on a phone
 js/router.js         reads the # address and draws that page

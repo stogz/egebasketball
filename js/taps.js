@@ -10,7 +10,7 @@
 
   var QUICK = 400;      /* ms between the two taps */
   var NEAR = 40;        /* px apart, at most */
-  var PRESSABLE = 'a, button, input, select, textarea, label, summary, .tabbar';
+  var PRESSABLE = 'a, button, input, select, textarea, label, summary, .slide';
   var last = null;
 
   document.addEventListener('touchend', function (e) {
