@@ -328,17 +328,17 @@ select.login__box:disabled { opacity: 1; }
    headshot fills the left end, like on Home */
 .widget:has(.who) { margin-bottom: var(--gap); }
 .widget__body:has(> .who) { padding: 0; }
-.who { display: flex; align-items: center; gap: 14px; padding-right: 12px; }
-.who__shot { flex: none; align-self: stretch; width: 190px; height: 140px; border-radius: 0 0 0 4px; background: linear-gradient(transparent, var(--c-deep)); object-fit: cover; object-position: bottom; }
-.who__facts { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, 112px) minmax(0, 1fr); gap: 8px; margin: 0; }
-.who__facts div { display: grid; align-content: center; justify-items: center; gap: 6px; min-height: 100px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 4px; font-family: var(--font-display); line-height: 1; text-align: center; }
-.who__facts dt { order: 2; color: var(--dim); font-size: 16px; letter-spacing: 1px; text-transform: uppercase; }
-.who__facts dd { margin: 0; font-size: 40px; text-transform: uppercase; }
-.who__facts small { font-size: 20px; }
-.who__facts div:not(.who__team) dd { white-space: nowrap; }
-.who__facts .who__team dd { font-size: 32px; }
-.who__facts .who__ovr { border: 2px solid var(--c); background: linear-gradient(var(--c-deep), transparent); }
-.who__facts .who__ovr dt { color: inherit; }
+.who { display: flex; align-items: center; gap: 20px; padding-right: 16px; }
+.who p, .who dd { margin: 0; }
+.who__shot { flex: none; align-self: stretch; width: 280px; height: auto; min-height: 205px; border-radius: 0 0 0 4px; background: linear-gradient(transparent, var(--c-deep)); object-fit: cover; object-position: bottom; }
+.who__about { flex: 1; min-width: 0; padding: 12px 0; }
+.who__name { color: var(--c); font-family: var(--font-display); font-size: 44px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; }
+/* a line each: what it is, then what it's at */
+.who__facts { margin: 10px 0 0; }
+.who__facts div { display: flex; align-items: baseline; gap: 16px; padding: 4px 0; border-top: 1px solid var(--line); }
+.who__facts dt { flex: none; width: 90px; color: var(--dim); }
+.who__facts dd { min-width: 0; }
+.who__facts b { color: var(--c); font-weight: 400; }
 
 /* the Player Dashboard's own tabs, over its widgets (js/pages/me.js) */
 .subtabs { display: flex; margin-bottom: var(--gap); border: 2px solid var(--main); border-radius: 6px; background: var(--panel); overflow: hidden; }
@@ -456,17 +456,8 @@ body:has(.skills) { overflow-anchor: none; }
   .logo__ball { width: 52px; height: 52px; }
 }
 
-/* the averages go under the six, and your team over your other facts */
-@media (max-width: 1100px) {
-  .home { grid-template-columns: minmax(0, 1fr); }
-  .who { padding: 8px 12px 8px 0; }
-  .who__shot { height: auto; margin: -8px 0; }
-  .who__facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .who__facts div { min-height: 64px; }
-  .who__facts .who__team { order: -1; grid-column: 1 / -1; min-height: 0; padding: 8px; }
-  .who__team dt { display: none; }
-  .who__facts .who__team dd { font-size: 24px; }
-}
+/* the averages go under the six */
+@media (max-width: 1100px) { .home { grid-template-columns: minmax(0, 1fr); } }
 
 /* 10  Small screens -----------------------------------------------------------
    Up to 700 px wide: 14 px text, 36 px buttons, 8 px gaps, and the tabs in a
@@ -519,15 +510,15 @@ body:has(.skills) { overflow-anchor: none; }
   .note { font-size: 12px; }
   .rows__sub { font-size: 12px; }
   .subtabs a { font-size: 14px; }
-  .who { gap: 8px; padding: 8px 8px 8px 0; }
-  .who__shot { width: 30%; }
-  .who__facts { gap: 4px; }
-  .who__facts div { gap: 4px; min-height: 54px; padding: 6px 2px; }
-  .who__facts dt { font-size: 12px; letter-spacing: 0; }
-  .who__facts dd { font-size: 24px; }
-  .who__facts small { display: none; }        /* pounds, no room to say so */
-  .who__facts .who__team { padding: 6px 4px; }
-  .who__facts .who__team dd { font-size: 17px; }
+  /* the headshot in a circle, the name under it, and the list under that */
+  .who { flex-direction: column; gap: 8px; padding: 12px 10px 6px; }
+  .who__shot { align-self: center; width: 116px; height: 116px; min-height: 0; border: 3px solid var(--c); border-radius: 50%; }
+  .who__about { flex: none; width: 100%; padding: 0; }
+  .who__name { font-size: 32px; text-align: center; }
+  .who__facts { margin-top: 8px; }
+  .who__facts div { justify-content: space-between; }
+  .who__facts dt { width: auto; }
+  .who__facts dd { text-align: right; }
   .label { font-size: 18px; }
   .buy { padding: 2px 6px; font-size: 12px; }
   .buy b { font-size: 14px; }
@@ -555,7 +546,6 @@ body:has(.skills) { overflow-anchor: none; }
 /* narrow phones: the XP is smaller, and on the narrowest the logo too */
 @media (max-width: 380px) {
   .purse { gap: 5px; font-size: 24px; }
-  .who__facts dd { font-size: 20px; }
   .purse .icon { width: 22px; height: 22px; }
   .shades { min-height: 260px; }
 }

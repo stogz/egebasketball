@@ -7,7 +7,7 @@
      #me/contracts       Contracts     js/pages/me-contracts.js
 
    Over the tabs, on all of them, is a widget with who you are: headshot,
-   name, overall, height, weight, age and team.
+   name, height, weight, age, team and overall.
 
    A tab is a function in a file of its own that fills a box:
      EGE.dashboard.stats = function (box, me, signal, changed) { ... };
@@ -37,17 +37,18 @@
     var tbd = '<span class="dim">TBD</span>';
     var pounds = parseInt(p.weight, 10);
     return [
-      ['OVR', p.ovr, 'who__ovr'],
       ['Height', p.inches ? Math.floor(p.inches / 12) + '\'' + p.inches % 12 + '"' : tbd],
-      ['Weight', pounds ? pounds + '<small> lb</small>' : tbd],
+      ['Weight', pounds ? pounds + ' lb' : tbd],
       ['Age', p.age],
-      ['Team', esc(p.team), 'who__team']
-    ].map(function (f) { return '<div' + (f[2] ? ' class="' + f[2] + '"' : '') + '><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('');
+      ['Team', esc(p.team)],
+      ['Overall', '<b>' + p.ovr + '</b>']
+    ].map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('');
   }
   function whoWidget(p) {
     var own = EGE.sample.players.filter(function (x) { return x.id === p.id; })[0];
-    return '<section class="widget" data-widget="me-player" data-icon="players" data-color="' + (own ? own.color : 'blue') + '" data-title="' + esc(p.name) + '">' +
-      '<div class="who"><img class="who__shot" src="img/headshots/' + esc(p.id) + '.webp" alt="" width="600" height="440"><dl class="who__facts" data-who>' + facts(p) + '</dl></div></section>';
+    return '<section class="widget" data-widget="me-player" data-icon="players" data-color="' + (own ? own.color : 'blue') + '" data-title="Player Dashboard">' +
+      '<div class="who"><img class="who__shot" src="img/headshots/' + esc(p.id) + '.webp" alt="" width="600" height="440">' +
+      '<div class="who__about"><p class="who__name">' + esc(p.name) + '</p><dl class="who__facts" data-who>' + facts(p) + '</dl></div></div></section>';
   }
 
   EGE.dashboard = {};
