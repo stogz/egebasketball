@@ -46,7 +46,7 @@ addresses work, light up their tab and show a blank page.
 | Home | `#home` (or nothing) |
 | Cards | `#cards` |
 | League | `#league`, `#scores`, `#game/<id>`, `#live/<id>`, `#teams/98`, `#team/lal98`, `#players`, `#rankings`, `#timeline`, and the admin's `#admin`, `#sim`, `#office` |
-| Player Dashboard | `#me` (Stats; `#dashboard` and `#login` too), `#me/progression` (`#shop` too), `#me/contracts`, the rest of the six's at `#stogsdill` and `#stogsdill/progression`, and still blank: `#camps`, `#ratings` |
+| Player Dashboard | `#me` (Stats; `#dashboard` and `#login` too), `#me/progression` (`#shop` too), `#me/contracts`, `#me/awards`, `#me/locker`, the rest of the six's at `#stogsdill`, `#stogsdill/progression` and so on, and still blank: `#camps`, `#ratings` |
 
 **Every page is made of widgets** (`js/widgets.js`): a header with an icon, a title and
 a button that minimizes it or opens it again, over whatever is in it. This browser
@@ -88,11 +88,18 @@ shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a fil
   hasn't been cleared for reuse.
 - **Contracts** (`me-contracts.js`): sponsorships to sign or pass on, the decisions coming up
   (college, the draft, free agency) and your contracts. The decisions are only listed so far.
+- **Awards** (`me-awards.js`): a trophy for everything there is to win in high school, college
+  and the NBA, dark until it's won. Nothing in the sim hands out awards yet.
+- **Locker** (`me-locker.js`): an open locker with a jersey in it for every team so far, shut
+  ones for what's next. A picture goes in `img/jerseys/` and its name in `PICTURES`; until a
+  team has one, a drawn jersey in the player's colour hangs there.
 
-**Somebody else's Player Dashboard** is at `#stogsdill` and `#stogsdill/progression`, and
+The tabs are all as wide. Up to 830 px they're icons alone, wider screens show the names too.
+
+**Somebody else's Player Dashboard** is at `#stogsdill`, `#stogsdill/progression` and so on, and
 Home's share buttons go there, logged in or not. It shows their Stats and Progression:
 every rating and their Shades of..., with nothing to press, no boosters, no XP and no
-progress to the next overall, and no Contracts tab. An X on the top widget goes back to
+progress to the next overall, and an empty Contracts tab for now. An X on the top widget goes back to
 your own. This only keeps things off the page: the saves in the database can be read by
 everybody's browser (`neon/schema.sql`).
 

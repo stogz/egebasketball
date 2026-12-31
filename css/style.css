@@ -337,13 +337,47 @@ select.login__box:disabled { opacity: 1; }
 .who .six__ovr { grid-area: 1 / 2 / 3; font-size: 104px; }
 .who .six__label { font-size: 26px; }
 
-/* the Player Dashboard's own tabs, over its widgets (js/pages/me.js) */
-.subtabs { display: flex; margin-bottom: var(--gap); border: 2px solid var(--main); border-radius: 6px; background: var(--panel); overflow: hidden; }
-.subtabs a { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 8px; color: var(--ink); font-family: var(--font-pixel); font-size: 18px; text-decoration: none; text-transform: uppercase; }
+/* the Player Dashboard's own tabs, over its widgets (js/pages/me.js): all as
+   wide, an icon and its name. Small screens show the icons alone (section 10) */
+.subtabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-bottom: var(--gap); border: 2px solid var(--main); border-radius: 6px; background: var(--panel); overflow: hidden; }
+.subtabs a { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: var(--tap); color: var(--ink); font-family: var(--font-pixel); font-size: 18px; text-decoration: none; text-transform: uppercase; }
 .subtabs a + a { border-left: 2px solid var(--main); }
 .subtabs a:hover { color: var(--accent-ink); }
 .subtabs a[aria-current] { background: var(--accent); color: var(--on); }
+.subtabs .icon { flex: none; color: var(--main); }
+.subtabs [aria-current] .icon { color: inherit; }
 .subtabs a:focus-visible { outline-offset: -4px; }
+
+/* a tab with nothing in it yet */
+.nothing { margin: 40px 0; color: var(--dim); text-align: center; }
+
+/* Awards: a trophy for everything there is to win, dark until it's won */
+.trophies { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; margin: 0; padding: 4px 0; list-style: none; text-align: center; }
+.trophies li { display: grid; justify-items: center; align-content: start; gap: 6px; color: var(--dim); line-height: 1.25; }
+.trophies .icon { color: var(--line); }
+.trophies .is-won { color: var(--ink); }
+.trophies .is-won .icon { color: var(--c); }
+.trophies small { color: var(--dim); font-size: 14px; }
+
+/* Locker: a wall of them, six across. The open ones have a jersey hanging in
+   them, the shut ones have a door with slits and a handle. A plate under each */
+.widget__body:has(> .lockers) { padding: 0; }
+.lockers { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 -1px -1px 0; padding: 0; list-style: none; }
+.locker { display: flex; flex-direction: column; border: solid var(--line); border-width: 0 1px 1px 0; }
+.locker__in { position: relative; display: flex; justify-content: center; aspect-ratio: 5 / 6; padding: 22px 12% 14px; background: linear-gradient(90deg, var(--c-deep), transparent 14% 86%, var(--c-deep)), linear-gradient(transparent 40%, var(--c-deep)), var(--bg); }
+/* the rail, and the hook the jersey is on */
+.locker__in::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 4px; background: var(--dim); }
+.locker__in::after { content: ""; position: absolute; left: calc(50% - 2px); top: 10px; width: 4px; height: 20px; background: var(--dim); }
+.locker__jersey { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; }
+.jersey__cloth { fill: var(--c); }
+.jersey__trim { fill: none; stroke: var(--ink); stroke-width: 3; }
+.locker__jersey text { fill: var(--on); font-family: var(--font-display); letter-spacing: .5px; text-anchor: middle; text-transform: uppercase; }
+.locker__plate { flex: 1; display: grid; align-content: center; gap: 2px; min-height: 62px; margin: 0; padding: 8px 6px; border-top: 1px solid var(--line); background: var(--panel); font-family: var(--font-display); font-size: 20px; line-height: 1.05; letter-spacing: 1px; text-align: center; text-transform: uppercase; }
+.locker__plate small { color: var(--dim); font-family: var(--font-body); font-size: 14px; letter-spacing: 0; text-transform: none; }
+.locker--shut .locker__in { background: repeating-linear-gradient(var(--line) 0 3px, transparent 3px 10px) 50% 22px / 46% 33px no-repeat, linear-gradient(90deg, transparent, var(--c-deep)), var(--panel); }
+.locker--shut .locker__in::before { left: auto; right: 12%; top: 50%; width: 6px; height: 26px; background: var(--line); }
+.locker--shut .locker__in::after { content: none; }
+.locker--shut .locker__plate { color: var(--dim); }
 
 /* what just happened (you bought something), at the top of its widget */
 .say { margin: 0 0 10px; color: var(--accent-ink); }
@@ -458,8 +492,17 @@ body:has(.skills) { overflow-anchor: none; }
 
 /* the averages go under the six */
 @media (max-width: 1100px) { .home { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .subtabs a { gap: 8px; font-size: 14px; } }
+/* no room for the tabs' names. The lockers go three across */
+@media (max-width: 830px) {
+  .subtabs span { display: none; }
+  .lockers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* a row with nothing in it isn't there */
+  .locker[aria-hidden]:nth-child(3n+1), .locker[aria-hidden]:nth-child(3n+1) ~ .locker { display: none; }
+}
 /* on a tablet the name still fits on one line */
 @media (max-width: 960px) {
+  .pair .trophies { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .who { padding-right: 24px; }
   .who .six__shot { width: 200px; }
   .who__name { font-size: 40px; }
@@ -516,7 +559,7 @@ body:has(.skills) { overflow-anchor: none; }
   .stats thead th { font-size: 12px; }
   .note { font-size: 12px; }
   .rows__sub { font-size: 12px; }
-  .subtabs a { font-size: 14px; }
+  .subtabs a { min-height: 42px; }
   /* first name over last name, as large as the longest one fits, and the
      overall under them */
   .who { gap: 10px; min-height: 0; padding-right: 12px; }
@@ -527,6 +570,11 @@ body:has(.skills) { overflow-anchor: none; }
   .who .six__ovr { grid-area: 2 / 2; font-size: 48px; }
   .who .six__label { font-size: 16px; }
   .label { font-size: 18px; }
+  .trophies li { font-size: 13px; }
+  .locker__in { padding-top: 18px; }
+  .locker__in::before, .locker__in::after { top: 8px; }
+  .locker__plate { min-height: 58px; padding: 6px 4px; font-size: 16px; }
+  .locker__plate small { font-size: 12px; }
   .buy { padding: 2px 6px; font-size: 12px; }
   .buy b { font-size: 14px; }
   .tiles dd { font-size: 30px; }
@@ -566,7 +614,6 @@ body:has(.skills) { overflow-anchor: none; }
 @media (max-width: 359px) {
   .boosts .buy b { font-size: 12px; }
   .widget__title { font-size: 17px; letter-spacing: 0; }
-  .subtabs a { padding: 0 4px; font-size: 12px; }
   .rows__do { flex-direction: column; }
   #view:has(.lock) { padding-bottom: 140px; }
   .lock { gap: 4px 8px; }

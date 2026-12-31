@@ -5,10 +5,15 @@
      #me                 Stats         js/pages/me-stats.js
      #me/progression     Progression   js/pages/me-progression.js (#shop too)
      #me/contracts       Contracts     js/pages/me-contracts.js
+     #me/awards          Awards        js/pages/me-awards.js
+     #me/locker          Locker        js/pages/me-locker.js
 
    And the rest of the six's, to look at (Home's share buttons go there):
-   #stogsdill and #stogsdill/progression. No Contracts, no boosters, no XP
-   and nothing to press; an X goes back to yours.
+   #stogsdill, #stogsdill/progression and so on. No boosters, no XP and
+   nothing to press; an X goes back to yours.
+
+   The tabs are all as wide: an icon, and its name too where there's room
+   (css/style.css).
 
    Over the tabs, on all of them, is a widget with who it is: headshot, name,
    height, weight, age, team and overall.
@@ -18,8 +23,7 @@
    id is whose it is. mine: it's yours. If not, show only what everybody may
    see (and never call getInventory or getWallet for him). It calls changed()
    when it did something that can change your overall. To add one, write that
-   and give it a line in TABS, with yours: true if nobody else sees it. The
-   button to log out is under all of your own.
+   and give it a line in TABS. The button to log out is under all of your own.
    ========================================================================== */
 
 (function () {
@@ -29,9 +33,11 @@
   var esc = EGE.ui.esc;
 
   var TABS = [
-    { key: 'stats', label: 'Stats' },
-    { key: 'progression', label: 'Progression' },
-    { key: 'contracts', label: 'Contracts', yours: true }
+    { key: 'stats', label: 'Stats', icon: 'stats' },
+    { key: 'progression', label: 'Progression', icon: 'xp' },
+    { key: 'contracts', label: 'Contracts', icon: 'contract' },
+    { key: 'awards', label: 'Awards', icon: 'league' },
+    { key: 'locker', label: 'Locker', icon: 'jersey' }
   ];
   /* addresses from before the tabs, and where that is now */
   var MOVED = { schedule: 'stats', sponsors: 'contracts', career: 'contracts' };
@@ -63,12 +69,11 @@
   /* whose: one of the six's id. arg: the tab */
   function mount(ctx, whose, arg, signal) {
     var mine = whose === ctx.me;
-    var tabs = TABS.filter(function (t) { return mine || !t.yours; });
-    var tab = tabs.filter(function (t) { return t.key === (MOVED[arg] || arg); })[0] || tabs[0];
+    var tab = TABS.filter(function (t) { return t.key === (MOVED[arg] || arg); })[0] || TABS[0];
     var address = function (who, t) { return '#' + who + (t === TABS[0] ? '' : '/' + t.key); };
     var nav = document.querySelector('[data-tabs]');
-    nav.innerHTML = tabs.map(function (t) {
-      return '<a href="' + address(mine ? 'me' : whose, t) + '"' + (t === tab ? ' aria-current="page"' : '') + '>' + t.label + '</a>';
+    nav.innerHTML = TABS.map(function (t) {
+      return '<a href="' + address(mine ? 'me' : whose, t) + '"' + (t === tab ? ' aria-current="page"' : '') + ' aria-label="' + t.label + '" title="' + t.label + '">' + EGE.icon(t.icon) + '<span>' + t.label + '</span></a>';
     }).join('');
     document.title = document.title.replace('Player Dashboard', tab.label);
 
