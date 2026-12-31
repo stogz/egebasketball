@@ -1786,7 +1786,7 @@
          training  { athletics rating: how many sessions }: +3 each, and the price doubles
                    every session. Then a d12: 1 = overtrained (the 3 back off), 2-3 = sore
                    (-1 to a random rating), 4-12 = clean
-         boosters  { kind: how many }
+         boosters  { kind: how many }. The page buys these one at a time, on their own
        Neon: POST /rpc/buy_plan -> checks the XP and rolls the dice in Postgres */
     buyPlan: function (userId, plan) {
       return change(function () {

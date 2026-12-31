@@ -73,7 +73,9 @@ ones from `js/sample-data.js` (it says so on the page) until the real season has
   skill groups, with +1, +2 and +4 on every rating. Athletics is trained, not bought.
   Nothing is bought as you go: it all goes into a plan (kept in this browser), the page shows
   the build you'd have, and **Lock in** buys the lot at once (`buyPlan` in `js/data.js`: all of
-  it or none). Training's die is rolled then.
+  it or none). Training's die is rolled then. Boosters aren't part of the plan: Buy, then
+  Confirm in the same button, buys one on the spot, with XP the plan leaves. The XP you have
+  is in the header while you're on this tab.
   At the bottom, **Shades of...** is the player the planned build resembles (`js/shades.js`):
   out of the NBA's players from 80 overall up and 18 all-time greats in their best seasons
   (`js/legends.js`, made by `tools/build-legends.js`). It compares what you stand out in and
@@ -101,7 +103,8 @@ that colour. Each of the six has his own, `color` in `js/sample-data.js`. They'r
 variables at the top of `css/style.css`; build pages with those and both modes work. The
 page's own colour (`--bg`) is in `index.html` and `js/theme.js` too. The site
 follows the computer or phone until you use the sun or moon by the bell
-(`js/theme.js`), then this browser remembers your pick.
+(`js/theme.js`), then this browser remembers your pick. Phones don't have that button until
+there's a settings page to put it on.
 
 **Starting up.** The frame never waits for the database, which sleeps when nobody's on
 and can take seconds to wake: your tab lights up and the bell is there at once. After

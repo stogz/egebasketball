@@ -3,12 +3,13 @@
    What XP buys, laid out like EGE Football's shop. Nothing is bought as you
    go: every + goes into a plan, every - takes it back out, and the page shows
    the build as it would be. "Lock in" buys the whole plan at once. The plan
-   is kept in this browser until then.
+   is kept in this browser until then. Boosters aren't in it: they're bought
+   right there, one at a time, in two clicks (Buy, then Confirm).
 
    Each group of skills is a widget in its own colour. Athletics isn't for
    sale: it only goes up through training, and the die is rolled when you lock
-   in. The XP you have is up in the header (EGE.shell.purse). At the bottom, "Shades of..." is who the planned build resembles
-   (js/shades.js).
+   in. The XP you have is up in the header (EGE.shell.purse). At the bottom,
+   "Shades of..." is who the planned build resembles (js/shades.js).
 
    Prices are js/economy.js's (a skill costs more or less by your height).
 
@@ -36,11 +37,14 @@
   A.groups.forEach(function (g) { GROUP[g.key] = g; });
   var BOOSTERS = [['holo', 'pink'], ['gold', 'yellow'], ['silver', 'blue']];
 
-  /* --- the plan: { points: { rating: n }, training: { rating: sessions }, boosters: { kind: n } } --- */
+  /* --- the plan: { points: { rating: n }, training: { rating: sessions } } --- */
 
-  function empty() { return { points: {}, training: {}, boosters: {} }; }
+  function empty() { return { points: {}, training: {} }; }
   function kept(me) {
-    try { return Object.assign(empty(), JSON.parse(window.localStorage.getItem('ege.plan.' + me))); } catch (e) { return empty(); }
+    try {
+      var was = JSON.parse(window.localStorage.getItem('ege.plan.' + me)) || {};
+      return { points: was.points || {}, training: was.training || {} };      /* (it had boosters in it once) */
+    } catch (e) { return empty(); }
   }
   function keep(me, plan) {
     try { window.localStorage.setItem('ege.plan.' + me, JSON.stringify(plan)); } catch (e) { /* this visit only */ }
@@ -120,12 +124,16 @@
       (o.next === null ? '' : '<p class="next__ovr next__ovr--next"><span>Next</span>' + o.next + '</p>') + '</div>';
   }
 
+  /* s.boost: the one you're buying, and how far along that is */
+  var STEP = { sure: 'Confirm', busy: 'Confirm', done: 'Bought' };
   function boosters(s) {
     return BOOSTERS.map(function (b) {
-      var it = data.boosters[b[0]], more = s.plan.boosters[b[0]];
-      return '<li data-color="' + b[1] + '"><b class="boost__x">' + it.mult + '</b><span class="boost__what">' + it.promise + '</span>' +
-        '<span class="dim">' + (s.owned[b[0]] || 0) + ' owned' + (more ? ' <span class="planned">+' + more + '</span>' : '') + '</span>' +
-        '<span class="boost__buy">' + minus(s.plan, 'boosters', b[0], it.mult + ' booster') + plus('boosters', b[0], 1, 'Buy', it.price, s.left, it.mult + ' booster') + '</span></li>';
+      var it = data.boosters[b[0]], step = s.boost.kind === b[0] ? s.boost.step : '';
+      var price = X.fmtXp(it.price);
+      return '<li data-color="' + b[1] + '"><b class="boost__x">' + it.mult + '</b>' +
+        '<button class="buy' + (step ? ' is-' + step : '') + '" type="button" data-boost="' + b[0] + '"' + (step || it.price <= s.left ? '' : ' disabled') +
+        ' aria-label="' + (step === 'done' ? 'Bought a ' + it.mult + ' booster' : (step ? 'Confirm: ' : 'Buy ') + 'a ' + it.mult + ' booster, ' + price) + '">' +
+        '<b>' + (STEP[step] || 'Buy') + '</b> <span>' + price + '</span></button></li>';
     }).join('');
   }
 
@@ -149,8 +157,7 @@
     EGE.shell.purse(EGE.shell.ctx.wallet && EGE.shell.ctx.wallet.xp, signal);
     box.innerHTML = '<div class="pair pair--even">' +
       '<section class="widget" data-widget="shop-overall" data-icon="xp" data-title="Your overall"></section>' +
-      '<section class="widget" data-widget="shop-boosters" data-icon="booster" data-title="Boosters"><ul class="boosts" data-boosters></ul>' +
-      '<p class="note">Stick one on a game to come, on your Stats tab. ' + EGE.config.boosterLimit + ' a season at most.</p></section></div>' +
+      '<section class="widget" data-widget="shop-boosters" data-icon="booster" data-title="Boosters"><ul class="boosts" data-boosters></ul></section></div>' +
       '<div class="pair">' + COLUMNS.map(function (list) { return '<div class="stack">' + list.map(groupWidget).join('') + '</div>'; }).join('') + '</div>' +
       '<section class="widget" data-widget="shop-shades" data-icon="players" data-color="purple" data-title="Shades of..."><div class="shades"><div class="shades__shot" data-shot></div><div class="shades__who"><div data-shades></div><p class="note" data-credit></p></div></div></section>' +
       '<div class="lock" data-bar hidden></div><p class="sr-only" data-say role="status"></p>';
@@ -161,7 +168,8 @@
     var $ = function (name) { return box.querySelector('[data-' + name + ']'); };
 
     var plan = kept(me);
-    var got = null;        /* what he has: { p, owned, trained, xp } */
+    var got = null;        /* what he has: { p, trained, xp } */
+    var boost = {};        /* the booster being bought: { kind, step: 'sure', then 'busy', then 'done', at } */
     var find = null;       /* js/shades.js, once the league is here */
 
     function draw() {
@@ -171,7 +179,7 @@
       if (!(cost <= got.xp)) { plan = empty(); cost = 0; }
       keep(me, plan);
       var sessions = Object.keys(plan.training).reduce(function (n, k) { return n + plan.training[k]; }, 0);
-      var s = { p: got.p, owned: got.owned, plan: plan, cost: cost, left: got.xp - cost,
+      var s = { p: got.p, boost: boost, plan: plan, cost: cost, left: got.xp - cost,
         ratings: planned(plan, got.p.ratings), nextTraining: X.trainingCost(got.trained + sessions) };
       var at = document.activeElement;
 
@@ -224,7 +232,7 @@
     function fetch() {
       return Promise.all([data.getPlayer(me), data.getInventory(me), data.getWallet(me)]).then(function (r) {
         if (signal.aborted) { return; }
-        got = { p: r[0], owned: r[1].boosters, trained: r[1].training, xp: r[2].xp };
+        got = { p: r[0], trained: r[1].training, xp: r[2].xp };
         EGE.shell.purse(got.xp, signal);
         draw();
       });
@@ -242,11 +250,43 @@
       $('say').textContent = text;
     }
 
+    /* the first click asks, in the same button, and the second one buys. (Not
+       two in a flash: that's a slip of the thumb.) It spends the XP your plan
+       leaves, so the plan can always still be bought */
+    function clickBoost(kind, at) {
+      if (boost.kind !== kind || boost.step === 'done') {
+        boost = { kind: kind, step: 'sure', at: at };
+        draw();
+        return;
+      }
+      if (boost.step !== 'sure' || at - boost.at < 300) { return; }
+      var mine = boost;
+      boost.step = 'busy';
+      busy = true;
+      draw();
+      data.buyPlan(me, { boosters: { [kind]: 1 } }).then(function () {
+        boost.step = 'done';
+        window.setTimeout(function () { if (boost === mine && !signal.aborted) { boost = {}; draw(); } }, 1500);
+        return 'You bought a ' + data.boosters[kind].mult + ' booster.';
+      }, function (err) { boost = {}; return err.message; }).then(function (text) {
+        return fetch().then(function () {
+          if (signal.aborted) { return; }
+          if (boost === mine) { $('say').textContent = text; } else { say(text); }
+        });
+      }).finally(function () { busy = false; });
+    }
+    /* a click anywhere else: never mind */
+    document.addEventListener('click', function (e) {
+      if (boost.step === 'sure' && !e.target.closest('[data-boost="' + boost.kind + '"]')) { boost = {}; draw(); }
+    }, { signal: signal });
+
     var busy = false;
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b || busy || !got) { return; }
-      if (b.hasAttribute('data-plan')) {
+      if (b.hasAttribute('data-boost')) {
+        clickBoost(b.getAttribute('data-boost'), e.timeStamp);
+      } else if (b.hasAttribute('data-plan')) {
         add(plan, b.getAttribute('data-plan'), b.getAttribute('data-key'), Number(b.getAttribute('data-n')));
         draw();
       } else if (b.hasAttribute('data-clear')) {
