@@ -461,8 +461,8 @@
       throw err;
     });
   }
-  /* his team's last n games by the sim, newest first, with his line. A LIVE
-     nobody has watched yet isn't there */
+  /* his team's last n games by the sim (no n: all of the season's), newest
+     first, with his line. A LIVE nobody has watched yet isn't there */
   function recentGames(st, pid, n) {
     if (!st || !st.published) { return []; }
     var metas = S.regular(st).slice();
@@ -484,7 +484,7 @@
       var home = g.home === teamThen(g.batch);
       var res = S.playGame(g, ctxFor(st.year, g.batch), st.results[g.id].t, false);
       var s = st.results[g.id].s;
-      return { id: g.id, date: T.fmt(T.parse(g.date), false), home: home, opp: abbrOf(st.year, home ? g.away : g.home), round: g.round || 0,
+      return { id: g.id, day: g.date, us: s[home ? 0 : 1], them: s[home ? 1 : 0], date: T.fmt(T.parse(g.date), false), home: home, opp: abbrOf(st.year, home ? g.away : g.home), round: g.round || 0,
         won: (s[0] > s[1]) === home, score: home ? s[0] + '–' + s[1] : s[1] + '–' + s[0], ot: st.results[g.id].ot,
         box: res.box[home ? 0 : 1].filter(function (b) { return b.id === pid; })[0] || null };
     });
@@ -919,6 +919,9 @@
         recent: past ? null : recentGames(store.seasons[year], playerId, 5), asks: hit.team ? null : asks(hit.p, year),
         office: !!(lg && hit.team && year === lg.year), undo: !!(hit.team && move && move.from >= next && !api.signingClosed(year)) });
     },
+
+    /* every game of a player's season so far, newest first (recentGames) */
+    simGameLog: function (playerId, year) { return ok(recentGames(load().seasons[year], playerId)); },
 
     /* a player's season in the sim: totals (regular season, playoffs) */
     simPlayerSeason: function (playerId, year) {

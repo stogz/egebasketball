@@ -47,14 +47,19 @@
   --accent-ink: #ff9447;      /* orange, for small text */
   --on: #080d24;              /* on top of orange */
 
+  /* the bright ones are the same in the light: for what's lit, with --on-lit on it */
+  --blue-lit: #5b9bff; --cyan-lit: #34d8ff; --purple-lit: #b18aff; --pink-lit: #ff6ab8;
+  --red-lit: #ff6b6b; --orange-lit: #ff9447; --yellow-lit: #ffd23a;
+  --on-lit: #080d24;
+
   /* each has a deep one, for what's behind it */
-  --blue: #5b9bff;    --blue-deep: #143a94;
-  --cyan: #34d8ff;    --cyan-deep: #075a80;
-  --purple: #b18aff;  --purple-deep: #482a9c;
-  --pink: #ff6ab8;    --pink-deep: #8a1c62;
-  --red: #ff6b6b;     --red-deep: #8c1f33;
-  --orange: #ff9447;  --orange-deep: #913f0c;
-  --yellow: #ffd23a;  --yellow-deep: #7d5a00;
+  --blue: var(--blue-lit);    --blue-deep: #143a94;
+  --cyan: var(--cyan-lit);    --cyan-deep: #075a80;
+  --purple: var(--purple-lit);  --purple-deep: #482a9c;
+  --pink: var(--pink-lit);    --pink-deep: #8a1c62;
+  --red: var(--red-lit);     --red-deep: #8c1f33;
+  --orange: var(--orange-lit);  --orange-deep: #913f0c;
+  --yellow: var(--yellow-lit);  --yellow-deep: #7d5a00;
 
   --font-body: "Share Tech Mono", ui-monospace, monospace;    /* sentences, and what you type */
   --font-pixel: "Silkscreen", ui-monospace, monospace;        /* buttons and menus */
@@ -85,15 +90,16 @@
   --orange: #c24a00;  --orange-deep: #ffd3b0;
   --yellow: #8f6300;  --yellow-deep: #ffe591;
 }
-/* data-color="pink" on anything: it and what's in it can use --c and --c-deep.
+/* data-color="pink" on anything: it and what's in it can use --c, --c-deep
+   and --c-lit.
    Blue unless it says otherwise. The six each have their own (js/sample-data.js) */
-:root, [data-color="blue"] { --c: var(--blue); --c-deep: var(--blue-deep); }
-[data-color="cyan"] { --c: var(--cyan); --c-deep: var(--cyan-deep); }
-[data-color="purple"] { --c: var(--purple); --c-deep: var(--purple-deep); }
-[data-color="pink"] { --c: var(--pink); --c-deep: var(--pink-deep); }
-[data-color="red"] { --c: var(--red); --c-deep: var(--red-deep); }
-[data-color="orange"] { --c: var(--orange); --c-deep: var(--orange-deep); }
-[data-color="yellow"] { --c: var(--yellow); --c-deep: var(--yellow-deep); }
+:root, [data-color="blue"] { --c: var(--blue); --c-deep: var(--blue-deep); --c-lit: var(--blue-lit); }
+[data-color="cyan"] { --c: var(--cyan); --c-deep: var(--cyan-deep); --c-lit: var(--cyan-lit); }
+[data-color="purple"] { --c: var(--purple); --c-deep: var(--purple-deep); --c-lit: var(--purple-lit); }
+[data-color="pink"] { --c: var(--pink); --c-deep: var(--pink-deep); --c-lit: var(--pink-lit); }
+[data-color="red"] { --c: var(--red); --c-deep: var(--red-deep); --c-lit: var(--red-lit); }
+[data-color="orange"] { --c: var(--orange); --c-deep: var(--orange-deep); --c-lit: var(--orange-lit); }
+[data-color="yellow"] { --c: var(--yellow); --c-deep: var(--yellow-deep); --c-lit: var(--yellow-lit); }
 
 /* 2  Base ------------------------------------------------------------------ */
 
@@ -183,7 +189,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .slide__thumb {
   position: absolute; z-index: -1; left: 0; top: calc(50% - var(--tab-h) / 2); height: var(--tab-h);
   background: var(--accent); border-radius: var(--round);
-  transition: transform .22s cubic-bezier(.3, 1.3, .5, 1), width .15s;
+  transition: transform .22s cubic-bezier(.2, .8, .3, 1), width .15s;      /* never past where it's going: it stays in the bar */
 }
 .is-still .slide__thumb { transition: none; }
 .is-dragged .slide__thumb { transition: width .15s; }
@@ -250,6 +256,70 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .stats th:first-child { padding-left: 0; text-align: left; }
 .stats thead th { padding-top: 0; color: var(--c); font-family: var(--font-pixel); font-size: 16px; }
 .stats tbody tr { border-top: 1px solid var(--line); }
+/* beside something taller it fills up, so both end at the same line */
+.pair--even .widget__body > .stats { height: 100%; }
+.pair--even [data-averages] { display: grid; grid-template-rows: 1fr auto; height: 100%; }
+.pair--even .tiles div { align-content: center; }
+
+/* a career, a season a row (js/pages/me-stats.js): as many columns as it takes.
+   It scrolls sideways where it doesn't fit, and the season stays put */
+.widget__body:has(> .sheet) { padding: 0; }
+.sheet { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 0 0 5px 5px; }
+.sheet table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sheet th, .sheet td { padding: 8px 7px; border-top: 1px solid var(--line); font-weight: 400; text-align: right; }
+.sheet thead th { padding: 0; border-top: 0; }
+.sheet button { width: 100%; min-height: 40px; padding: 0 7px; border: 0; background: none; color: var(--c); font-family: var(--font-pixel); font-size: 14px; text-align: inherit; cursor: pointer; }
+.sheet button:hover { color: var(--ink); }
+.sheet button:focus-visible { outline-offset: -3px; }
+.sheet .is-words { text-align: left; }
+.sheet tr > :first-child { position: sticky; left: 0; z-index: 1; padding-left: 12px; background: var(--panel); text-align: left; box-shadow: 1px 0 var(--line); }
+.sheet thead tr > :first-child { padding-left: 0; }
+.sheet thead tr > :first-child button { padding-left: 12px; }
+.sheet tr > :last-child, .sheet tr > :last-child button { padding-right: 12px; }
+.sheet thead tr > :last-child { padding-right: 0; }
+/* the column it's sorted by, with an arrow over its name that points at the bigger end */
+.sheet td.is-by, .sheet tbody th.is-by { color: var(--c); }
+.sheet thead .is-by button { box-shadow: inset 0 -3px var(--c); }
+.sheet tbody tr:hover > * { background: linear-gradient(var(--c-deep), var(--c-deep)) var(--panel); }
+.sheet tfoot > tr > * { border-top: 2px solid var(--c); color: var(--ink); font-weight: 400; }
+.sheet .sheet__none { padding: 0; box-shadow: none; }
+.sheet__none span { position: sticky; left: 0; display: block; width: min(100%, 100vw - 40px); padding: 32px 12px; color: var(--dim); text-align: center; }
+
+/* the game log: which season and which shooting, over a table that scrolls by
+   itself, so what the columns are and the average stay in sight */
+.log { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.log__season { display: flex; height: 40px; border: 2px solid var(--c); border-radius: 5px; background: var(--bg); }
+.log__season select {
+  appearance: none; -webkit-appearance: none; min-width: 0; padding: 0 28px 0 12px; border: solid var(--line); border-width: 0 1px; border-radius: 0; background: none; color: var(--ink); cursor: pointer;
+  /* the arrow: two diagonal strokes that meet */
+  background-image: linear-gradient(45deg, transparent 50%, var(--c) 50%), linear-gradient(-45deg, transparent 50%, var(--c) 50%);
+  background-size: 6px 6px; background-position: right 16px center, right 10px center; background-repeat: no-repeat;
+}
+.log__season option { background: var(--panel); }
+.log__step { display: grid; place-items: center; width: 40px; padding: 0; border: 0; background: none; color: var(--c); cursor: pointer; }
+.log__step:last-child .icon { transform: scaleX(-1); }
+.log__step:disabled { opacity: .3; cursor: default; }
+.onoff { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0; border: 0; background: none; color: var(--ink); font-family: var(--font-pixel); font-size: 14px; text-align: right; cursor: pointer; }
+.onoff__box { flex: none; width: 48px; height: 26px; padding: 3px; border: 2px solid var(--line); border-radius: 5px; background: var(--bg); }
+.onoff__box::before { content: ""; display: block; width: 16px; height: 16px; border-radius: 2px; background: var(--dim); transition: transform .15s; }
+.onoff[aria-checked="true"] .onoff__box { border-color: var(--c-lit); background: var(--c-lit); }
+.onoff[aria-checked="true"] .onoff__box::before { background: var(--on-lit); transform: translateX(22px); }
+.log + .sheet { max-height: min(640px, 72vh); overflow-y: auto; }
+.log + .sheet thead th, .log + .sheet tfoot > tr > * { position: sticky; z-index: 2; background: var(--panel); }
+.log + .sheet thead th { top: 0; box-shadow: 0 1px var(--line); }
+.log + .sheet tfoot > tr > * { bottom: 0; }
+.log + .sheet thead tr > :first-child, .log + .sheet tfoot tr > :first-child { z-index: 3; box-shadow: 1px 0 var(--line), 0 1px var(--line); }
+.log + .sheet tbody tr:first-child > * { border-top: 0; }
+.sheet__at { display: inline-block; width: 2ch; color: var(--dim); }
+.sheet .sheet__out { color: var(--dim); text-align: left; }
+.sheet__out span { position: sticky; left: 84px; }
+
+/* a small two-way switch in a widget's header (js/slide.js), in its colour */
+.switch { --tab-h: 24px; --round: 2px; flex: none; grid-auto-flow: column; grid-auto-columns: 1fr; height: 32px; margin-right: -4px; padding: 0 2px; border-radius: 5px; background: var(--bg); touch-action: pan-y; }
+.switch .slide__tab { padding: 0 10px; border: 0; background: none; color: var(--ink); font-family: var(--font-pixel); font-size: 14px; }
+.switch .slide__tab.is-lit { color: var(--on-lit); }
+.switch .slide__thumb { background: var(--c-lit); }
+.widget__head:has([aria-expanded="false"]) .switch { display: none; }
 /* a square in a player's colour, before his name */
 .dot { display: inline-block; width: 10px; height: 10px; margin-right: 10px; background: var(--c); }
 .dim { color: var(--dim); }
@@ -346,10 +416,13 @@ select.login__box:disabled { opacity: 1; }
 
 /* the Player Dashboard's own tabs, over its widgets (js/pages/me.js): the tab
    bar with corners, all as wide, an icon and its name. Small screens show the
-   icons alone (section 10). A swipe up or down on it scrolls the page */
+   icons alone (section 10). A swipe up or down on it scrolls the page. The
+   highlight is the player's colour, with dark text on it in both modes */
 .subtabs { --tab-h: 44px; --round: 4px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 54px; margin-bottom: var(--gap); padding: 0 3px; border-radius: 8px; touch-action: pan-y; }
 .subtabs .slide__tab { gap: 10px; font-family: var(--font-pixel); font-size: 18px; text-decoration: none; text-transform: uppercase; }
 .subtabs .slide__tab:not(.is-lit) span { color: var(--ink); }
+.subtabs .slide__tab.is-lit { color: var(--on-lit); }
+.subtabs .slide__thumb { background: var(--c-lit); }
 .subtabs .icon { flex: none; }
 
 /* a tab with nothing in it yet */
@@ -398,7 +471,6 @@ select.login__box:disabled { opacity: 1; }
 .buy:disabled { border-color: var(--line); color: var(--dim); cursor: default; }
 .buy:disabled b { color: inherit; }
 .rows__do { flex: none; display: flex; gap: 6px; }
-.pick { min-height: var(--tap); max-width: 100%; padding: 0 6px; border: 2px solid var(--main); border-radius: 4px; background: var(--bg); color: var(--ink); }
 
 /* Stats: the averages */
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px; }
@@ -545,9 +617,9 @@ body:has(.skills) { overflow-anchor: none; }
     max-width: 440px; margin: 0 auto; height: 64px; padding: 0 3px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  /* a thumb is down: the highlight swells */
-  .slide__thumb::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; transition: inset .15s; }
-  .is-held .slide__thumb::before { inset: -5px -4px; }
+  /* a thumb is down: the highlight swells, up to the bar's outline */
+  .slide__thumb::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; transition: inset .15s, border-radius .15s; }
+  .is-held .slide__thumb::before { inset: -3px; border-radius: calc(var(--round) + 3px); }
 
   .theme { display: none; }               /* it's going in the settings (js/theme.js) */
   .purse { gap: 7px; font-size: 30px; }
@@ -560,6 +632,14 @@ body:has(.skills) { overflow-anchor: none; }
   .widget__body { padding: 10px; }
   .widget--narrow { margin-top: 12px; }
   .stats thead th { font-size: 12px; }
+  .sheet { font-size: 14px; }
+  .sheet button { font-size: 12px; }
+  .switch .slide__tab { padding: 0 7px; font-size: 12px; }
+  .log { padding: 8px 10px; }
+  .log__step { width: 34px; }
+  .log__season select { padding: 0 24px 0 8px; background-position: right 12px center, right 6px center; }
+  .onoff { gap: 8px; font-size: 12px; line-height: 1.2; }
+  .onoff__label { width: min-content; }
   .note { font-size: 12px; }
   .rows__sub { font-size: 12px; }
   /* first name over last name, as large as the longest one fits, and the
@@ -616,6 +696,9 @@ body:has(.skills) { overflow-anchor: none; }
 @media (max-width: 359px) {
   .boosts .buy b { font-size: 12px; }
   .widget__title { font-size: 17px; letter-spacing: 0; }
+  .widget__head:has(.switch) > .icon { display: none; }
+  .switch .slide__tab { padding: 0 4px; font-size: 11px; }
+  .onoff__label { width: auto; }
   .rows__do { flex-direction: column; }
   #view:has(.lock) { padding-bottom: 140px; }
   .lock { gap: 4px 8px; }
@@ -624,5 +707,5 @@ body:has(.skills) { overflow-anchor: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slide__thumb, .slide__thumb::before, .slide__tab { transition: none; }
+  .slide__thumb, .slide__thumb::before, .slide__tab, .onoff__box::before { transition: none; }
 }

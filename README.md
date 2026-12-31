@@ -68,8 +68,18 @@ ones from `js/sample-data.js` (it says so on the page) until the real season has
 height, weight, age, team and overall, laid out like the players' widgets on Home. A weight
 shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a file:
 
-- **Stats** (`me-stats.js`): season averages, and every game, with a place to put a booster on
-  the ones to come.
+- **Stats** (`me-stats.js`): season averages, the last three games (or all of the last week's),
+  and the whole career, a season a row: per game, and in totals. Those two sort by any column,
+  have a career row at the bottom and a switch for the regular season or the playoffs. Under them
+  the game log: every game of the season you pick, first to last, the playoffs in the same list
+  (no switch there), the ones he missed and why, with shooting as
+  makes and attempts (Field goal data on) or as percentages, and a Hoop score at the end: points,
+  1.2 a rebound, 1.5 an assist, 3 a steal or a block, minus turnovers (`hoop`, the NBA's and
+  Yahoo's fantasy scoring). The seasons are `EGE.data.getSeasons()`, the games
+  `EGE.data.getGameLog()`. The sim has no injuries yet, so only the demo has any. **DEMO for now:** `js/demo-stats.js` makes up a career for
+  each of the six and the tab shows that instead (it says so). Delete that file and its line in
+  `index.html` and the real games are back. There's nowhere to put a booster on a game yet
+  (`placeBooster` in `js/data.js`): the log only has games that were played.
 - **Progression** (`me-progression.js`): a shop like EGE Football's. How close you
   are to your next overall, the three boosters, and a widget in its own colour for each of the seven
   skill groups, with +1, +2 and +4 on every rating. Athletics is trained, not bought.
@@ -99,6 +109,7 @@ Take `soon: true` out of their lines in `TABS` in `me.js` and they're back.
 
 The tabs are all as wide. Up to 830 px they're icons alone, wider screens show the names too.
 Tap one or drag along them. Only what's in the tab changes, and the screen stays where it is.
+The highlight is the player's colour.
 
 **Somebody else's Player Dashboard** is at `#stogsdill`, `#stogsdill/progression` and so on, and
 Home's share buttons go there, logged in or not. It shows their Stats and Progression:

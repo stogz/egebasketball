@@ -6,6 +6,7 @@
 
      var slider = EGE.slide(bar, open)
        bar: an element with an <a class="slide__tab" draggable="false"> per tab
+       (or a button: the switches on the Stats tab)
        open(link): a tab was picked, and is lit already. Go to its page
      slider.mark(link)
        this one's page is up now (null: none of them)
@@ -134,7 +135,7 @@
       mark: function (link) {
         var first = current === undefined;
         current = link;
-        links.forEach(function (a) { if (a === link) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); } });
+        links.forEach(function (a) { if (a === link) { a.setAttribute('aria-current', a.href ? 'page' : 'true'); } else { a.removeAttribute('aria-current'); } });
         if (first) { still(link); } else if (!hold) { light(link); }
       }
     };

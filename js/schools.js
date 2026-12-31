@@ -115,8 +115,30 @@
     ['charleston', 'College of Charleston', 'Southern', 'SC', 1], ['valpo', 'Valparaiso', 'Mid-Continent', 'IN', 1]
   ];
 
+  /* three letters each for the Stats tab's tables, like the NBA's teams have
+     (js/franchises.js). No two the same, and none of them an NBA team's */
+  var CODES = 'duke DUK unc UNC maryland UMD wakeforest WFU clemson CLM gatech GAT virginia UVA ncstate NCS fsu FSU ' +
+    'uconn CON syracuse SYR georgetown GTN villanova VIL stjohns SJU bc BOC providence PRV setonhall SHU miami UMI pitt PIT wvu WVU notredame NDU ' +
+    'msu MSU michigan MIC indiana IUB purdue PUR illinois ILL iowa IOW minnesota UMN ohiostate OSU wisconsin WIS pennstate PSU northwestern NWU ' +
+    'kansas KAN okstate OKS oklahoma OKL texas TEX missouri MIZ iowastate ISU texastech TTU colorado COL nebraska NEB kstate KSU baylor BAY tamu TAM ' +
+    'kentucky UKY arkansas ARK southcarolina SCA msstate MSS georgia UGA florida FLA tennessee TEN alabama ALA lsu LSU auburn AUB olemiss OLE vanderbilt VDB ' +
+    'arizona ARI ucla UCL stanford STA cal CAL usc USC washington WSH oregon ORE asu ASU wsu WSU ' +
+    'cincinnati CIN louisville LOU memphis UOM marquette MAR uab UAB slu SLU depaul DEP charlotte CLT tulane TUL houston UHO ' +
+    'umass UMA temple TEM xavier XAV uri URI gw GWU stjoes JOE dayton DAY utah UTE newmexico UNM unlv UNL tulsa TLS fresnostate FRE tcu TCU utep UTP sdsu SDS ' +
+    'illinoisstate ILS bradley BRA smsu SMS creighton CRE siu SIU evansville EVA ballstate BSU miamioh MOH gonzaga GON princeton PRI charleston CHS valpo VAL ' +
+    'rainierbeach RBH bloomington BLO santamonica SMH mountzion MZA morganpark MPH willits WIL undecided TBD';
+  function codeOf(id) { var at = CODES.split(' '); return at[at.indexOf(id) + 1]; }
+  Object.keys(HIGH_SCHOOLS).forEach(function (id) { HIGH_SCHOOLS[id].abbr = codeOf(id); });
+  /* and for the high schools they play, out of the name: Simeon SIM, Fort
+     Bragg FBR, Oak Hill Academy OHA. Only told apart within one schedule */
+  var ALIKE = { 'Champaign Central': 'CCL', 'Champaign Centennial': 'CCN' };
+  function codeFor(name) {
+    var w = name.toUpperCase().replace(/[^A-Z -]/g, '').split(/[ -]+/);
+    return ALIKE[name] || (w.length === 1 ? w[0].slice(0, 3) : w.length === 2 ? w[0].charAt(0) + w[1].slice(0, 2) : w[0].charAt(0) + w[1].charAt(0) + w[2].charAt(0));
+  }
+
   var COLLEGES = LIST.map(function (r) {
-    return { id: r[0], name: r[1], conf: r[2], state: r[3], prestige: r[4], region: REGION[r[3]] };
+    return { id: r[0], name: r[1], abbr: codeOf(r[0]), conf: r[2], state: r[3], prestige: r[4], region: REGION[r[3]] };
   });
   var COLLEGE = {};
   COLLEGES.forEach(function (c) { COLLEGE[c.id] = c; });
@@ -166,6 +188,7 @@
     called: function (s) { return s.undecided ? 'High school TBD' : s.short + (/Academy$/.test(s.name) ? ' Academy' : ' High'); },
     colleges: COLLEGES,
     college: COLLEGE,
+    codeFor: codeFor,
     conferenceOf: conferenceOf,
     region: REGION,
     minOvr: MIN_OVR,

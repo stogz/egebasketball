@@ -16,6 +16,9 @@
    data-close    an address: an X right of the minimize one goes there, with
                  data-close-label
 
+   Something in it with data-head goes in the header, left of the buttons (the
+   Stats tab's switches).
+
    js/router.js puts the headers on a page's template. A page that adds
    widgets later calls EGE.widgets.build(box) on what it added.
    ========================================================================== */
@@ -59,6 +62,8 @@
       a.setAttribute('aria-label', a.title);
       return a;
     };
+    var extra = body.querySelector('[data-head]');
+    if (extra) { button.before(extra); }
     button.before(link('share'));
     button.after(link('close'));
 

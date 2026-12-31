@@ -704,12 +704,12 @@
   }
   function slimBox(b) {
     return { sec: Math.round(b.sec), starter: b.starter, pts: b.pts, fgm: b.fgm, fga: b.fga, tpm: b.tpm, tpa: b.tpa, ftm: b.ftm, fta: b.fta,
-      oreb: b.oreb, dreb: b.dreb, ast: b.ast, stl: b.stl, blk: b.blk, tov: b.tov, pf: b.pf };
+      oreb: b.oreb, dreb: b.dreb, ast: b.ast, stl: b.stl, blk: b.blk, tov: b.tov, pf: b.pf, pm: b.pm };
   }
-  /* a season kept from before a change of position, height or school is
-     played again */
+  /* a season kept from before a change of position, height or school, or of
+     what's in a box score (pm), is played again */
   function hsKey(p, year) {
-    return [p.id, year, EGE.game.VERSION, SAMPLE_PROGRAM, p.lean, heightAt(p, year) || 0, SCH.sixSchools[p.id]].join(':');
+    return [p.id, year, EGE.game.VERSION, SAMPLE_PROGRAM, p.lean, heightAt(p, year) || 0, SCH.sixSchools[p.id], 'pm'].join(':');
   }
   function hsSeason(p, year) {
     var key = hsKey(p, year);
@@ -837,7 +837,7 @@
     return { us: t.us, me: t.mine.filter(function (x) { return x.p.id === p.id; })[0].me };
   }
   function lineIn(lines, id) {
-    return lines.filter(function (x) { return x.id === id; })[0] || { sec: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0 };
+    return lines.filter(function (x) { return x.id === id; })[0] || { sec: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, pm: 0 };
   }
 
   /* The week-n game of p's school, played now: { id: game } for every one
@@ -1302,18 +1302,18 @@
     var st = T.stage(c, year);
     if (st.level === 'hs') {
       var hs = SCH.highSchools[c.highSchool];
-      return { kind: 'hs', name: hs.name, short: hs.short, conf: hs.league, place: hs.city ? hs.city + ', ' + hs.state : 'TBD' };
+      return { kind: 'hs', name: hs.name, short: hs.short, abbr: hs.abbr, conf: hs.league, place: hs.city ? hs.city + ', ' + hs.state : 'TBD' };
     }
     if (st.level === 'college') {
       var col = c.college ? SCH.college[c.college] : null;
-      return col ? { kind: 'college', id: col.id, name: col.name, short: col.name, conf: col.conf }
-        : { kind: 'college', name: 'Undecided', short: 'TBD', conf: 'TBD' };
+      return col ? { kind: 'college', id: col.id, name: col.name, short: col.name, abbr: col.abbr, conf: col.conf }
+        : { kind: 'college', name: 'Undecided', short: 'TBD', abbr: 'TBD', conf: 'TBD' };
     }
     if (st.level === 'nba' && c.drafted) {
       var f = EGE.franchises.forSeason(year).filter(function (t) { return t.id === c.drafted.team.id; })[0] || c.drafted.team;
-      return { kind: 'nba', id: f.id, name: f.full, short: f.abbr, conf: f.conf + 'ern Conference' };
+      return { kind: 'nba', id: f.id, name: f.full, short: f.abbr, abbr: f.abbr, conf: f.conf + 'ern Conference' };
     }
-    return { kind: 'fa', name: 'Free agent', short: 'FA', conf: '—' };
+    return { kind: 'fa', name: 'Free agent', short: 'FA', abbr: 'FA', conf: '—' };
   }
 
   /* sample season averages by level (the sample stats are NBA numbers) */
@@ -1343,7 +1343,7 @@
     /* no attempts: no percentage (null) */
     var pct = function (m, a) { return sum(a) ? Math.round(sum(m) / sum(a) * 1000) / 10 : null; };
     return { gp: games.length, min: games.length ? Math.round(sum('sec') / games.length / 6) / 10 : 0, pts: per('pts'),
-      reb: Math.round((per('oreb') + per('dreb')) * 10) / 10, ast: per('ast'), stl: per('stl'), blk: per('blk'),
+      reb: games.length ? Math.round((sum('oreb') + sum('dreb')) / games.length * 10) / 10 : 0, ast: per('ast'), stl: per('stl'), blk: per('blk'),
       fg: pct('fgm', 'fga'), tp: pct('tpm', 'tpa') };
   }
 
@@ -1408,6 +1408,26 @@
     return { min: minutes, pts: pts, fgm: fgm, fga: Math.max(fga, tpa), tpm: tpm, tpa: tpa, ftm: ftm, fta: ftm + Math.round(rnd() * 2),
       oreb: oreb, dreb: reb - oreb, ast: ast, stl: Math.round(rnd() * s.stl * 2), blk: Math.round(rnd() * s.blk * 2),
       tov: Math.round(rnd() * 4), pf: 1 + Math.round(rnd() * 3) };
+  }
+
+  /* box scores added up, with how many games, starts, double-doubles and
+     triple-doubles. pm is null if a game doesn't have it (from before it was
+     saved) */
+  function tally(boxes) {
+    var out = { gp: 0, gs: 0, sec: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, pm: 0, dd: 0, td: 0 };
+    boxes.forEach(function (b) {
+      if (!b || !b.sec) { return; }
+      var reb = b.oreb + b.dreb;
+      var tens = [b.pts, reb, b.ast, b.stl, b.blk].filter(function (n) { return n >= 10; }).length;
+      out.gp += 1;
+      out.gs += b.starter ? 1 : 0;
+      out.reb += reb;
+      out.dd += tens >= 2 ? 1 : 0;
+      out.td += tens >= 3 ? 1 : 0;
+      ['sec', 'pts', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta'].forEach(function (k) { out[k] += b[k]; });
+      out.pm = out.pm == null || b.pm == null ? null : out.pm + b.pm;
+    });
+    return out;
   }
 
   function ok(value) { return Promise.resolve(value); }
@@ -1542,6 +1562,60 @@
       var burning = litFor(state, id).map(function (l) { return litStatus(l, next); }).filter(function (l) { return l.status === 'burning'; });
       out.streaks = { burning: burning, boosts: next ? ST.boosts(ST.burningAt(litFor(state, id), next.year, 'hs', next.n)) : {} };
       return ok(out);
+    },
+
+    tally: tally,
+
+    /* every season so far, oldest first: { year, season, age, team (three
+       letters), teamName, pos, reg, po }. reg and po (the playoffs) are totals like tally()'s, or null. High
+       school is the games played so far, and has no playoffs yet; the NBA is
+       the sim's (js/sim-data.js), which doesn't count double-doubles.
+       Nobody plays college games yet. */
+    getSeasons: function (id) {
+      var p = find(id);
+      if (!p) { return fail('No player with id ' + id); }
+      var state = load();
+      var c = careers(state)[id];
+      var fromSim = function (t) { return t ? Object.assign({ dd: null, td: null }, t, { gp: t.g, reb: t.oreb + t.dreb }) : null; };
+      var out = [];
+      for (var y = T.first; y <= CFG.year; y += 1) {
+        var tm = teamOf(c, y);
+        out.push({ year: y, season: T.seasonLabel(y), age: y - p.born, team: tm.abbr, teamName: tm.name, pos: 'TBD', level: T.stage(c, y).level, reg: null, po: null });
+      }
+      return Promise.all(out.map(function (s) {
+        if (s.level === 'hs') { s.reg = tally(hsSeasonFor(p, s.year, state).games.slice(0, hsPlayed(s.year)).map(function (g) { return g.box; })); }
+        if (s.level !== 'nba') { return s; }
+        return data.simPlayerSeason(id, s.year).then(function (got) {
+          s.reg = fromSim(got && got.rs);
+          s.po = fromSim(got && got.po);
+          return s;
+        });
+      }));
+    },
+
+    /* every game his team has played in a season, oldest first: { date
+       ('1995-11-24'), home, opp (three letters), oppName, won, us, them, po (a
+       playoff game), box (as slimBox() keeps it; null or no sec: he missed
+       it), out (why he missed it) }. High school plays on Friday nights, one a
+       week. The sim has no injuries yet, so nothing fills in `out`. */
+    getGameLog: function (id, year) {
+      var p = find(id);
+      if (!p) { return fail('No player with id ' + id); }
+      var state = load();
+      var level = T.stage(careers(state)[id], year).level;
+      if (level === 'hs') {
+        var names = SCH.highSchoolOf(id).opponents;
+        return ok(hsSeasonFor(p, year, state).games.slice(0, hsPlayed(year)).map(function (g) {
+          var name = names[(g.n - 1) % names.length];
+          return { date: T.iso(T.addDays(T.highSchool(year).opening, 7 * (g.n - 1))), home: g.home, opp: SCH.codeFor(name), oppName: name, won: g.won, us: g.us, them: g.them, po: false, box: g.box };
+        }));
+      }
+      if (level !== 'nba') { return ok([]); }
+      return data.simGameLog(id, year).then(function (games) {
+        return games.reverse().map(function (g) {
+          return { date: g.day, home: g.home, opp: g.opp, oppName: '', won: g.won, us: g.us, them: g.them, po: g.round > 0, box: g.box };
+        });
+      });
     },
 
     _schedule: function (p, state) {
