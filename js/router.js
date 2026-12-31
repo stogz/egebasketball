@@ -5,7 +5,9 @@
    and the pages inside each tab (js/pages/blank.js lists them all).
 
      #scores/3      the page "scores", with "3" for it to use
-     #stogsdill     anything that isn't a page is a player's id
+     #stogsdill     one of the six: their Player Dashboard, for anyone to look
+                    at (#stogsdill/progression). Yours is still #me
+     #1234          anything else that isn't a page is an NBA player's id
      #dashboard     the same as #me, and so is #login
      #shop          the same as #me/progression
 
@@ -13,9 +15,14 @@
    then themselves.
 
    A page is what registered with EGE.view(): { title, tab, own, mount }. If
-   index.html has a <template id="view-NAME"> it's drawn first; with neither a
+   index.html has a <template id="view-NAME"> it's drawn first (template: the
+   NAME of another page's, to share it); with neither a
    template nor a mount the page is blank. Leaving a page aborts its `signal`,
    which removes any listeners it put on document or window.
+
+   A page with tabs of its own can stay up while you go through them: keep(ctx,
+   arg) says whose page it is, and as long as that's the same it isn't drawn
+   again and the screen doesn't move. mount gets called, with stayed: true.
 
    No element may have a page's address as its id: the browser would jump to
    it when that address is opened.
@@ -30,6 +37,7 @@
   var running = null;
   var now = { name: 'home', arg: '' };
   var first = true;
+  var kept = '';
 
   function parse() {
     var raw = location.hash.replace(/^#\/?/, '');
@@ -38,8 +46,11 @@
     var arg = decodeURIComponent(parts.slice(1).join('/'));
     if (name === 'dashboard' || name === 'login') { return { name: 'me', arg: '' }; }
     if (name === 'shop') { return { name: 'me', arg: 'progression' }; }
-    /* anything that isn't a page is a player id: #stogsdill */
-    if (!EGE.views[name] || name === 'player') { return { name: 'player', arg: name }; }
+    if (EGE.sample.players.some(function (p) { return p.id === name; })) {
+      return name === EGE.shell.ctx.me ? { name: 'me', arg: arg } : { name: 'visit', arg: name + '/' + arg };
+    }
+    /* anything else that isn't a page is a player's id */
+    if (!EGE.views[name] || name === 'player' || name === 'visit') { return { name: 'player', arg: name }; }
     return { name: name, arg: arg };
   }
 
@@ -56,21 +67,26 @@
     var login = EGE.views[now.name].own && (!EGE.shell.ctx.me || EGE.views.login.back());
     var show = login ? 'login' : now.name;
     var def = EGE.views[show];
-    var tpl = document.getElementById('view-' + show);
+    var tpl = document.getElementById('view-' + (def.template || show));
 
     if (running) { running.abort(); }
     running = new AbortController();
 
-    outlet.replaceChildren(tpl ? tpl.content.cloneNode(true) : blank(def));
-    EGE.widgets.build(outlet);
-    outlet.setAttribute('data-view', show);
+    var keep = def.keep ? show + ' ' + def.keep(EGE.shell.ctx, now.arg) : '';
+    var stayed = !!keep && keep === kept;
+    kept = keep;
+    if (!stayed) {
+      outlet.replaceChildren(tpl ? tpl.content.cloneNode(true) : blank(def));
+      EGE.widgets.build(outlet);
+      outlet.setAttribute('data-view', show);
+    }
     document.title = (def.title ? def.title + ' · ' : '') + SITE;
     EGE.shell.closeBell();
     EGE.tabs.mark(def.tab);
-    if (def.mount) { def.mount(EGE.shell.ctx, now.arg, running.signal); }
+    if (def.mount) { def.mount(EGE.shell.ctx, now.arg, running.signal, stayed); }
 
     /* to the top, and focus to the new page for keyboard and screen-reader users */
-    if (!first) {
+    if (!first && !stayed) {
       window.scrollTo(0, 0);
       outlet.focus({ preventScroll: true });
     }

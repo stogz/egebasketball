@@ -14,6 +14,9 @@
    Prices are js/economy.js's (a skill costs more or less by the height you'll be
    in the NBA).
 
+   Somebody else's (look) is only what he's at and who he resembles: no plan,
+   nothing to buy, no boosters, no XP and no progress to his next overall.
+
    The page must stay put under your thumb while you tap + and -. So a tap
    only changes what's different (patch), nothing over the skills may change
    height, and css/style.css keeps room for what comes and goes under them.
@@ -87,9 +90,16 @@
 
   /* --- what it looks like ------------------------------------------------------- */
 
-  function groupWidget(c) {
+  function groupWidgets(look) {
+    return '<div class="pair">' + COLUMNS.map(function (list) {
+      return '<div class="stack">' + list.map(function (c) { return groupWidget(c, look); }).join('') + '</div>';
+    }).join('') + '</div>';
+  }
+  var SHADES = '<section class="widget" data-widget="shop-shades" data-icon="players" data-color="purple" data-title="Shades of..."><div class="shades"><div class="shades__shot" data-shot></div><div class="shades__who"><div data-shades></div><p class="note" data-credit></p></div></div></section>';
+
+  function groupWidget(c, look) {
     return '<section class="widget" data-widget="shop-' + c[0] + '" data-icon="' + c[2] + '" data-color="' + c[1] + '" data-title="' + GROUP[c[0]].label + '">' +
-      '<ul class="skills" data-group="' + c[0] + '"></ul></section>';
+      '<ul class="skills' + (look ? ' skills--look' : '') + '" data-group="' + c[0] + '"></ul></section>';
   }
   /* kind, key and n: what it puts in the plan. left: the XP the plan leaves */
   function plus(kind, key, n, big, price, left, label) {
@@ -102,14 +112,19 @@
       ' aria-label="' + label + ' minus 1"><b>−</b></button>';
   }
 
-  /* one rating: what it's at, what it would be, and what more costs */
+  function nameOf(a) { return '<span class="skill__name" title="' + esc(a.about) + '">' + a.label + '</span>'; }
+  /* one rating of somebody else's: what it's at */
+  function skillToSee(a, n) {
+    return '<li class="skill">' + nameOf(a) + '<span class="skill__num">' + n + '</span><span class="meter" aria-hidden="true"><span style="width:' + n + '%"></span></span></li>';
+  }
+  /* one of yours: what it's at, what it would be, and what more costs */
   function skill(a, s) {
     var was = s.p.ratings[a.key], now = s.ratings[a.key];
     var factor = X.skillFactor(a.key, s.p.nbaInches);
     var buttons = a.trainingOnly
       ? minus(s.plan, 'training', a.key, a.label) + plus('training', a.key, 1, 'Train +' + X.TRAINING_GAIN, now >= A.max ? Infinity : s.nextTraining, s.left, 'Train ' + a.label)
       : minus(s.plan, 'points', a.key, a.label) + [1, 2, 4].map(function (n) { return plus('points', a.key, n, '+' + n, X.costFor(now, n, factor), s.left, a.label + ' plus ' + n); }).join('');
-    return '<li class="skill' + (now > was ? ' is-planned' : '') + '"><span class="skill__name" title="' + esc(a.about) + '">' + a.label + '</span>' +
+    return '<li class="skill' + (now > was ? ' is-planned' : '') + '">' + nameOf(a) +
       '<span class="skill__num">' + (now > was ? '<small>+' + (now - was) + '</small> ' : '') + now + '</span>' +
       '<span class="meter" aria-hidden="true"><span style="width:' + was + '%"></span><span class="meter__plan" style="width:' + (now - was) + '%"></span></span>' +
       '<span class="skill__buy">' + buttons + '</span></li>';
@@ -138,11 +153,11 @@
     }).join('');
   }
 
-  function shades(list) {
-    if (!list.length) { return '<p class="empty">Nobody yet. Put some XP into the skills you want to be known for and see who you start to look like.</p>'; }
+  function shades(list, mine) {
+    if (!list.length) { return '<p class="empty">Nobody yet.' + (mine ? ' Put some XP into the skills you want to be known for and see who you start to look like.' : ' There\'s nothing to stand out in so far.') + '</p>'; }
     var top = list[0];
     return '<p class="shades__name">' + esc(top.name) + '</p><p>' + esc(top.about) + '</p>' +
-      '<p>' + Math.round(top.alike * 100) + '% alike' + (top.both.length ? '. You both stand out in: ' + top.both.join(', ') : '') + '</p>' +
+      '<p>' + Math.round(top.alike * 100) + '% alike' + (top.both.length ? '. ' + (mine ? 'You' : 'They') + ' both stand out in: ' + top.both.join(', ') : '') + '</p>' +
       '<p class="dim">Next closest: ' + list.slice(1).map(function (m) { return esc(m.name); }).join(' and ') + '</p>';
   }
 
@@ -154,51 +169,9 @@
       '<button class="buy" type="button" data-clear><b>Clear</b></button><button class="btn" type="button" data-lock>Lock in</button>';
   }
 
-  EGE.dashboard.progression = function (box, me, signal, changed) {
-    EGE.shell.purse(EGE.shell.ctx.wallet && EGE.shell.ctx.wallet.xp, signal);
-    box.innerHTML = '<div class="pair pair--even">' +
-      '<section class="widget" data-widget="shop-overall" data-icon="xp" data-title="Your overall"></section>' +
-      '<section class="widget" data-widget="shop-boosters" data-icon="booster" data-title="Boosters"><ul class="boosts" data-boosters></ul></section></div>' +
-      '<div class="pair">' + COLUMNS.map(function (list) { return '<div class="stack">' + list.map(groupWidget).join('') + '</div>'; }).join('') + '</div>' +
-      '<section class="widget" data-widget="shop-shades" data-icon="players" data-color="purple" data-title="Shades of..."><div class="shades"><div class="shades__shot" data-shot></div><div class="shades__who"><div data-shades></div><p class="note" data-credit></p></div></div></section>' +
-      '<div class="lock" data-bar hidden></div><p class="sr-only" data-say role="status"></p>';
-    box.querySelector('[data-group="athletics"]').insertAdjacentHTML('beforebegin', '<p class="note">Not for sale: train it. The price doubles every time, and a 12-sided die is rolled when you lock in: ' +
-      'on a 1 you lose the points again, on a 2 or 3 one of your other ratings drops by 1.</p>');
-    EGE.widgets.build(box);
-    box.querySelector('[data-widget="shop-overall"] .widget__body').setAttribute('data-overall', '');
+  /* the Shades of... widget in box: fn(the closest players), as often as you like */
+  function shadesIn(box, mine, signal) {
     var $ = function (name) { return box.querySelector('[data-' + name + ']'); };
-
-    var plan = kept(me);
-    var got = null;        /* what he has: { p, trained, xp } */
-    var boost = {};        /* the booster being bought: { kind, step: 'sure', then 'busy', then 'done', at } */
-    var find = null;       /* js/shades.js, once the league is here */
-
-    function draw() {
-      if (!got) { return; }
-      var cost = data.planCost(plan, got.p.ratings, got.p.nbaInches, got.trained).total;
-      /* it can't be bought any more (the XP went somewhere else): start over */
-      if (!(cost <= got.xp)) { plan = empty(); cost = 0; }
-      keep(me, plan);
-      var sessions = Object.keys(plan.training).reduce(function (n, k) { return n + plan.training[k]; }, 0);
-      var s = { p: got.p, boost: boost, plan: plan, cost: cost, left: got.xp - cost,
-        ratings: planned(plan, got.p.ratings), nextTraining: X.trainingCost(got.trained + sessions) };
-      var at = document.activeElement;
-
-      patch($('overall'), overall(s));
-      patch($('boosters'), boosters(s));
-      box.querySelectorAll('[data-group]').forEach(function (ul) {
-        patch(ul, GROUP[ul.getAttribute('data-group')].items.map(function (a) { return skill(a, s); }).join(''));
-      });
-      var list = find ? find(s.ratings, got.p.nbaInches) : [];
-      if (find) { patch($('shades'), shades(list)); picture(list[0]); }
-      $('bar').hidden = !cost;
-      patch($('bar'), cost ? bar(s, list[0]) : '');
-
-      /* the button you just pressed is off now: the keyboard goes on from the next one along */
-      var next = at && at.disabled && at.hasAttribute('data-plan') && at.parentNode.querySelector('.buy:not([disabled])');
-      if (next) { next.focus({ preventScroll: true }); }
-    }
-
     /* his picture (js/shots.js), once he's been on top for a moment */
     var shown = null, soon = 0;
     function picture(p) {
@@ -228,6 +201,69 @@
           next();
         });
       }, 400);
+    }
+    return function (list) { patch($('shades'), shades(list, mine)); picture(list[0]); };
+  }
+
+  function look(box, id, signal) {
+    box.innerHTML = groupWidgets(true) + SHADES;
+    EGE.widgets.build(box);
+    var draw = shadesIn(box, false, signal);
+    data.getPlayer(id).then(function (p) {
+      if (signal.aborted) { return; }
+      box.querySelectorAll('[data-group]').forEach(function (ul) {
+        ul.innerHTML = GROUP[ul.getAttribute('data-group')].items.map(function (a) { return skillToSee(a, p.ratings[a.key]); }).join('');
+      });
+      return data.listNba().then(function (players) {
+        if (!signal.aborted) { draw(EGE.shades(players)(p.ratings, p.nbaInches)); }
+      });
+    });
+  }
+
+  EGE.dashboard.progression = function (box, me, mine, signal, changed) {
+    if (!mine) { look(box, me, signal); return; }
+    EGE.shell.purse(EGE.shell.ctx.wallet && EGE.shell.ctx.wallet.xp, signal);
+    box.innerHTML = '<div class="pair pair--even">' +
+      '<section class="widget" data-widget="shop-overall" data-icon="xp" data-title="Your overall"></section>' +
+      '<section class="widget" data-widget="shop-boosters" data-icon="booster" data-title="Boosters"><ul class="boosts" data-boosters></ul></section></div>' +
+      groupWidgets(false) + SHADES +
+      '<div class="lock" data-bar hidden></div><p class="sr-only" data-say role="status"></p>';
+    box.querySelector('[data-group="athletics"]').insertAdjacentHTML('beforebegin', '<p class="note">Not for sale: train it. The price doubles every time, and a 12-sided die is rolled when you lock in: ' +
+      'on a 1 you lose the points again, on a 2 or 3 one of your other ratings drops by 1.</p>');
+    EGE.widgets.build(box);
+    box.querySelector('[data-widget="shop-overall"] .widget__body').setAttribute('data-overall', '');
+    var $ = function (name) { return box.querySelector('[data-' + name + ']'); };
+
+    var plan = kept(me);
+    var got = null;        /* what he has: { p, trained, xp } */
+    var boost = {};        /* the booster being bought: { kind, step: 'sure', then 'busy', then 'done', at } */
+    var find = null;       /* js/shades.js, once the league is here */
+    var resembles = shadesIn(box, true, signal);
+
+    function draw() {
+      if (!got) { return; }
+      var cost = data.planCost(plan, got.p.ratings, got.p.nbaInches, got.trained).total;
+      /* it can't be bought any more (the XP went somewhere else): start over */
+      if (!(cost <= got.xp)) { plan = empty(); cost = 0; }
+      keep(me, plan);
+      var sessions = Object.keys(plan.training).reduce(function (n, k) { return n + plan.training[k]; }, 0);
+      var s = { p: got.p, boost: boost, plan: plan, cost: cost, left: got.xp - cost,
+        ratings: planned(plan, got.p.ratings), nextTraining: X.trainingCost(got.trained + sessions) };
+      var at = document.activeElement;
+
+      patch($('overall'), overall(s));
+      patch($('boosters'), boosters(s));
+      box.querySelectorAll('[data-group]').forEach(function (ul) {
+        patch(ul, GROUP[ul.getAttribute('data-group')].items.map(function (a) { return skill(a, s); }).join(''));
+      });
+      var list = find ? find(s.ratings, got.p.nbaInches) : [];
+      if (find) { resembles(list); }
+      $('bar').hidden = !cost;
+      patch($('bar'), cost ? bar(s, list[0]) : '');
+
+      /* the button you just pressed is off now: the keyboard goes on from the next one along */
+      var next = at && at.disabled && at.hasAttribute('data-plan') && at.parentNode.querySelector('.buy:not([disabled])');
+      if (next) { next.focus({ preventScroll: true }); }
     }
 
     function fetch() {

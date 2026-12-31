@@ -45,8 +45,8 @@ addresses work, light up their tab and show a blank page.
 | --- | --- |
 | Home | `#home` (or nothing) |
 | Cards | `#cards` |
-| League | `#league`, `#scores`, `#game/<id>`, `#live/<id>`, `#teams/98`, `#team/lal98`, `#players`, `#stogsdill` (any player's id), `#rankings`, `#timeline`, and the admin's `#admin`, `#sim`, `#office` |
-| Player Dashboard | `#me` (Stats; `#dashboard` and `#login` too), `#me/progression` (`#shop` too), `#me/contracts`, and still blank: `#camps`, `#ratings` |
+| League | `#league`, `#scores`, `#game/<id>`, `#live/<id>`, `#teams/98`, `#team/lal98`, `#players`, `#rankings`, `#timeline`, and the admin's `#admin`, `#sim`, `#office` |
+| Player Dashboard | `#me` (Stats; `#dashboard` and `#login` too), `#me/progression` (`#shop` too), `#me/contracts`, `#me/awards`, `#me/locker`, the rest of the six's at `#stogsdill`, `#stogsdill/progression` and so on, and still blank: `#camps`, `#ratings` |
 
 **Every page is made of widgets** (`js/widgets.js`): a header with an icon, a title and
 a button that minimizes it or opens it again, over whatever is in it. This browser
@@ -56,11 +56,11 @@ remembers which ones you minimized. Write only the inside, and the header goes o
 <section class="widget" data-widget="home-averages" data-icon="stats" data-title="Averages"> ... </section>
 ```
 
-`data-share="Sam Stogsdill"` adds a share button beside the minimize one, as on the
-six's widgets on Home. It's there for later, to open that player's dashboard, and does
-nothing yet.
+`data-share="#stogsdill"` adds a share button left of the minimize one that goes there
+(`data-share-label` says what's there), and `data-close="#me"` an X right of it.
 
-**Home** (`js/pages/home.js`) has a widget for each of the six, best overall first, then
+**Home** (`js/pages/home.js`) has a widget for each of the six, best overall first (the
+share button opens his Player Dashboard, or your own if it's you), then
 Performance of the week (the best Game Score), Averages and News. The numbers are MOCK
 ones from `js/sample-data.js` (it says so on the page) until the real season has games.
 
@@ -88,6 +88,24 @@ shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a fil
   hasn't been cleared for reuse.
 - **Contracts** (`me-contracts.js`): sponsorships to sign or pass on, the decisions coming up
   (college, the draft, free agency) and your contracts. The decisions are only listed so far.
+- **Awards** (`me-awards.js`): a trophy for everything there is to win in high school, college
+  and the NBA, dark until it's won. Nothing in the sim hands out awards yet.
+- **Locker** (`me-locker.js`): an open locker with a jersey in it for every team so far, shut
+  ones for what's next. A picture goes in `img/jerseys/` and its name in `PICTURES`; until a
+  team has one, a drawn jersey in the player's colour hangs there.
+
+Awards and Locker are written but not on the page yet: their tabs say there's nothing there.
+Take `soon: true` out of their lines in `TABS` in `me.js` and they're back.
+
+The tabs are all as wide. Up to 830 px they're icons alone, wider screens show the names too.
+Tap one or drag along them. Only what's in the tab changes, and the screen stays where it is.
+
+**Somebody else's Player Dashboard** is at `#stogsdill`, `#stogsdill/progression` and so on, and
+Home's share buttons go there, logged in or not. It shows their Stats and Progression:
+every rating and their Shades of..., with nothing to press, no boosters, no XP and no
+progress to the next overall, and an empty Contracts tab for now. An X on the top widget goes back to
+your own. This only keeps things off the page: the saves in the database can be read by
+everybody's browser (`neon/schema.sql`).
 
 To add a tab, write a file like those and give it a line in `TABS` in `me.js`.
 
@@ -127,7 +145,8 @@ moves when you change tabs.
 **The tab bar** (`js/tabs.js`) is at the bottom of the screen on a phone, in the
 header on a computer. Click or tap a tab, or press and drag along the bar; the
 tab under your thumb opens when you let go. A mouse has to pull a few pixels
-before a click turns into a drag.
+before a click turns into a drag. The Player Dashboard's tabs work the same way
+(`js/slide.js` does both).
 
 ## Files
 
@@ -192,7 +211,8 @@ js/sample-data.js    SAMPLE players, scores and schedule (made-up numbers)
 js/data.js           the data layer every page goes through
 js/auth.js           who is logged in
 js/shell.js          who's logged in and the bell, shared by every page
-js/tabs.js           the four tabs: the bar you tap or drag
+js/slide.js          a bar of tabs you tap or drag: the four tabs and the Player Dashboard's
+js/tabs.js           the four tabs
 js/theme.js          light and dark
 js/taps.js           tapping twice doesn't zoom the page on a phone
 js/router.js         reads the # address and draws that page
