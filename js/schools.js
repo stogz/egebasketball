@@ -162,6 +162,8 @@
     highSchools: HIGH_SCHOOLS,
     sixSchools: SIX_SCHOOLS,
     highSchoolOf: function (playerId) { return HIGH_SCHOOLS[SIX_SCHOOLS[playerId]] || null; },
+    /* what a widget calls it: "Willits High", "Mount Zion Academy" */
+    called: function (s) { return s.undecided ? 'High school TBD' : s.short + (/Academy$/.test(s.name) ? ' Academy' : ' High'); },
     colleges: COLLEGES,
     college: COLLEGE,
     conferenceOf: conferenceOf,

@@ -7,7 +7,7 @@
      #me/contracts       Contracts     js/pages/me-contracts.js
 
    Over the tabs, on all of them, is a widget with who you are: headshot,
-   name, height, weight, age, team and overall.
+   name, overall, height, weight, age and team.
 
    A tab is a function in a file of its own that fills a box:
      EGE.dashboard.stats = function (box, me, signal, changed) { ... };
@@ -34,21 +34,20 @@
 
   /* p: EGE.data.getPlayer()'s, or the header's copy of it (EGE.shell.ctx) */
   function facts(p) {
-    var tbd = '<span class="dim">TBD</span>';
     var pounds = parseInt(p.weight, 10);
-    return [
-      ['Height', p.inches ? Math.floor(p.inches / 12) + '\'' + p.inches % 12 + '"' : tbd],
-      ['Weight', pounds ? pounds + ' lb' : tbd],
-      ['Age', p.age],
-      ['Team', esc(p.team)],
-      ['Overall', '<b>' + p.ovr + '</b>']
-    ].map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('');
+    var school = EGE.schools.highSchoolOf(p.id);
+    return '<p class="six__ovr"><span class="six__label">OVR</span>' + p.ovr + '</p><div class="six__about">' +
+      (p.inches ? '<p>' + Math.floor(p.inches / 12) + '\'' + p.inches % 12 + '"</p>' : '<p class="dim">Height TBD</p>') +
+      (pounds ? '<p>' + pounds + ' lb</p>' : '<p class="dim">Weight TBD</p>') +
+      '<p>' + p.age + ' years old</p>' +
+      '<p class="dim">' + esc(school && school.name === p.team ? EGE.schools.called(school) : p.team) + '</p></div>';
   }
+  /* laid out like the player's widget on Home, with the name in it, large */
   function whoWidget(p) {
     var own = EGE.sample.players.filter(function (x) { return x.id === p.id; })[0];
     return '<section class="widget" data-widget="me-player" data-icon="players" data-color="' + (own ? own.color : 'blue') + '" data-title="Player Dashboard">' +
-      '<div class="who"><img class="who__shot" src="img/headshots/' + esc(p.id) + '.webp" alt="" width="600" height="440">' +
-      '<div class="who__about"><p class="who__name">' + esc(p.name) + '</p><dl class="who__facts" data-who>' + facts(p) + '</dl></div></div></section>';
+      '<div class="six who"><img class="six__shot" src="img/headshots/' + esc(p.id) + '.webp" alt="" width="600" height="440">' +
+      '<div><p class="who__name">' + esc(p.name).replace(' ', ' <br>') + '</p><div class="who__facts" data-who>' + facts(p) + '</div></div></div></section>';
   }
 
   EGE.dashboard = {};

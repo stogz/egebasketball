@@ -65,8 +65,8 @@ Performance of the week (the best Game Score), Averages and News. The numbers ar
 ones from `js/sample-data.js` (it says so on the page) until the real season has games.
 
 **The Player Dashboard** (`js/pages/me.js`) opens with a widget about you: headshot, name,
-height, weight, age, team and overall. A weight shows as TBD until it's in
-`js/sample-data.js`. Under it are tabs, each in a file:
+overall, height, weight, age and team, laid out like the players' widgets on Home. A weight
+shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a file:
 
 - **Stats** (`me-stats.js`): season averages, and every game, with a place to put a booster on
   the ones to come.
