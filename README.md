@@ -72,10 +72,9 @@ shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a fil
   games (or all of the last week's), and the schedule (`me-schedule.js`): this season on a
   calendar, the opponent's logo of that season (`js/logos.js`; a school gets its three letters)
   on each day, the score and his best three stats on the ones he played, the opponent's record
-  and how tough they are on the ones to come, and marks for a booster, a hot streak and an
-  injury. Over it are the last game and the next; tap another day to put it there, and put a
-  booster on one to come. The games are `EGE.data.getSchedule()`; a real NBA game doesn't take a
-  booster yet.
+  on the ones to come, and marks for a booster, a hot streak and an injury. Tap a game and it
+  opens in a pop-up (`.pop`, a `<dialog>` with a widget's header), where a booster goes on one
+  to come. The games are `EGE.data.getSchedule()`; a real NBA game doesn't take a booster yet.
 - **Progression** (`me-progression.js`): a shop like EGE Football's. How close you
   are to your next overall, the three boosters, and a widget in its own colour for each of the seven
   skill groups, with +1, +2 and +4 on every rating. Athletics is trained, not bought.

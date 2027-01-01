@@ -285,37 +285,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .sheet .sheet__none { padding: 0; box-shadow: none; }
 .sheet__none span { position: sticky; left: 0; display: block; width: min(100%, 100vw - 40px); padding: 32px 12px; color: var(--dim); text-align: center; }
 
-/* the schedule (js/pages/me-schedule.js): the last game and the next, over a
-   month of them. On a phone a day is a logo and how it went, tap it for more */
+/* the schedule (js/pages/me-schedule.js): a month of games. On a phone a day is
+   a logo and how it went. Tap one for all of it */
 .crest { width: 48px; height: 48px; object-fit: contain; }
 :root:not([data-theme="light"]) img.crest { filter: drop-shadow(0 0 1px #fff); }      /* or the black ones are lost on the blue */
 .crest--drawn { flex: none; display: grid; place-items: center; border: 2px solid var(--c); border-radius: 50%; background: var(--c-deep); color: var(--ink); font-family: var(--font-pixel); font-size: 14px; line-height: 1; }
 .mark { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 5px; border-radius: 3px; background: var(--c-lit); color: var(--on-lit); font-family: var(--font-pixel); font-size: 12px; white-space: nowrap; }
 .mark .icon { width: 12px; height: 12px; }
-.rundown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
-.game { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: center; gap: 6px 14px; min-height: 132px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: linear-gradient(var(--c-deep), transparent); }
-.game p { margin: 0; }
-.game > .empty { grid-column: 1 / -1; grid-row: 1 / 3; }
-.game__when { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-height: 20px; }
-.game__when > * { white-space: nowrap; }
-.game__when b { color: var(--c); font-family: var(--font-pixel); font-weight: 400; text-transform: uppercase; }
-.game__marks { display: flex; gap: 6px; margin-left: auto; }
-.game .crest { width: 72px; height: 72px; }
-.game .crest--drawn { font-size: 22px; }
-.game__opp { font-family: var(--font-display); font-size: 28px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; text-wrap: balance; }
-.game__who p + p { margin-top: 4px; }
-.game__best { display: flex; gap: 6px; margin: 0; }
-.game__best div { display: grid; justify-items: center; align-content: center; width: 62px; height: 66px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); font-family: var(--font-display); line-height: 1; }
-.game__best dt { order: 2; margin-top: 4px; font-size: 16px; letter-spacing: 1px; }
-.game__best dd { margin: 0; font-size: 34px; }
-.game__out { color: var(--dim); }
-.game__boost { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; width: 222px; }
-.game__boost p { flex-basis: 100%; font-size: 14px; text-align: right; }
-.game__boost .buy { display: grid; place-content: center; text-align: center; text-decoration: none; }
-.game__boost [data-place] { flex: 1; min-width: 0; padding: 2px 4px; }      /* all three on one line, whatever the font */
-.game__say { margin: 8px 0 0; color: var(--red); }
-.game__say:empty { display: none; }
-.cal__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 12px 0 8px; }
+.cal__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
 .cal__key { display: flex; gap: 8px; margin: 0; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal__day { color: var(--c); font-family: var(--font-pixel); font-size: 14px; text-align: center; }
@@ -325,7 +302,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .day--won { background: linear-gradient(var(--blue-deep), transparent); }
 .day--lost { background: linear-gradient(var(--red-deep), transparent); }
 .day--next { border-color: var(--c); background: var(--bg); }
-.day--game:hover, .day[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+.day--game:hover { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
 .day__n { justify-self: start; }
 .day--today .day__n { padding: 0 5px; border-radius: 3px; background: var(--accent); color: var(--on); }
 .day__top { display: flex; align-items: center; gap: 6px; height: 18px; }
@@ -335,8 +312,32 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .day__mid { display: flex; align-items: center; gap: 10px; }
 .day__best { display: grid; white-space: nowrap; }
 .day__best b { display: inline-block; min-width: 2ch; font-weight: 400; text-align: right; }
+.day__end { min-height: 1.25em; }
 .day__end b { font-weight: 400; }
 .day__where { display: none; }
+
+/* a pop-up over the page, with a widget's header: a game on the schedule */
+.pop { width: 420px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); padding: 0; border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 6px; background: var(--panel); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
+.pop::backdrop { background: rgb(4 6 20 / .7); }
+html:has(.pop[open]) { overflow: hidden; scrollbar-gutter: stable; }      /* the page stays put, a scrollbar's width too */
+.game { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; padding: 14px; }
+.game p { margin: 0; }
+.game .crest { width: 84px; height: 84px; }
+.game .crest--drawn { font-size: 24px; }
+.game__opp { font-family: var(--font-display); font-size: 32px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; text-wrap: balance; }
+.game__opp + p { margin-top: 6px; }
+.game > :nth-child(n+3) { grid-column: 1 / -1; }
+.game__marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.game__best { display: flex; gap: 8px; margin: 0; }
+.game__best div { flex: 1; display: grid; justify-items: center; align-content: center; height: 76px; border: 1px solid var(--line); border-radius: 4px; background: linear-gradient(var(--c-deep), transparent); font-family: var(--font-display); line-height: 1; }
+.game__best dt { order: 2; margin-top: 4px; font-size: 16px; letter-spacing: 1px; }
+.game__best dd { margin: 0; font-size: 38px; }
+.game__boost { display: flex; flex-wrap: wrap; align-content: start; gap: 8px; min-height: 86px; }
+.game__boost p { flex-basis: 100%; display: flex; justify-content: space-between; }
+.game__boost .buy { flex: 1; display: grid; place-content: center; min-width: 0; min-height: 56px; padding: 2px 4px; text-align: center; text-decoration: none; }
+.game__boost .buy b { font-size: 18px; }
+.game__say { color: var(--red); }
+.game__say:empty { display: none; }
 
 /* the game log: which season and which shooting, over a table that scrolls by
    itself, so what the columns are and the average stay in sight */
@@ -607,7 +608,6 @@ body:has(.skills) { overflow-anchor: none; }
 @media (max-width: 830px) { .subtabs .slide__tab span { display: none; } }
 /* on a tablet the name still fits on one line */
 @media (max-width: 960px) {
-  .rundown { grid-template-columns: minmax(0, 1fr); }
   .day { padding: 5px; }
   .day__top { gap: 4px; }
   .day .mark { padding: 0 1px; }
@@ -672,19 +672,6 @@ body:has(.skills) { overflow-anchor: none; }
   .sheet button { font-size: 12px; }
   .switch .slide__tab { padding: 0 7px; font-size: 12px; }
   .log { padding: 8px 10px; }
-  .game { grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; padding: 8px 10px; }
-  .game__best, .game__boost, .game__out { grid-column: 1 / -1; }
-  .game__best div { flex: 1; }
-  .game__boost { width: auto; min-height: 62px; }
-  .game__out { align-self: center; height: 66px; }
-  .game__when { flex-wrap: wrap; gap: 4px 8px; }
-  .game__when b span { display: none; }
-  .game__boost .buy { flex: 1; }
-  .game .crest { width: 52px; height: 52px; }
-  .game .crest--drawn { font-size: 16px; }
-  .game__opp { font-size: 24px; }
-  .game__best dd { font-size: 30px; }
-  .game__boost p { font-size: 12px; }
   .mark { font-size: 11px; }
   .cal { gap: 3px; }
   .cal__day { font-size: 11px; }
@@ -758,7 +745,8 @@ body:has(.skills) { overflow-anchor: none; }
   .switch .slide__tab { padding: 0 4px; font-size: 11px; }
   .onoff__label { width: auto; }
   .rows__do { flex-direction: column; }
-  .game__when .dim { display: none; }
+  .game .crest { width: 64px; height: 64px; }
+  .game__opp { font-size: 24px; }
   #view:has(.lock) { padding-bottom: 140px; }
   .lock { gap: 4px 8px; }
   .lock__what { flex-basis: 100%; }

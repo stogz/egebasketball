@@ -1,10 +1,9 @@
 /* ==========================================================================
    EGE '99: Player Dashboard, Home: the schedule
    For who doesn't care for tables: this season on a calendar, who they play
-   and how it went, in his three best numbers. Over it are the last game and
-   the next one. Tap any other game and it takes their place: one that was
-   played on the left, one to come on the right, where you can put a booster
-   on it. js/pages/me-home.js puts it on the page:
+   and how it went, in his three best numbers. Tap a game and it opens in a
+   pop-up, where you can put a booster on it if it's still to come.
+   js/pages/me-home.js puts it on the page:
 
      EGE.dashboard.schedule.html                         the widget, empty
      EGE.dashboard.schedule.run(widget, get, signal)
@@ -49,12 +48,9 @@
   /* a small square for what was going on: a booster, a hot streak, an injury */
   var BOOST = { holo: 'pink', gold: 'yellow', silver: 'blue' };
   function mark(color, icon, words) { return '<span class="mark" data-color="' + color + '">' + EGE.icon(icon, 12) + (words ? '<span>' + words + '</span>' : '') + '</span>'; }
-  function streaks(g, words) {
-    return (g.streaks || []).map(function (s) { return mark('orange', 'hot-streak', words && EGE.streaks.tiers[s.tier].label + ' ' + EGE.streaks.skill[s.skill].short); }).join('');
-  }
   function marks(g, words) {
     return (g.booster ? mark(BOOST[g.booster], 'booster', words && EGE.data.boosters[g.booster].mult) : '') +
-      streaks(g, words) +
+      (g.streaks || []).map(function (s) { return mark('orange', 'hot-streak', words && EGE.streaks.tiers[s.tier].label + ' ' + EGE.streaks.skill[s.skill].short); }).join('') +
       (g.played && !played(g) ? mark('red', 'injury', words && 'Out') : '');
   }
   /* the same in words, for a screen reader */
@@ -64,32 +60,23 @@
       (g.booster ? ', ' + EGE.data.boosters[g.booster].name : '') + (g.streaks || []).map(function (s) { return ', ' + EGE.streaks.label(s) + ' streak'; }).join('');
   }
 
-  /* --- the two over the calendar --------------------------------------------- */
+  /* --- the pop-up ------------------------------------------------------------ */
 
   function far(days) { return days === 0 ? 'today' : days === 1 ? 'tomorrow' : days > 0 ? 'in ' + days + ' days' : ''; }
-  function card(when, day, g, sub, right, on) {
-    return '<p class="game__when"><b>' + when + '</b> <span>' + day + '</span><span class="game__marks">' + on + '</span></p>' + logo(g) +
-      '<div class="game__who"><p class="game__opp">' + (g.home ? 'vs ' : '@ ') + esc(g.nick || g.oppName) + '</p><p>' + sub + '</p></div>' + right;
-  }
-  function pastCard(g, last) {
-    if (!g) { return '<p class="empty">No games played yet.</p>'; }
-    return card(last ? 'Last<span> game</span>' : 'Played', T.fmt(T.parse(g.date), false), g,
-      '<span class="' + (g.won ? 'won">Won' : 'lost">Lost') + '</span> ' + g.us + '–' + g.them,
-      played(g) ? '<dl class="game__best">' + best(g.box).map(function (s) { return '<div><dt>' + s.label + '</dt><dd>' + s.n + '</dd></div>'; }).join('') + '</dl>'
-        : '<p class="game__out">' + (g.out ? 'Out: ' + esc(g.out.toLowerCase()) : 'Didn’t play') + '</p>', marks(g, true));
-  }
-
-  /* how good they are, in a word */
-  function tough(r) {
-    var pct = r[0] / Math.max(1, r[0] + r[1]);
-    return pct >= .6 ? ['Tough', 'opponent', 'lost'] : pct <= .4 ? ['Easy', 'opponent', 'won'] : ['Even', 'matchup', ''];
-  }
-  function nextCard(g, next, got, busy) {
-    var how = g && g.record && tough(g.record);
-    if (!g) { return '<p class="empty">No games to come' + (got.games.length ? ' this season' : ' on the schedule yet') + '.</p>'; }
-    return card(next ? 'Next<span> game</span>' : 'Coming up', T.fmt(T.parse(g.date), false) + (next ? ' <span class="dim">' + far(T.daysBetween(T.parse(got.today), T.parse(g.date))) + '</span>' : ''), g,
-      how ? g.record.join('–') + ' · <span class="' + how[2] + '">' + how[0] + ' ' + how[1] + '</span>' : g.home ? 'At home' : 'On the road',
-      got.boosters && g.key != null ? '<div class="game__boost">' + booster(g, got, busy) + '</div>' : '', streaks(g, true));
+  /* one game, all of it. got: what get() gave. say: what went wrong, if anything did */
+  function inside(g, got, busy, say) {
+    var on = T.parse(g.date);
+    var sub = g.played ? '<span class="' + (g.won ? 'won">Won' : 'lost">Lost') + '</span> ' + g.us + '–' + g.them
+      : (g.record ? g.record.join('–') : g.home ? 'At home' : 'On the road') + ' <span class="dim">· ' + far(T.daysBetween(T.parse(got.today), on)) + '</span>';
+    var chips = marks(g.played ? g : Object.assign({}, g, { booster: null }), true);      /* one to come says so below */
+    return '<header class="widget__head">' + EGE.icon('schedule') + '<h2 class="widget__title">' + DAYS[on.getUTCDay()] + ', ' + T.fmt(on, false) + '</h2>' +
+      '<button class="widget__btn" type="button" data-shut aria-label="Close" title="Close"><span>' + EGE.icon('close', 12) + '</span></button></header>' +
+      '<div class="game">' + logo(g) + '<div><p class="game__opp">' + (g.home ? 'vs ' : '@ ') + esc(g.nick || g.oppName) + '</p><p>' + sub + '</p></div>' +
+      (chips ? '<p class="game__marks">' + chips + '</p>' : '') +
+      (!g.played ? (got.boosters && g.key != null ? '<div class="game__boost">' + booster(g, got, busy) + '</div>' : '')
+        : played(g) ? '<dl class="game__best">' + best(g.box).map(function (s) { return '<div><dt>' + s.label + '</dt><dd>' + s.n + '</dd></div>'; }).join('') + '</dl>'
+          : '<p class="dim">' + (g.out ? 'Out: ' + esc(g.out.toLowerCase()) : 'Didn’t play') + '</p>') +
+      '<p class="game__say" role="status">' + esc(say) + '</p></div>';
   }
   function booster(g, got, busy) {
     var off = busy ? ' disabled' : '';
@@ -109,23 +96,22 @@
   /* --- the calendar ---------------------------------------------------------- */
 
   function monthOf(iso) { return iso.slice(0, 7); }
-  function day(iso, month, g, today, on) {
+  function day(iso, month, g, today) {
     var n = Number(iso.slice(8));
     var look = 'day' + (monthOf(iso) === month ? '' : ' day--other') + (iso === today ? ' day--today' : '');
     var top = '<span class="day__n">' + n + '</span>';
     if (!g) { return '<div class="' + look + '">' + top + '</div>'; }
-    var how = !g.played && g.record && tough(g.record);
-    return '<button type="button" class="' + look + ' day--game' + (g.played ? (g.won ? ' day--won' : ' day--lost') : ' day--next') + '" data-day="' + iso + '" aria-pressed="' + on + '" aria-label="' + esc(spoken(g)) + '">' +
+    return '<button type="button" class="' + look + ' day--game' + (g.played ? (g.won ? ' day--won' : ' day--lost') : ' day--next') + '" data-day="' + iso + '" aria-haspopup="dialog" aria-label="' + esc(spoken(g)) + '">' +
       '<span class="day__top">' + top + '<span class="day__opp">' + (g.home ? 'vs ' : '@ ') + esc(g.opp) + '</span><span class="day__marks">' + marks(g) + '</span></span>' +
       '<span class="day__mid">' + logo(g) + '<span class="day__best">' + (played(g) ? best(g.box).map(function (s) { return '<span><b>' + s.n + '</b> ' + s.label + '</span>'; }).join('')
         : g.played ? '<span>Out</span>' : g.record ? '<span>' + g.record.join('–') + '</span>' : '') + '</span></span>' +
       '<span class="day__end">' + (g.played ? '<b class="' + (g.won ? 'won">W' : 'lost">L') + '</b><span class="day__score"> ' + g.us + '–' + g.them + '</span>'
-        : (how ? '<span class="day__score ' + how[2] + '">' + how[0] + '</span>' : '') + '<span class="day__where">' + (g.home ? 'vs' : '@') + '</span>') + '</span></button>';
+        : '<span class="day__where">' + (g.home ? 'vs' : '@') + '</span>') + '</span></button>';
   }
   /* whole weeks, Sunday to Saturday. Never fewer than five, so most months are
      as tall. When the next game is in a month's first week, the week before is
      there too: how the last ones went is what you want beside it */
-  function grid(month, games, today, on, next) {
+  function grid(month, games, today, next) {
     var first = T.parse(month + '-01');
     var from = T.addDays(first, -first.getUTCDay());
     if (next && monthOf(next.date) === month && T.daysBetween(from, T.parse(next.date)) < 7) { from = T.addDays(from, -7); }
@@ -134,7 +120,7 @@
     var out = DAYS.map(function (d) { return '<span class="cal__day">' + d + '</span>'; }).join('');
     for (var i = 0; i < 35 || i % 7 || monthOf(T.iso(T.addDays(from, i))) === month; i += 1) {
       var iso = T.iso(T.addDays(from, i));
-      out += day(iso, month, by[iso], today, on.indexOf(iso) >= 0);
+      out += day(iso, month, by[iso], today);
     }
     return out;
   }
@@ -143,67 +129,74 @@
 
   function run(widget, get, signal) {
     var body = widget.querySelector('[data-schedule]');
+    var pop = document.createElement('dialog');
     var got;
-    var past = null;       /* the days of the two games over the calendar. null: the last and the next one */
-    var coming = null;
     var month = null;
+    var open = '';         /* the day of the game in the pop-up */
     var busy = false;
     var say = '';
 
-    function game(iso) { return got.games.filter(function (g) { return g.date === iso; })[0] || null; }
+    pop.className = 'pop';
+    body.after(pop);
+
+    function game(iso) { return got.games.filter(function (g) { return g.date === iso; })[0]; }
     function draw() {
-      var done = got.games.filter(function (g) { return g.played; });
-      var last = done[done.length - 1] || null;
-      var next = got.games.filter(function (g) { return !g.played; })[0] || null;
       if (!got.games.length) { body.innerHTML = '<p class="empty">No games on the schedule yet.</p>'; return; }
-      var a = past ? game(past) : last;
-      var b = coming ? game(coming) : next;
+      var next = got.games.filter(function (g) { return !g.played; })[0] || null;
       var months = got.games.map(function (g) { return monthOf(g.date); }).filter(function (m, i, all) { return all.indexOf(m) === i; });
-      month = month || monthOf((next || last).date);
+      month = month || monthOf((next || got.games[got.games.length - 1]).date);
       var at = months.indexOf(month);
       var step = function (by, label) {
         return '<button class="step__go" type="button" data-month="' + (months[at + by] || '') + '" aria-label="' + label + '"' + (months[at + by] ? '' : ' disabled') + '>' + EGE.icon('back', 24) + '</button>';
       };
-      body.innerHTML = '<div class="rundown"><article class="game">' + pastCard(a, a === last) + '</article><article class="game">' + nextCard(b, b === next, got, busy) + '</article></div>' +
-        '<p class="game__say" role="status">' + esc(say) + '</p>' +
-        '<div class="cal__bar"><div class="step">' + step(-1, 'The month before') + '<span class="step__at">' + MONTHS[Number(month.slice(5)) - 1] + ' ' + month.slice(0, 4) + '</span>' + step(1, 'The month after') + '</div>' +
+      body.innerHTML = '<div class="cal__bar"><div class="step">' + step(-1, 'The month before') + '<span class="step__at">' + MONTHS[Number(month.slice(5)) - 1] + ' ' + month.slice(0, 4) + '</span>' + step(1, 'The month after') + '</div>' +
         '<p class="cal__key">' + (got.boosters ? mark('yellow', 'booster', 'Booster') : '') + mark('orange', 'hot-streak', 'Hot streak') + mark('red', 'injury', 'Out') + '</p></div>' +
-        '<div class="cal">' + grid(month, got.games, got.today, [a && a.date, b && b.date], next) + '</div>';
+        '<div class="cal">' + grid(month, got.games, got.today, next) + '</div>';
     }
-    /* what you pressed is drawn again: keep the keyboard on it */
-    function redraw(find) {
-      draw();
-      var to = find && body.querySelector(find);
+    function fill() {
+      var g = game(open);
+      pop.setAttribute('aria-label', T.fmt(T.parse(g.date), false) + ', ' + (g.home ? 'vs ' : 'at ') + g.oppName);
+      pop.innerHTML = inside(g, got, busy, say);
+    }
+    /* what had the keyboard on it is drawn again: put it back */
+    function focus(box, find) {
+      var to = box.querySelector(find);
       if (to) { to.focus({ preventScroll: true }); }
     }
-    function boost(what, find) {
+    function boost(what, then) {
       busy = true;
       say = '';
-      draw();
+      fill();
       what.then(get).then(function (now) { got = now; }, function (e) { say = e.message; }).then(function () {
         busy = false;
-        if (!signal.aborted) { redraw(find); }
+        if (signal.aborted) { return; }
+        draw();
+        if (pop.open) { fill(); focus(pop, then); }
       });
     }
 
     body.addEventListener('click', function (e) {
       var button = e.target.closest('button');
-      if (!button || busy) { return; }
-      var g;
+      if (!button) { return; }
       if (button.hasAttribute('data-month')) {
-        var label = button.getAttribute('aria-label');
         month = button.getAttribute('data-month');
-        redraw('[aria-label="' + label + '"]');
-      } else if (button.hasAttribute('data-day')) {
-        g = game(button.getAttribute('data-day'));
-        if (g.played) { past = g.date; } else { coming = g.date; }
+        draw();
+        focus(body, '[aria-label="' + button.getAttribute('aria-label') + '"]');
+      } else if (!busy) {
+        open = button.getAttribute('data-day');
         say = '';
-        redraw('[data-day="' + g.date + '"]');
-      } else {
-        g = coming ? game(coming) : got.games.filter(function (x) { return !x.played; })[0];
-        if (button.hasAttribute('data-peel')) { boost(got.peel(g.key), '[data-place]'); } else { boost(got.place(g.key, button.getAttribute('data-place')), '[data-peel]'); }
+        fill();
+        pop.showModal();
       }
     });
+    pop.addEventListener('click', function (e) {
+      var button = e.target.closest('button');
+      if (e.target === pop || (button && button.hasAttribute('data-shut'))) { pop.close(); return; }      /* the X, or next to it */
+      if (!button || busy) { return; }
+      var key = game(open).key;
+      if (button.hasAttribute('data-peel')) { boost(got.peel(key), '[data-place]:enabled'); } else { boost(got.place(key, button.getAttribute('data-place')), '[data-peel]'); }
+    });
+    pop.addEventListener('close', function () { focus(body, '[data-day="' + open + '"]'); });
 
     get().then(function (now) {
       if (signal.aborted) { return; }
