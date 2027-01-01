@@ -1,14 +1,14 @@
 /* ==========================================================================
-   EGE '99: Player Dashboard, Stats. #me
-   Your averages this season and your last few games, then your career, a
-   season a row: per game, and in totals, with a switch for the regular season
-   or the playoffs. Under them the game log: every game of the season you pick,
-   the ones you missed too, playoffs and all. All three sort by any column.
-   Somebody else's page is the same.
+   EGE '99: Player Dashboard, Stats. #me/stats
+   The tables, for who wants all of it: your career, a season a row, per game
+   and in totals, with a switch for the regular season or the playoffs. Under
+   them the game log: every game of the season you pick, the ones you missed
+   too, playoffs and all. All three sort by any column. Somebody else's page is
+   the same. How this season goes is on Home (js/pages/me-home.js).
 
    DEMO for now: with js/demo-stats.js on the page every number is a made-up
    one from there. Without it they're the games that were really played
-   (EGE.data.getPlayer, getSeasons and getGameLog).
+   (EGE.data.getSeasons and getGameLog).
    ========================================================================== */
 
 (function () {
@@ -19,42 +19,8 @@
   var T = EGE.timeline;
   var esc = EGE.ui.esc;
 
-  /* { stats: this season's averages, games: the ones played, oldest first,
-     seasons: EGE.data.getSeasons()'s } */
-  function load(id) {
-    if (EGE.demoStats) { return Promise.resolve(EGE.demoStats(id)); }
-    return Promise.all([data.getPlayer(id), data.getSeasons(id)]).then(function (r) {
-      return { stats: r[0].stats, games: r[0].schedule.filter(function (g) { return g.played && g.box && g.result !== '—'; }), seasons: r[1] };
-    });
-  }
-
   /* every game of a season: EGE.data.getGameLog()'s */
   function gamesOf(id, season) { return season.log ? Promise.resolve(season.log) : data.getGameLog(id, season.year); }
-
-  /* --- this season ----------------------------------------------------------- */
-
-  var AVERAGES = [['pts', 'PPG'], ['reb', 'RPG'], ['ast', 'APG'], ['stl', 'SPG'], ['blk', 'BPG'], ['min', 'MIN'], ['fg', 'FG%'], ['tp', '3P%']];
-
-  function averages(s, mine) {
-    if (!s.gp) { return '<p class="empty">No games yet.' + (mine ? ' Your averages start with your first one.' : '') + '</p>'; }
-    return '<dl class="tiles">' + AVERAGES.map(function (a) {
-      var n = s[a[0]];
-      return '<div><dt>' + a[1] + '</dt><dd>' + (n == null ? '–' : n.toFixed(1)) + '</dd></div>';
-    }).join('') + '</dl><p class="note">' + s.gp + (s.gp === 1 ? ' game' : ' games') + ' played</p>';
-  }
-
-  /* the last three, or all of the last week's if there were more. Newest first */
-  function latest(games) {
-    if (!games.length) { return '<p class="empty">No games yet.</p>'; }
-    var week = games[games.length - 1].week;
-    var n = Math.max(3, games.filter(function (g) { return g.week === week; }).length);
-    return '<table class="stats"><thead><tr><th scope="col">Game</th><th scope="col">PTS</th><th scope="col">REB</th><th scope="col">AST</th><th scope="col" title="True shooting percentage">TS%</th></tr></thead><tbody>' +
-      games.slice(-n).reverse().map(function (g) {
-        var b = g.box;
-        return '<tr><th scope="row">' + (g.home ? 'vs ' : '@ ') + esc(g.opp) + '<span class="rows__sub"><span class="' + (g.result === 'W' ? 'won' : 'lost') + '">' + g.result + '</span> ' + g.score + '</span></th>' +
-          '<td>' + b.pts + '</td><td>' + (b.oreb + b.dreb) + '</td><td>' + b.ast + '</td><td>' + (trueShooting(b) == null ? '–' : trueShooting(b).toFixed(1)) + '</td></tr>';
-      }).join('') + '</tbody></table>';
-  }
 
   /* --- the sheets' columns --------------------------------------------------- */
 
@@ -70,7 +36,6 @@
   function sum(key) { return function (t) { return t[key]; }; }
   function pct(made, tried) { return function (t) { return t[tried] ? t[made] / t[tried] * 100 : null; }; }
   function minutes(t) { return t.sec / 60; }
-  function trueShooting(t) { var tries = 2 * (t.fga + .44 * t.fta); return tries ? t.pts / tries * 100 : null; }
   /* a game in one number, the way the NBA's own and Yahoo's fantasy leagues
      count it */
   function hoop(t) { return (t.pts + 1.2 * t.reb + 1.5 * t.ast + 3 * t.stl + 3 * t.blk - t.tov) / t.gp; }
@@ -131,7 +96,7 @@
   ];
   var SHOTS = [each('FGM', 'Field goals made', 'fgm'), each('FGA', 'Field goals attempted', 'fga'), each('3PM', 'Three-pointers made', 'tpm'), each('3PA', 'Three-pointers attempted', 'tpa'),
     each('FTM', 'Free throws made', 'ftm'), each('FTA', 'Free throws attempted', 'fta')];
-  var PERCENTS = SHEETS.per.filter(function (col) { return /%$/.test(col.label); }).concat({ label: 'TS%', name: 'True shooting percentage', n: trueShooting, as: tenth });
+  var PERCENTS = SHEETS.per.filter(function (col) { return /%$/.test(col.label); }).concat({ label: 'TS%', name: 'True shooting percentage', n: data.trueShooting, as: tenth });
   var GAME_END = [
     { label: '+/-', name: 'Plus minus', n: per('pm'), as: function (n) { return sign(n) + Math.abs(n); }, foot: signed },
     { label: 'DD', name: 'Double-double', n: sum('dd'), as: whole },
@@ -239,8 +204,8 @@
   /* --- the game log ---------------------------------------------------------- */
 
   var SHOTS_KEY = 'ege.log.shots';      /* the browser remembers which shooting you like: '1' for field goal data */
-  function step(by, label) { return '<button class="log__step" type="button" data-step="' + by + '" aria-label="' + label + '">' + EGE.icon('back', 24) + '</button>'; }
-  var LOG_BAR = '<div class="log"><div class="log__season">' + step(-1, 'The season before') + '<select aria-label="Season"></select>' + step(1, 'The season after') + '</div>' +
+  function step(by, label) { return '<button class="step__go" type="button" data-step="' + by + '" aria-label="' + label + '">' + EGE.icon('back', 24) + '</button>'; }
+  var LOG_BAR = '<div class="log"><div class="step">' + step(-1, 'The season before') + '<select aria-label="Season"></select>' + step(1, 'The season after') + '</div>' +
     '<button class="onoff" type="button" role="switch"><span class="onoff__label">Field&nbsp;goal data</span><span class="onoff__box"></span></button></div>';
 
   function runLog(widget, id, seasons, signal) {
@@ -292,19 +257,14 @@
   }
 
   EGE.dashboard.stats = function (box, id, mine, signal) {
-    box.innerHTML = '<div class="pair pair--even">' +
-      '<section class="widget" data-widget="me-averages" data-icon="stats" data-color="cyan" data-title="Season averages"><div data-averages></div></section>' +
-      '<section class="widget" data-widget="me-latest" data-icon="hot-streak" data-color="orange" data-title="Latest performances"></section></div>' +
-      sheetWidget('per', 'stats', 'Per game', 'blue', 'a season') + sheetWidget('totals', 'stats', 'Totals', 'purple', 'a season') +
-      sheetWidget('log', 'schedule', 'Game log', 'pink', 'a game', LOG_BAR) +
+    box.innerHTML = sheetWidget('per', 'stats', 'Per game', 'blue', 'a season') + sheetWidget('totals', 'stats', 'Totals', 'purple', 'a season') +
+      sheetWidget('log', 'stats', 'Game log', 'pink', 'a game', LOG_BAR) +
       (EGE.demoStats ? '<p class="note">Demo numbers on this page for now.</p>' : '');
     EGE.widgets.build(box);
-    load(id).then(function (got) {
+    (EGE.demoStats ? Promise.resolve(EGE.demoStats(id).seasons) : data.getSeasons(id)).then(function (seasons) {
       if (signal.aborted) { return; }
-      box.querySelector('[data-averages]').innerHTML = averages(got.stats, mine);
-      box.querySelector('[data-widget="me-latest"] .widget__body').innerHTML = latest(got.games);
-      ['per', 'totals'].forEach(function (key) { runCareer(box.querySelector('[data-sheet="' + key + '"]'), got.seasons); });
-      runLog(box.querySelector('[data-sheet="log"]'), id, got.seasons, signal);
+      ['per', 'totals'].forEach(function (key) { runCareer(box.querySelector('[data-sheet="' + key + '"]'), seasons); });
+      runLog(box.querySelector('[data-sheet="log"]'), id, seasons, signal);
     });
   };
 }());

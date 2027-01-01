@@ -941,6 +941,14 @@
     };
   }
 
+  /* a high-school game the way the game log and the calendar have it: they
+     play on Friday nights, one a week */
+  function hsLogged(p, year, g) {
+    var names = SCH.highSchoolOf(p.id).opponents;
+    var name = names[(g.n - 1) % names.length];
+    return { date: T.iso(T.addDays(T.highSchool(year).opening, 7 * (g.n - 1))), home: g.home, opp: SCH.codeFor(name), oppName: name, won: g.won, us: g.us, them: g.them, po: false, box: g.box };
+  }
+
   /* games of a high-school season played by the site's date (one a week, as the game log shows them) */
   function hsPlayed(year) {
     if (live()) { return Math.min(HS_GAMES, hsRow(year).weeks || 0); }
@@ -1410,6 +1418,12 @@
       tov: Math.round(rnd() * 4), pf: 1 + Math.round(rnd() * 3) };
   }
 
+  /* points for what he shot, free throws counted in. t: a box or a tally() */
+  function trueShooting(t) {
+    var tries = 2 * (t.fga + .44 * t.fta);
+    return tries ? t.pts / tries * 100 : null;
+  }
+
   /* box scores added up, with how many games, starts, double-doubles and
      triple-doubles. pm is null if a game doesn't have it (from before it was
      saved) */
@@ -1565,6 +1579,7 @@
     },
 
     tally: tally,
+    trueShooting: trueShooting,
 
     /* every season so far, oldest first: { year, season, age, team (three
        letters), teamName, pos, reg, po }. reg and po (the playoffs) are totals like tally()'s, or null. High
@@ -1596,25 +1611,57 @@
     /* every game his team has played in a season, oldest first: { date
        ('1995-11-24'), home, opp (three letters), oppName, won, us, them, po (a
        playoff game), box (as slimBox() keeps it; null or no sec: he missed
-       it), out (why he missed it) }. High school plays on Friday nights, one a
-       week. The sim has no injuries yet, so nothing fills in `out`. */
+       it), out (why he missed it) }. The sim has no injuries yet, so nothing
+       fills in `out`. */
     getGameLog: function (id, year) {
       var p = find(id);
       if (!p) { return fail('No player with id ' + id); }
       var state = load();
       var level = T.stage(careers(state)[id], year).level;
-      if (level === 'hs') {
-        var names = SCH.highSchoolOf(id).opponents;
-        return ok(hsSeasonFor(p, year, state).games.slice(0, hsPlayed(year)).map(function (g) {
-          var name = names[(g.n - 1) % names.length];
-          return { date: T.iso(T.addDays(T.highSchool(year).opening, 7 * (g.n - 1))), home: g.home, opp: SCH.codeFor(name), oppName: name, won: g.won, us: g.us, them: g.them, po: false, box: g.box };
-        }));
-      }
+      if (level === 'hs') { return ok(hsSeasonFor(p, year, state).games.slice(0, hsPlayed(year)).map(function (g) { return hsLogged(p, year, g); })); }
       if (level !== 'nba') { return ok([]); }
       return data.simGameLog(id, year).then(function (games) {
         return games.reverse().map(function (g) {
-          return { date: g.day, home: g.home, opp: g.opp, oppName: '', won: g.won, us: g.us, them: g.them, po: g.round > 0, box: g.box };
+          return { date: g.day, home: g.home, opp: g.opp, oppName: '', won: g.won, us: g.us, them: g.them, po: g.round > 0, box: g.box, booster: g.booster };
         });
+      });
+    },
+
+    /* this season's games, first to last, the ones to come too: like
+       getGameLog()'s, plus played, logo (a file, or null: high schools have
+       none), nick ('Bulls', NBA only), record (the opponent's [won, lost], or null), booster (which kind
+       is on it, or null), streaks ([{ skill, tier }], or null) and key (what
+       placeBooster and peelBooster take; null: no boosters on this one).
+       One that isn't played has no score and no box. Resolves to { today,
+       games } */
+    getSchedule: function (id) {
+      var p = find(id);
+      if (!p) { return fail('No player with id ' + id); }
+      var state = load();
+      var year = CFG.year;
+      var level = T.stage(careers(state)[id], year).level;
+      var today = T.iso(CFG.date);
+      if (level === 'hs') {
+        var done = hsPlayed(year);
+        var placed = placedFor(id, state);
+        return ok({ today: today, games: hsSeasonFor(p, year, state).games.map(function (g) {
+          var played = g.n <= done;
+          var lit = played ? g.streaks : ST.burningAt(litFor(state, id), year, 'hs', g.n);
+          return Object.assign(hsLogged(p, year, g), played ? {} : { won: null, us: null, them: null, box: null },
+            { played: played, logo: null, record: null, booster: g.booster || placed[g.n] || null, streaks: lit && lit.length ? lit : null, key: g.n });
+        }) });
+      }
+      if (level !== 'nba') { return ok({ today: today, games: [] }); }
+      return Promise.all([data.getGameLog(id, year), data.simComing(id, year), data.listStandings(year)]).then(function (r) {
+        var teams = EGE.franchises.forSeason(year);
+        var records = {};
+        r[2].east.concat(r[2].west).forEach(function (t) { records[t.abbr] = [t.w, t.l]; });
+        return { today: today, games: r[0].map(function (g) { return Object.assign({ played: true }, g); }).concat(r[1].map(function (g) {
+          return { played: false, date: g.day, home: g.home, opp: g.opp, won: null, us: null, them: null, po: false, box: null, booster: g.booster };
+        })).map(function (g) {
+          var t = teams.filter(function (x) { return x.abbr === g.opp; })[0];
+          return Object.assign(g, { oppName: t.full, nick: t.name, logo: EGE.logos.src(t.name, year), record: records[g.opp] || null, streaks: null, key: null });
+        }) };
       });
     },
 
