@@ -1,10 +1,10 @@
 /* ==========================================================================
-   EGE '99: Player Dashboard, Stats: the schedule
+   EGE '99: Player Dashboard, Home: the schedule
    For who doesn't care for tables: this season on a calendar, who they play
    and how it went, in his three best numbers. Over it are the last game and
    the next one. Tap any other game and it takes their place: one that was
    played on the left, one to come on the right, where you can put a booster
-   on it. js/pages/me-stats.js puts it on the page:
+   on it. js/pages/me-home.js puts it on the page:
 
      EGE.dashboard.schedule.html                         the widget, empty
      EGE.dashboard.schedule.run(widget, get, signal)

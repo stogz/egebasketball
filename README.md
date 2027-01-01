@@ -46,7 +46,7 @@ addresses work, light up their tab and show a blank page.
 | Home | `#home` (or nothing) |
 | Cards | `#cards` |
 | League | `#league`, `#scores`, `#game/<id>`, `#live/<id>`, `#teams/98`, `#team/lal98`, `#players`, `#rankings`, `#timeline`, and the admin's `#admin`, `#sim`, `#office` |
-| Player Dashboard | `#me` (Stats; `#dashboard` and `#login` too), `#me/progression` (`#shop` too), `#me/contracts`, `#me/awards`, `#me/locker`, the rest of the six's at `#stogsdill`, `#stogsdill/progression` and so on, and still blank: `#camps`, `#ratings` |
+| Player Dashboard | `#me` (its Home; `#dashboard` and `#login` too), `#me/progression` (`#shop` too), `#me/stats`, `#me/awards`, `#me/contracts`, the rest of the six's at `#stogsdill`, `#stogsdill/progression` and so on, and still blank: `#camps`, `#ratings` |
 
 **Every page is made of widgets** (`js/widgets.js`): a header with an icon, a title and
 a button that minimizes it or opens it again, over whatever is in it. This browser
@@ -68,25 +68,14 @@ ones from `js/sample-data.js` (it says so on the page) until the real season has
 height, weight, age, team and overall, laid out like the players' widgets on Home. A weight
 shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a file:
 
-- **Stats** (`me-stats.js`): season averages, the last three games (or all of the last week's),
-  the schedule, and the whole career, a season a row: per game, and in totals. The schedule
-  (`me-schedule.js`) is for who doesn't care for tables: this season on a calendar, the
-  opponent's logo of that season (`js/logos.js`; a school gets its three letters) on each day,
-  the score and his best three stats on the ones he played, the opponent's record and how tough
-  they are on the ones to come, and marks for a booster, a hot streak and an injury. Over it are
-  the last game and the next; tap another day to put it there, and put a booster on one to come.
-  The games are `EGE.data.getSchedule()`; a real NBA game doesn't take a booster yet. The tables
-  sort by any column,
-  have a career row at the bottom and a switch for the regular season or the playoffs. Under them
-  the game log: every game of the season you pick, first to last, the playoffs in the same list
-  (no switch there), the ones he missed and why, with shooting as
-  makes and attempts (Field goal data on) or as percentages, and a Hoop score at the end: points,
-  1.2 a rebound, 1.5 an assist, 3 a steal or a block, minus turnovers (`hoop`, the NBA's and
-  Yahoo's fantasy scoring). The seasons are `EGE.data.getSeasons()`, the games
-  `EGE.data.getGameLog()`. The sim has no injuries yet, so only the demo has any. **DEMO for now:** `js/demo-stats.js` makes up a career for
-  each of the six and the tab shows that instead (it says so). Delete that file and its line in
-  `index.html` and the real games are back. In the demo it's March 2009, so there are games to
-  come, and the boosters are pretend ones.
+- **Home** (`me-home.js`): how this season goes, at a glance. Season averages, the last three
+  games (or all of the last week's), and the schedule (`me-schedule.js`): this season on a
+  calendar, the opponent's logo of that season (`js/logos.js`; a school gets its three letters)
+  on each day, the score and his best three stats on the ones he played, the opponent's record
+  and how tough they are on the ones to come, and marks for a booster, a hot streak and an
+  injury. Over it are the last game and the next; tap another day to put it there, and put a
+  booster on one to come. The games are `EGE.data.getSchedule()`; a real NBA game doesn't take a
+  booster yet.
 - **Progression** (`me-progression.js`): a shop like EGE Football's. How close you
   are to your next overall, the three boosters, and a widget in its own colour for each of the seven
   skill groups, with +1, +2 and +4 on every rating. Athletics is trained, not bought.
@@ -103,23 +92,33 @@ shows as TBD until it's in `js/sample-data.js`. Under it are tabs, each in a fil
   the browser and remembered for a month): the full-body one, or the cutout, or nba.com's
   headshot if they don't have him. Their terms: a picture that isn't marked Creative Commons
   hasn't been cleared for reuse.
+- **Stats** (`me-stats.js`): the tables. The whole career, a season a row: per game, and in
+  totals. They sort by any column, have a career row at the bottom and a switch for the regular
+  season or the playoffs. Under them
+  the game log: every game of the season you pick, first to last, the playoffs in the same list
+  (no switch there), the ones he missed and why, with shooting as
+  makes and attempts (Field goal data on) or as percentages, and a Hoop score at the end: points,
+  1.2 a rebound, 1.5 an assist, 3 a steal or a block, minus turnovers (`hoop`, the NBA's and
+  Yahoo's fantasy scoring). The seasons are `EGE.data.getSeasons()`, the games
+  `EGE.data.getGameLog()`. The sim has no injuries yet, so only the demo has any.
+- **Awards** (`me-awards.js`): a trophy for everything there is to win in high school, college
+  and the NBA, dark until it's won. Nothing in the sim hands out awards yet. It's written but not
+  on the page yet: the tab says there's nothing there. Take `soon: true` out of its line in `TABS`
+  in `me.js` and it's back.
 - **Contracts** (`me-contracts.js`): sponsorships to sign or pass on, the decisions coming up
   (college, the draft, free agency) and your contracts. The decisions are only listed so far.
-- **Awards** (`me-awards.js`): a trophy for everything there is to win in high school, college
-  and the NBA, dark until it's won. Nothing in the sim hands out awards yet.
-- **Locker** (`me-locker.js`): an open locker with a jersey in it for every team so far, shut
-  ones for what's next. A picture goes in `img/jerseys/` and its name in `PICTURES`; until a
-  team has one, a drawn jersey in the player's colour hangs there.
 
-Awards and Locker are written but not on the page yet: their tabs say there's nothing there.
-Take `soon: true` out of their lines in `TABS` in `me.js` and they're back.
+**DEMO for now:** `js/demo-stats.js` makes up a career for each of the six, and Home and Stats
+show that instead (they say so). Delete that file and its line in `index.html` and the real games
+are back. In the demo it's March 2009, so there are games to come, and the boosters are pretend
+ones.
 
 The tabs are all as wide. Up to 830 px they're icons alone, wider screens show the names too.
 Tap one or drag along them. Only what's in the tab changes, and the screen stays where it is.
 The highlight is the player's colour.
 
 **Somebody else's Player Dashboard** is at `#stogsdill`, `#stogsdill/progression` and so on, and
-Home's share buttons go there, logged in or not. It shows their Stats and Progression:
+Home's share buttons go there, logged in or not. It shows their Home, Progression and Stats:
 every rating and their Shades of..., with nothing to press, no boosters, no XP and no
 progress to the next overall, and an empty Contracts tab for now. An X on the top widget goes back to
 your own. This only keeps things off the page: the saves in the database can be read by

@@ -1418,6 +1418,12 @@
       tov: Math.round(rnd() * 4), pf: 1 + Math.round(rnd() * 3) };
   }
 
+  /* points for what he shot, free throws counted in. t: a box or a tally() */
+  function trueShooting(t) {
+    var tries = 2 * (t.fga + .44 * t.fta);
+    return tries ? t.pts / tries * 100 : null;
+  }
+
   /* box scores added up, with how many games, starts, double-doubles and
      triple-doubles. pm is null if a game doesn't have it (from before it was
      saved) */
@@ -1573,6 +1579,7 @@
     },
 
     tally: tally,
+    trueShooting: trueShooting,
 
     /* every season so far, oldest first: { year, season, age, team (three
        letters), teamName, pos, reg, po }. reg and po (the playoffs) are totals like tally()'s, or null. High

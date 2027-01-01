@@ -2,11 +2,11 @@
    EGE '99: the Player Dashboard, in tabs
    Yours: js/router.js shows the login here until you log in.
 
-     #me                 Stats         js/pages/me-stats.js
+     #me                 Home          js/pages/me-home.js
      #me/progression     Progression   js/pages/me-progression.js (#shop too)
-     #me/contracts       Contracts     js/pages/me-contracts.js
+     #me/stats           Stats         js/pages/me-stats.js
      #me/awards          Awards        js/pages/me-awards.js
-     #me/locker          Locker        js/pages/me-locker.js
+     #me/contracts       Contracts     js/pages/me-contracts.js
 
    And the rest of the six's, to look at (Home's share buttons go there):
    #stogsdill, #stogsdill/progression and so on. No boosters, no XP and
@@ -28,8 +28,7 @@
    and give it a line in TABS. The button to log out is under all of your own.
 
    Contracts has nothing in it on somebody else's yet (yours: true), and Awards
-   and Locker on nobody's (soon: true). Those two are written: take soon out and
-   their widgets are back.
+   on nobody's (soon: true). It's written: take soon out and it's back.
    ========================================================================== */
 
 (function () {
@@ -39,14 +38,14 @@
   var esc = EGE.ui.esc;
 
   var TABS = [
-    { key: 'stats', label: 'Stats', icon: 'stats' },
+    { key: 'home', label: 'Home', icon: 'home' },
     { key: 'progression', label: 'Progression', icon: 'xp' },
-    { key: 'contracts', label: 'Contracts', icon: 'contract', yours: true },
+    { key: 'stats', label: 'Stats', icon: 'stats' },
     { key: 'awards', label: 'Awards', icon: 'league', soon: true },
-    { key: 'locker', label: 'Locker', icon: 'jersey', soon: true }
+    { key: 'contracts', label: 'Contracts', icon: 'contract', yours: true }
   ];
   /* addresses from before the tabs, and where that is now */
-  var MOVED = { schedule: 'stats', sponsors: 'contracts', career: 'contracts' };
+  var MOVED = { schedule: 'home', sponsors: 'contracts', career: 'contracts' };
 
   /* --- who it is ----------------------------------------------------------- */
 
@@ -82,7 +81,8 @@
     var address = function (who, t) { return '#' + who + (t === TABS[0] ? '' : '/' + t.key); };
     var nav = document.querySelector('[data-tabs]');
     var six = EGE.sample.players.filter(function (p) { return p.id === whose; })[0];
-    document.title = document.title.replace('Player Dashboard', (mine ? '' : six.first + ' ' + six.last + ', ') + tab.label);
+    var name = mine ? '' : six.first + ' ' + six.last;
+    document.title = document.title.replace('Player Dashboard', tab === TABS[0] ? name || 'Player Dashboard' : (name && name + ', ') + tab.label);
 
     function show(p) {
       nav.insertAdjacentHTML('beforebegin', whoWidget(p, mine ? '' : address('me', tab)));

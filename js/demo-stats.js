@@ -1,14 +1,14 @@
 /* ==========================================================================
-   EGE '99: DEMO careers, so the Stats tab has something to show
+   EGE '99: DEMO careers, so the Player Dashboard has something to show
    Every number is made up: two years of high school, college and ten in the
    NBA for each of the six, played out a game at a time. The same every time.
    It's March 12, 2009 in it, so the last season is still going, with games to
    come. There are boosters to put on those: they're pretend ones, nothing is
    saved and they're back when the page is loaded again.
 
-   It's temporary, and only js/pages/me-stats.js looks at it. To be rid of it,
-   delete this file and its line in index.html: the tab goes back to the games
-   that were really played.
+   It's temporary, and only js/pages/me-home.js and me-stats.js look at it. To
+   be rid of it, delete this file and its line in index.html: Home and Stats go
+   back to the games that were really played.
    ========================================================================== */
 
 (function () {

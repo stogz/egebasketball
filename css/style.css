@@ -312,6 +312,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .game__boost { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; width: 222px; }
 .game__boost p { flex-basis: 100%; font-size: 14px; text-align: right; }
 .game__boost .buy { display: grid; place-content: center; text-align: center; text-decoration: none; }
+.game__boost [data-place] { flex: 1; min-width: 0; padding: 2px 4px; }      /* all three on one line, whatever the font */
 .game__say { margin: 8px 0 0; color: var(--red); }
 .game__say:empty { display: none; }
 .cal__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 12px 0 8px; }
@@ -489,26 +490,6 @@ select.login__box:disabled { opacity: 1; }
 .trophies .is-won .icon { color: var(--c); }
 .trophies small { color: var(--dim); font-size: 14px; }
 
-/* Locker: a wall of them, six across. The open ones have a jersey hanging in
-   them, the shut ones have a door with slits and a handle. A plate under each */
-.widget__body:has(> .lockers) { padding: 0; }
-.lockers { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 -1px -1px 0; padding: 0; list-style: none; }
-.locker { display: flex; flex-direction: column; border: solid var(--line); border-width: 0 1px 1px 0; }
-.locker__in { position: relative; display: flex; justify-content: center; aspect-ratio: 5 / 6; padding: 22px 12% 14px; background: linear-gradient(90deg, var(--c-deep), transparent 14% 86%, var(--c-deep)), linear-gradient(transparent 40%, var(--c-deep)), var(--bg); }
-/* the rail, and the hook the jersey is on */
-.locker__in::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 4px; background: var(--dim); }
-.locker__in::after { content: ""; position: absolute; left: calc(50% - 2px); top: 10px; width: 4px; height: 20px; background: var(--dim); }
-.locker__jersey { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; }
-.jersey__cloth { fill: var(--c); }
-.jersey__trim { fill: none; stroke: var(--ink); stroke-width: 3; }
-.locker__jersey text { fill: var(--on); font-family: var(--font-display); letter-spacing: .5px; text-anchor: middle; text-transform: uppercase; }
-.locker__plate { flex: 1; display: grid; align-content: center; gap: 2px; min-height: 62px; margin: 0; padding: 8px 6px; border-top: 1px solid var(--line); background: var(--panel); font-family: var(--font-display); font-size: 20px; line-height: 1.05; letter-spacing: 1px; text-align: center; text-transform: uppercase; }
-.locker__plate small { color: var(--dim); font-family: var(--font-body); font-size: 14px; letter-spacing: 0; text-transform: none; }
-.locker--shut .locker__in { background: repeating-linear-gradient(var(--line) 0 3px, transparent 3px 10px) 50% 22px / 46% 33px no-repeat, linear-gradient(90deg, transparent, var(--c-deep)), var(--panel); }
-.locker--shut .locker__in::before { left: auto; right: 12%; top: 50%; width: 6px; height: 26px; background: var(--line); }
-.locker--shut .locker__in::after { content: none; }
-.locker--shut .locker__plate { color: var(--dim); }
-
 /* what just happened (you bought something), at the top of its widget */
 .say { margin: 0 0 10px; color: var(--accent-ink); }
 .say:empty { display: none; }
@@ -622,13 +603,8 @@ body:has(.skills) { overflow-anchor: none; }
 /* the averages go under the six */
 @media (max-width: 1100px) { .home { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1100px) { .subtabs .slide__tab { gap: 8px; font-size: 14px; } }
-/* no room for the tabs' names. The lockers go three across */
-@media (max-width: 830px) {
-  .subtabs .slide__tab span { display: none; }
-  .lockers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  /* a row with nothing in it isn't there */
-  .locker[aria-hidden]:nth-child(3n+1), .locker[aria-hidden]:nth-child(3n+1) ~ .locker { display: none; }
-}
+/* no room for the tabs' names */
+@media (max-width: 830px) { .subtabs .slide__tab span { display: none; } }
 /* on a tablet the name still fits on one line */
 @media (max-width: 960px) {
   .rundown { grid-template-columns: minmax(0, 1fr); }
@@ -739,10 +715,6 @@ body:has(.skills) { overflow-anchor: none; }
   .who .six__label { font-size: 16px; }
   .label { font-size: 18px; }
   .trophies li { font-size: 13px; }
-  .locker__in { padding-top: 18px; }
-  .locker__in::before, .locker__in::after { top: 8px; }
-  .locker__plate { min-height: 58px; padding: 6px 4px; font-size: 16px; }
-  .locker__plate small { font-size: 12px; }
   .buy { padding: 2px 6px; font-size: 12px; }
   .buy b { font-size: 14px; }
   .tiles dd { font-size: 30px; }
